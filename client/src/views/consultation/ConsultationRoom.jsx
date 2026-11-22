@@ -36,11 +36,10 @@ const ChatMessage = memo(({ msg, isSelf }) => (
       <span>• {msg.time}</span>
     </div>
     <div
-      className={`max-w-[85%] p-3 rounded-2xl text-xs sm:text-sm leading-relaxed ${
-        isSelf
+      className={`max-w-[85%] p-3 rounded-2xl text-xs sm:text-sm leading-relaxed ${isSelf
           ? "bg-indigo-600 text-white rounded-br-xs"
           : "bg-gray-100 dark:bg-gray-800 text-gray-800 dark:text-gray-200 rounded-bl-xs"
-      }`}
+        }`}
     >
       {msg.text}
       {msg.attachment && (
@@ -262,8 +261,8 @@ export const ConsultationRoom = () => {
             <img
               src={
                 isDoc
-                  ? "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=1200&q=80" // Patient (Ananya)
-                  : "/doctor-rashi.jpg" // Doctor (Dr. Rashi)
+                    ? "/patient-ananya.jpg" // Patient (Ananya)
+                    : "/doctor-rashi.jpg" // Doctor (Dr. Rashi)
               }
               alt="Live Video Feed"
               className="w-full h-full object-cover opacity-90"
@@ -284,16 +283,16 @@ export const ConsultationRoom = () => {
                   src={
                     isDoc
                       ? "/doctor-rashi.jpg"
-                      : "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=400&q=80"
-                  }
-                  alt="Self Camera Preview"
-                  className="w-full h-full object-cover"
+                      : "/patient-ananya.jpg"
+              }
+              alt="Self Camera Preview"
+              className="w-full h-full object-cover"
                 />
               ) : (
-                <div className="w-full h-full flex flex-col items-center justify-center bg-gray-900 text-gray-500 text-xs">
-                  <FiVideoOff size={20} className="mb-1" />
-                  Camera Off
-                </div>
+              <div className="w-full h-full flex flex-col items-center justify-center bg-gray-900 text-gray-500 text-xs">
+                <FiVideoOff size={20} className="mb-1" />
+                Camera Off
+              </div>
               )}
               <span className="absolute bottom-1 left-2 text-[10px] font-bold bg-black/60 px-1.5 py-0.5 rounded text-white">
                 You {!isMicOn && "(Muted)"}
@@ -305,11 +304,10 @@ export const ConsultationRoom = () => {
           <div className="mt-3 sm:mt-4 flex items-center justify-center gap-1.5 sm:gap-3 z-20 flex-wrap">
             <button
               onClick={() => setIsMicOn(!isMicOn)}
-              className={`p-2.5 sm:p-4 rounded-xl sm:rounded-2xl transition shadow-lg ${
-                isMicOn
+              className={`p-2.5 sm:p-4 rounded-xl sm:rounded-2xl transition shadow-lg ${isMicOn
                   ? "bg-gray-800 hover:bg-gray-700 text-white"
                   : "bg-rose-600 hover:bg-rose-700 text-white"
-              }`}
+                }`}
               title={isMicOn ? "Mute Microphone" : "Unmute Microphone"}
             >
               {isMicOn ? <FiMic size={18} /> : <FiMicOff size={18} />}
@@ -317,11 +315,10 @@ export const ConsultationRoom = () => {
 
             <button
               onClick={() => setIsVideoOn(!isVideoOn)}
-              className={`p-2.5 sm:p-4 rounded-xl sm:rounded-2xl transition shadow-lg ${
-                isVideoOn
+              className={`p-2.5 sm:p-4 rounded-xl sm:rounded-2xl transition shadow-lg ${isVideoOn
                   ? "bg-gray-800 hover:bg-gray-700 text-white"
                   : "bg-rose-600 hover:bg-rose-700 text-white"
-              }`}
+                }`}
               title={isVideoOn ? "Turn Camera Off" : "Turn Camera On"}
             >
               {isVideoOn ? <FiVideo size={18} /> : <FiVideoOff size={18} />}
@@ -334,11 +331,10 @@ export const ConsultationRoom = () => {
                   icon: "🖥️",
                 });
               }}
-              className={`p-2.5 sm:p-4 rounded-xl sm:rounded-2xl transition shadow-lg hidden sm:block ${
-                isScreenSharing
+              className={`p-2.5 sm:p-4 rounded-xl sm:rounded-2xl transition shadow-lg hidden sm:block ${isScreenSharing
                   ? "bg-indigo-600 text-white"
                   : "bg-gray-800 hover:bg-gray-700 text-white"
-              }`}
+                }`}
               title="Share Screen / Reports"
             >
               <FiShare2 size={18} />
@@ -357,11 +353,10 @@ export const ConsultationRoom = () => {
             {/* Toggle Chat Drawer */}
             <button
               onClick={() => setIsChatOpen(!isChatOpen)}
-              className={`p-2.5 sm:p-4 rounded-xl sm:rounded-2xl transition shadow-lg ${
-                isChatOpen
+              className={`p-2.5 sm:p-4 rounded-xl sm:rounded-2xl transition shadow-lg ${isChatOpen
                   ? "bg-indigo-600 text-white"
                   : "bg-gray-800 hover:bg-gray-700 text-white"
-              }`}
+                }`}
               title="Toggle In-Call Chat"
             >
               <FiMessageSquare size={18} />

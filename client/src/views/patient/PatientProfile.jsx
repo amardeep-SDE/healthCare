@@ -205,7 +205,7 @@ export const PatientProfile = () => {
           <div className="flex flex-col sm:flex-row items-center sm:items-start gap-5 text-center sm:text-left">
             <div className="relative">
               <img
-                src={user?.avatar || "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=200&q=80"}
+                src={user?.avatar || "/patient-ananya.jpg"}
                 alt={profileData.name}
                 className="w-24 h-24 sm:w-28 sm:h-28 rounded-2xl object-cover border-4 border-indigo-100 dark:border-indigo-900 shadow-lg"
               />
@@ -301,11 +301,10 @@ export const PatientProfile = () => {
             <button
               key={tab.id}
               onClick={() => setActiveTab(tab.id)}
-              className={`flex items-center gap-2 px-5 py-2.5 rounded-2xl text-xs sm:text-sm font-bold transition whitespace-nowrap ${
-                activeTab === tab.id
+              className={`flex items-center gap-2 px-5 py-2.5 rounded-2xl text-xs sm:text-sm font-bold transition whitespace-nowrap ${activeTab === tab.id
                   ? "bg-indigo-600 text-white shadow-md shadow-indigo-600/20"
                   : "text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-800"
-              }`}
+                }`}
             >
               {tab.icon} {tab.label}
             </button>

@@ -304,7 +304,7 @@ export const ALL_PATIENTS_DIRECTORY = [
     gender: "Female",
     bloodGroup: "O+",
     city: "Bhopal",
-    avatar: "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=200&q=80",
+    avatar: "/patient-ananya.jpg",
     condition: "Atopic Eczema & Sensitive Skin",
     treatmentStatus: "Active Treatment",
     registeredDate: "2026-10-15",

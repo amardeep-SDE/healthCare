@@ -52,28 +52,26 @@ const Header = () => {
     i18n.changeLanguage(lang);
     try {
       localStorage.setItem("i18nextLng", lang);
-    } catch (e) {}
+    } catch (e) { }
   };
 
   const navLinkStyle = (path) => {
     const isActive = location.pathname === path;
-    return `relative px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-semibold transition-all duration-200 flex items-center gap-1.5 ${
-      isActive
+    return `relative px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-semibold transition-all duration-200 flex items-center gap-1.5 ${isActive
         ? "text-indigo-600 dark:text-indigo-300 bg-indigo-50 dark:bg-indigo-950/70 font-bold shadow-xs"
         : "text-gray-700 dark:text-gray-300 hover:text-indigo-600 dark:hover:text-indigo-400 hover:bg-gray-100/60 dark:hover:bg-slate-800/60"
-    }`;
+      }`;
   };
 
   return (
     <section
-      className={`sticky top-0 z-50 transition-all duration-300 ${
-        isScrolled
+      className={`sticky top-0 z-50 transition-all duration-300 ${isScrolled
           ? "bg-white/90 dark:bg-slate-900/90 backdrop-blur-md shadow-md border-b border-gray-200/80 dark:border-slate-800 py-2.5"
           : "bg-white/80 dark:bg-slate-950/80 backdrop-blur-sm border-b border-gray-100 dark:border-slate-900 py-3.5"
-      }`}
+        }`}
     >
       <header className="flex items-center justify-between px-4 sm:px-8 max-w-7xl mx-auto w-full">
-        
+
         {/* 1. Left: Brand Identity (Clinic Logo) */}
         <Link to="/" className="flex items-center gap-3 group shrink-0">
           <div className="relative flex items-center justify-center w-10 h-10 rounded-2xl bg-gradient-to-tr from-indigo-600 to-purple-600 text-white shadow-md shadow-indigo-500/25 group-hover:scale-105 transition-transform duration-300">
@@ -151,26 +149,25 @@ const Header = () => {
         </nav>
 
         {/* 3. Right: Interactive Tools & Role Mode Switcher */}
-        <div className="hidden md:flex items-center space-x-2.5">
-          
-          {/* Quick Demo Mode Pill Switcher */}
-          <button
-            onClick={() => switchRole(isDoc ? "patient" : "doctor")}
-            title="Click to toggle between Doctor Super Admin and Patient mode"
-            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold border transition shadow-2xs hover:scale-102 active:scale-98 ${
-              isDoc
-                ? "bg-purple-50 dark:bg-purple-950/80 border-purple-300 dark:border-purple-800 text-purple-800 dark:text-purple-300"
-                : "bg-indigo-50 dark:bg-indigo-950/80 border-indigo-200 dark:border-indigo-800 text-indigo-700 dark:text-indigo-300"
-            }`}
+          <div className="hidden md:flex items-center space-x-2 xl:space-x-2.5 shrink-0">
+
+            {/* Quick Demo Mode Pill Switcher */}
+            <button
+              onClick={() => switchRole(isDoc ? "patient" : "doctor")}
+              title="Click to toggle between Doctor Super Admin and Patient mode"
+                    ? "bg-purple-50 dark:bg-purple-950/80 border-purple-300 dark:border-purple-800 text-purple-800 dark:text-purple-300"
+                    : "bg-indigo-50 dark:bg-indigo-950/80 border-indigo-200 dark:border-indigo-800 text-indigo-700 dark:text-indigo-300"
+                  }`}
           >
             <FiRefreshCw className="text-[11px]" />
-            <span>Mode: {isDoc ? (t("nav.modeDoctor") || "Dr. Rashi") : (t("nav.modePatient") || "Patient")}</span>
+            <span className="hidden xl:inline">Mode:</span>
+            <span>{isDoc ? (t("nav.modeDoctor") || "Dr. Rashi") : (t("nav.modePatient") || "Patient")}</span>
           </button>
 
           {/* Dispensary Cart Drawer Trigger */}
           <button
             onClick={() => setIsCartOpen(true)}
-            className="relative p-2 rounded-xl text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-slate-800 transition"
+            className="relative p-2 rounded-xl text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-slate-800 transition shrink-0"
             aria-label="Dispensary Cart"
             title="View Dispensary Cart"
           >
@@ -186,7 +183,7 @@ const Header = () => {
           <ThemeToggle />
 
           {/* Language Switcher Pill */}
-          <div className="flex items-center gap-1 border border-gray-200 dark:border-slate-700 px-2.5 py-1 rounded-full text-xs font-semibold bg-gray-50/50 dark:bg-slate-900/50">
+          <div className="flex items-center gap-1 border border-gray-200 dark:border-slate-700 px-2 py-1 rounded-full text-xs font-semibold bg-gray-50/50 dark:bg-slate-900/50 shrink-0">
             <button
               onClick={() => switchLanguage("en")}
               className={`transition ${
@@ -198,37 +195,34 @@ const Header = () => {
             <span className="text-gray-300 dark:text-slate-700">|</span>
             <button
               onClick={() => switchLanguage("hi")}
-              className={`transition ${
-                i18n.language?.startsWith("hi") ? "text-indigo-600 font-extrabold" : "text-gray-400 hover:text-gray-600"
+              className={`transition ${i18n.language?.startsWith("hi") ? "text-indigo-600 font-extrabold" : "text-gray-400 hover:text-gray-600"
               }`}
-            >
-              हिन्दी
-            </button>
-          </div>
-
-          {/* Active User Avatar & Profile Direct Access */}
-          <Link
-            to={isDoc ? "/doctor/dashboard" : "/patient/profile"}
-            className="flex items-center gap-2 pl-1.5 group"
-            title={isDoc ? "Doctor Admin Dashboard" : "View Patient Health Locker"}
           >
-            <div className="relative">
+            हिन्दी
+          </button>
+        </div>
+
+        {/* Active User Avatar & Profile Direct Access */}
+        <Link
+          to={isDoc ? "/doctor/dashboard" : "/patient/profile"}
+          className="flex items-center gap-2 pl-1.5 group shrink-0"
+          title={isDoc ? "Doctor Admin Dashboard" : "View Patient Health Locker"}
+        >
+            <div className="relative w-9 h-9 min-w-[36px] min-h-[36px] shrink-0">
               <img
                 src={
                   isDoc
                     ? "/doctor-rashi.jpg"
-                    : user?.avatar || "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=200&q=80"
+                    : user?.avatar || "/patient-ananya.jpg"
                 }
-                alt={user?.name || "Active User"}
-                className={`w-9 h-9 rounded-full object-cover border-2 shadow-sm transition group-hover:ring-2 ${
-                  isDoc
+              alt={user?.name || "Active User"}
                     ? "border-purple-500 group-hover:ring-purple-400"
                     : "border-indigo-500 group-hover:ring-indigo-400"
-                }`}
+                  }`}
               />
               <span className="absolute bottom-0 right-0 w-2.5 h-2.5 rounded-full bg-emerald-500 ring-1 ring-white dark:ring-slate-900" />
             </div>
-            <div className="hidden xl:flex flex-col text-left leading-none">
+            <div className="hidden 2xl:flex flex-col text-left leading-none">
               <span className="text-xs font-bold text-gray-900 dark:text-white truncate max-w-[100px]">
                 {isDoc ? "Dr. Rashi" : user?.name || "Ananya S."}
               </span>
@@ -313,143 +307,142 @@ const Header = () => {
                       <span className="text-xs text-gray-500 dark:text-gray-400 block font-medium">Logged in Mode:</span>
                       <span className="text-sm font-bold text-indigo-700 dark:text-indigo-300">
                         {isDoc ? `🩺 ${t("nav.modeDoctor") || "Dr. Rashi"}` : `👤 ${t("nav.modePatient") || "Patient"}`}
-                      </span>
-                    </div>
-                    <button
-                      onClick={() => {
-                        switchRole(isDoc ? "patient" : "doctor");
-                        setIsMenuOpen(false);
-                      }}
-                      className="text-xs font-bold px-3 py-1.5 rounded-xl bg-indigo-600 text-white shadow-xs hover:bg-indigo-700 transition"
-                    >
-                      {t("nav.switchRole") || "Switch Role"}
-                    </button>
-                  </div>
+            </span>
+          </div>
+          <button
+            onClick={() => {
+              switchRole(isDoc ? "patient" : "doctor");
+              setIsMenuOpen(false);
+            }}
+            className="text-xs font-bold px-3 py-1.5 rounded-xl bg-indigo-600 text-white shadow-xs hover:bg-indigo-700 transition"
+          >
+            {t("nav.switchRole") || "Switch Role"}
+          </button>
+        </div>
 
-                  {/* Mobile Nav Links */}
-                  <div className="flex flex-col space-y-2 font-semibold text-sm">
-                    {isDoc ? (
-                      <>
-                        <Link
-                          to="/"
-                          onClick={() => setIsMenuOpen(false)}
-                          className="p-3 rounded-xl hover:bg-gray-50 dark:hover:bg-slate-800 flex items-center gap-2.5 transition"
-                        >
-                          {t("nav.home") || "Home"}
-                        </Link>
-                        <Link
-                          to="/doctor/dashboard"
-                          onClick={() => setIsMenuOpen(false)}
-                          className="p-3 rounded-xl hover:bg-gray-50 dark:hover:bg-slate-800 flex items-center gap-2.5 text-indigo-600 dark:text-indigo-400 transition"
-                        >
-                          <FaUserMd /> {t("nav.clinicControl") || "Clinic Control"}
-                        </Link>
-                        <Link
-                          to="/doctor/patients"
-                          onClick={() => setIsMenuOpen(false)}
-                          className="p-3 rounded-xl hover:bg-gray-50 dark:hover:bg-slate-800 flex items-center gap-2.5 transition"
-                        >
-                          <FiUsers /> {t("nav.patientEMR") || "Patient EMR"}
-                        </Link>
-                        <Link
-                          to="/doctor/orders"
-                          onClick={() => setIsMenuOpen(false)}
-                          className="p-3 rounded-xl hover:bg-gray-50 dark:hover:bg-slate-800 flex items-center gap-2.5 transition"
-                        >
-                          <FaPills /> {t("nav.dispensaryDispatch") || "Dispensary Dispatch"}
-                        </Link>
-                      </>
-                    ) : (
-                      <>
-                        <Link
-                          to="/"
-                          onClick={() => setIsMenuOpen(false)}
-                          className="p-3 rounded-xl hover:bg-gray-50 dark:hover:bg-slate-800 flex items-center gap-2.5 transition"
-                        >
-                          {t("nav.home") || "Home"}
-                        </Link>
-                        <Link
-                          to="/appointment"
-                          onClick={() => setIsMenuOpen(false)}
-                          className="p-3 rounded-xl bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-300 flex items-center justify-between transition"
-                        >
-                          <span className="flex items-center gap-2.5">
-                            <FiCalendar /> {t("nav.bookConsult") || "Book Consult"}
-                          </span>
-                          <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500 text-white">
-                            ₹200
-                          </span>
-                        </Link>
-                        <Link
-                          to="/medicines"
-                          onClick={() => setIsMenuOpen(false)}
-                          className="p-3 rounded-xl hover:bg-gray-50 dark:hover:bg-slate-800 flex items-center gap-2.5 transition"
-                        >
-                          <FaPills /> {t("nav.dispensary") || "Dispensary"}
-                        </Link>
-                        <Link
-                          to="/patient/dashboard"
-                          onClick={() => setIsMenuOpen(false)}
-                          className="p-3 rounded-xl hover:bg-gray-50 dark:hover:bg-slate-800 flex items-center gap-2.5 transition"
-                        >
-                          <FiActivity /> {t("nav.healthMeter") || "Health Meter"}
-                        </Link>
-                        <Link
-                          to="/patient/profile"
-                          onClick={() => setIsMenuOpen(false)}
-                          className="p-3 rounded-xl hover:bg-gray-50 dark:hover:bg-slate-800 flex items-center gap-2.5 transition"
-                        >
-                          <FiUser /> {t("nav.medicalProfile") || "Medical Profile"}
-                        </Link>
-                        <Link
-                          to="/my-appointments"
-                          onClick={() => setIsMenuOpen(false)}
-                          className="p-3 rounded-xl hover:bg-gray-50 dark:hover:bg-slate-800 flex items-center gap-2.5 transition"
-                        >
-                          <FiCalendar /> {t("nav.myVisits") || "My Visits"}
-                        </Link>
-                        <Link
-                          to="/orders"
-                          onClick={() => setIsMenuOpen(false)}
-                          className="p-3 rounded-xl hover:bg-gray-50 dark:hover:bg-slate-800 flex items-center gap-2.5 transition"
-                        >
-                          <FiPackage /> {t("nav.trackOrders") || "Track Orders"}
-                        </Link>
-                      </>
-                    )}
-                  </div>
+        {/* Mobile Nav Links */}
+        <div className="flex flex-col space-y-2 font-semibold text-sm">
+          {isDoc ? (
+            <>
+              <Link
+                to="/"
+                onClick={() => setIsMenuOpen(false)}
+                className="p-3 rounded-xl hover:bg-gray-50 dark:hover:bg-slate-800 flex items-center gap-2.5 transition"
+              >
+                {t("nav.home") || "Home"}
+              </Link>
+              <Link
+                to="/doctor/dashboard"
+                onClick={() => setIsMenuOpen(false)}
+                className="p-3 rounded-xl hover:bg-gray-50 dark:hover:bg-slate-800 flex items-center gap-2.5 text-indigo-600 dark:text-indigo-400 transition"
+              >
+                <FaUserMd /> {t("nav.clinicControl") || "Clinic Control"}
+              </Link>
+              <Link
+                to="/doctor/patients"
+                onClick={() => setIsMenuOpen(false)}
+                className="p-3 rounded-xl hover:bg-gray-50 dark:hover:bg-slate-800 flex items-center gap-2.5 transition"
+              >
+                <FiUsers /> {t("nav.patientEMR") || "Patient EMR"}
+              </Link>
+              <Link
+                to="/doctor/orders"
+                onClick={() => setIsMenuOpen(false)}
+                className="p-3 rounded-xl hover:bg-gray-50 dark:hover:bg-slate-800 flex items-center gap-2.5 transition"
+              >
+                <FaPills /> {t("nav.dispensaryDispatch") || "Dispensary Dispatch"}
+              </Link>
+            </>
+          ) : (
+            <>
+              <Link
+                to="/"
+                onClick={() => setIsMenuOpen(false)}
+                className="p-3 rounded-xl hover:bg-gray-50 dark:hover:bg-slate-800 flex items-center gap-2.5 transition"
+              >
+                {t("nav.home") || "Home"}
+              </Link>
+              <Link
+                to="/appointment"
+                onClick={() => setIsMenuOpen(false)}
+                className="p-3 rounded-xl bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-300 flex items-center justify-between transition"
+              >
+                <span className="flex items-center gap-2.5">
+                  <FiCalendar /> {t("nav.bookConsult") || "Book Consult"}
+                </span>
+                <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500 text-white">
+                  ₹200
+                </span>
+              </Link>
+              <Link
+                to="/medicines"
+                onClick={() => setIsMenuOpen(false)}
+                className="p-3 rounded-xl hover:bg-gray-50 dark:hover:bg-slate-800 flex items-center gap-2.5 transition"
+              >
+                <FaPills /> {t("nav.dispensary") || "Dispensary"}
+              </Link>
+              <Link
+                to="/patient/dashboard"
+                onClick={() => setIsMenuOpen(false)}
+                className="p-3 rounded-xl hover:bg-gray-50 dark:hover:bg-slate-800 flex items-center gap-2.5 transition"
+              >
+                <FiActivity /> {t("nav.healthMeter") || "Health Meter"}
+              </Link>
+              <Link
+                to="/patient/profile"
+                onClick={() => setIsMenuOpen(false)}
+                className="p-3 rounded-xl hover:bg-gray-50 dark:hover:bg-slate-800 flex items-center gap-2.5 transition"
+              >
+                <FiUser /> {t("nav.medicalProfile") || "Medical Profile"}
+              </Link>
+              <Link
+                to="/my-appointments"
+                onClick={() => setIsMenuOpen(false)}
+                className="p-3 rounded-xl hover:bg-gray-50 dark:hover:bg-slate-800 flex items-center gap-2.5 transition"
+              >
+                <FiCalendar /> {t("nav.myVisits") || "My Visits"}
+              </Link>
+              <Link
+                to="/orders"
+                onClick={() => setIsMenuOpen(false)}
+                className="p-3 rounded-xl hover:bg-gray-50 dark:hover:bg-slate-800 flex items-center gap-2.5 transition"
+              >
+                <FiPackage /> {t("nav.trackOrders") || "Track Orders"}
+              </Link>
+            </>
+          )}
+        </div>
 
-                  {/* Footer inside drawer */}
-                  <div className="pt-6 border-t border-gray-100 dark:border-slate-800 flex items-center justify-between mt-auto">
-                    <ThemeToggle />
-                    <div className="flex items-center gap-1.5 text-xs font-semibold">
-                      <button
-                        onClick={() => switchLanguage("en")}
-                        className={`px-3 py-1.5 rounded-lg transition ${
-                          i18n.language?.startsWith("en") ? "bg-indigo-600 text-white font-bold shadow-xs" : "text-gray-500 hover:text-gray-900 dark:hover:text-white"
-                        }`}
-                      >
-                        English
-                      </button>
-                      <span className="text-gray-300 dark:text-gray-600">|</span>
-                      <button
-                        onClick={() => switchLanguage("hi")}
-                        className={`px-3 py-1.5 rounded-lg transition ${
-                          i18n.language?.startsWith("hi") ? "bg-indigo-600 text-white font-bold shadow-xs" : "text-gray-500 hover:text-gray-900 dark:hover:text-white"
-                        }`}
-                      >
-                        हिन्दी
-                      </button>
-                    </div>
-                  </div>
-                </motion.div>
-              </div>
-            )}
-          </AnimatePresence>,
-          document.body
+        {/* Footer inside drawer */}
+        <div className="pt-6 border-t border-gray-100 dark:border-slate-800 flex items-center justify-between mt-auto">
+          <ThemeToggle />
+          <div className="flex items-center gap-1.5 text-xs font-semibold">
+            <button
+              onClick={() => switchLanguage("en")}
+              className={`px-3 py-1.5 rounded-lg transition ${i18n.language?.startsWith("en") ? "bg-indigo-600 text-white font-bold shadow-xs" : "text-gray-500 hover:text-gray-900 dark:hover:text-white"
+                }`}
+            >
+              English
+            </button>
+            <span className="text-gray-300 dark:text-gray-600">|</span>
+            <button
+              onClick={() => switchLanguage("hi")}
+              className={`px-3 py-1.5 rounded-lg transition ${i18n.language?.startsWith("hi") ? "bg-indigo-600 text-white font-bold shadow-xs" : "text-gray-500 hover:text-gray-900 dark:hover:text-white"
+                }`}
+            >
+              हिन्दी
+            </button>
+          </div>
+        </div>
+      </motion.div>
+    </div>
+  )
+}
+          </AnimatePresence >,
+  document.body
         )}
 
-    </section>
+    </section >
   );
 };
 

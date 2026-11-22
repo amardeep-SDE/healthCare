@@ -45,7 +45,7 @@ const Register = () => {
         email: form.email,
         phone: form.phone,
         role: "patient",
-        avatar: "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=200&q=80",
+        avatar: "/patient-ananya.jpg",
       };
 
       login(newUser);
@@ -83,9 +83,8 @@ const Register = () => {
               placeholder="e.g. Ananya Sharma"
               value={form.name}
               onChange={(e) => setForm({ ...form, name: e.target.value })}
-              className={`w-full mt-1 px-4 py-2.5 rounded-xl border ${
-                errors.name ? "border-red-400" : "border-gray-200 dark:border-gray-700"
-              } bg-white dark:bg-gray-900 text-sm dark:text-white focus:ring-2 focus:ring-indigo-500 outline-none`}
+              className={`w-full mt-1 px-4 py-2.5 rounded-xl border ${errors.name ? "border-red-400" : "border-gray-200 dark:border-gray-700"
+                } bg-white dark:bg-gray-900 text-sm dark:text-white focus:ring-2 focus:ring-indigo-500 outline-none`}
             />
             {errors.name && <p className="text-red-500 text-xs mt-1">{errors.name}</p>}
           </div>
@@ -99,9 +98,8 @@ const Register = () => {
               placeholder="ananya@example.com"
               value={form.email}
               onChange={(e) => setForm({ ...form, email: e.target.value })}
-              className={`w-full mt-1 px-4 py-2.5 rounded-xl border ${
-                errors.email ? "border-red-400" : "border-gray-200 dark:border-gray-700"
-              } bg-white dark:bg-gray-900 text-sm dark:text-white focus:ring-2 focus:ring-indigo-500 outline-none`}
+              className={`w-full mt-1 px-4 py-2.5 rounded-xl border ${errors.email ? "border-red-400" : "border-gray-200 dark:border-gray-700"
+                } bg-white dark:bg-gray-900 text-sm dark:text-white focus:ring-2 focus:ring-indigo-500 outline-none`}
             />
             {errors.email && <p className="text-red-500 text-xs mt-1">{errors.email}</p>}
           </div>
@@ -115,9 +113,8 @@ const Register = () => {
               placeholder="+91 98765 11223"
               value={form.phone}
               onChange={(e) => setForm({ ...form, phone: e.target.value })}
-              className={`w-full mt-1 px-4 py-2.5 rounded-xl border ${
-                errors.phone ? "border-red-400" : "border-gray-200 dark:border-gray-700"
-              } bg-white dark:bg-gray-900 text-sm dark:text-white focus:ring-2 focus:ring-indigo-500 outline-none`}
+              className={`w-full mt-1 px-4 py-2.5 rounded-xl border ${errors.phone ? "border-red-400" : "border-gray-200 dark:border-gray-700"
+                } bg-white dark:bg-gray-900 text-sm dark:text-white focus:ring-2 focus:ring-indigo-500 outline-none`}
             />
             {errors.phone && <p className="text-red-500 text-xs mt-1">{errors.phone}</p>}
           </div>
@@ -132,9 +129,8 @@ const Register = () => {
                 placeholder="Choose secure password"
                 value={form.password}
                 onChange={(e) => setForm({ ...form, password: e.target.value })}
-                className={`w-full px-4 py-2.5 rounded-xl border ${
-                  errors.password ? "border-red-400" : "border-gray-200 dark:border-gray-700"
-                } bg-white dark:bg-gray-900 text-sm dark:text-white focus:ring-2 focus:ring-indigo-500 outline-none`}
+                className={`w-full px-4 py-2.5 rounded-xl border ${errors.password ? "border-red-400" : "border-gray-200 dark:border-gray-700"
+                  } bg-white dark:bg-gray-900 text-sm dark:text-white focus:ring-2 focus:ring-indigo-500 outline-none`}
               />
               <button
                 type="button"

@@ -53,7 +53,7 @@ const getPatientTransformations = (isHi) => [
     quote: isHi
       ? "मुझे 2 साल से कोहनी और गर्दन पर तेज लाल चकत्ते और खुजली थी। स्टेरॉयड क्रीम से सिर्फ तात्कालिक असर होता था। डॉ. राशी की दवाओं के 3 सप्ताह में मेरी त्वचा पूरी तरह शांत हो गई और नींद वापस आ गई!"
       : "I suffered from severe dry redness and nighttime itching on my elbows for 2 years. Allopathic steroid creams kept causing rebound flares. Within 3 weeks of Dr. Rashi's constitutional doses, my skin softened completely and sleep is back!",
-    avatar: "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=150&q=80",
+    avatar: "/patient-ananya.jpg",
   },
   {
     name: isHi ? "राजेश मेहरा" : "Rajesh Mehra",
@@ -95,7 +95,7 @@ const Benefits = () => {
       className="py-20 md:py-28 px-4 sm:px-8 md:px-16 lg:px-24 bg-gradient-to-b from-white via-indigo-50/20 to-white dark:from-slate-950 dark:via-slate-900/40 dark:to-slate-950 transition-colors duration-300 relative overflow-hidden"
     >
       <div className="max-w-7xl mx-auto relative z-10 space-y-24">
-        
+
         {/* 1. How It Works: 3-Step Journey */}
         <div>
           <div className="text-center max-w-3xl mx-auto mb-16 space-y-4">

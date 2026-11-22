@@ -10,7 +10,7 @@ export const useAuthStore = create(
         email: "ananya.sharma@example.com",
         phone: "+91 98765 11223",
         role: "patient", // "patient" | "doctor"
-        avatar: "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=200&q=80",
+        avatar: "/patient-ananya.jpg",
       },
       token: "active-session-token",
 
@@ -48,7 +48,7 @@ export const useAuthStore = create(
               email: "ananya.sharma@example.com",
               phone: "+91 98765 11223",
               role: "patient",
-              avatar: "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=200&q=80",
+              avatar: "/patient-ananya.jpg",
             },
             token: "active-session-token",
           });
