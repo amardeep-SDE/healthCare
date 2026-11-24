@@ -155,10 +155,12 @@ const Header = () => {
             <button
               onClick={() => switchRole(isDoc ? "patient" : "doctor")}
               title="Click to toggle between Doctor Super Admin and Patient mode"
-                    ? "bg-purple-50 dark:bg-purple-950/80 border-purple-300 dark:border-purple-800 text-purple-800 dark:text-purple-300"
-                    : "bg-indigo-50 dark:bg-indigo-950/80 border-indigo-200 dark:border-indigo-800 text-indigo-700 dark:text-indigo-300"
-                  }`}
-          >
+              className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-full text-xs font-bold border transition shadow-2xs hover:scale-102 active:scale-98 shrink-0 ${
+                isDoc
+                  ? "bg-purple-50 dark:bg-purple-950/80 border-purple-300 dark:border-purple-800 text-purple-800 dark:text-purple-300"
+                  : "bg-indigo-50 dark:bg-indigo-950/80 border-indigo-200 dark:border-indigo-800 text-indigo-700 dark:text-indigo-300"
+              }`}
+            >
             <FiRefreshCw className="text-[11px]" />
             <span className="hidden xl:inline">Mode:</span>
             <span>{isDoc ? (t("nav.modeDoctor") || "Dr. Rashi") : (t("nav.modePatient") || "Patient")}</span>
@@ -215,10 +217,12 @@ const Header = () => {
                     ? "/doctor-rashi.jpg"
                     : user?.avatar || "/patient-ananya.jpg"
                 }
-              alt={user?.name || "Active User"}
+                alt={user?.name || "Active User"}
+                className={`w-9 h-9 min-w-[36px] min-h-[36px] max-w-[36px] max-h-[36px] aspect-square rounded-full object-cover border-2 shadow-sm transition group-hover:ring-2 shrink-0 ${
+                  isDoc
                     ? "border-purple-500 group-hover:ring-purple-400"
                     : "border-indigo-500 group-hover:ring-indigo-400"
-                  }`}
+                }`}
               />
               <span className="absolute bottom-0 right-0 w-2.5 h-2.5 rounded-full bg-emerald-500 ring-1 ring-white dark:ring-slate-900" />
             </div>
