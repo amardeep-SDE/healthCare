@@ -1,7 +1,7 @@
 // src/components/Header.jsx
 import React, { useEffect, useState, useRef } from "react";
 import { createPortal } from "react-dom";
-import { Link, useLocation } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   FiShoppingCart,
@@ -15,11 +15,12 @@ import {
   FiActivity,
   FiChevronDown,
   FiClock,
-  FiFileText,
+  FiSearch,
   FiArrowRight,
   FiShield,
-  FiLogOut,
-  FiVideo,
+  FiX,
+  FiHelpCircle,
+  FiSparkles,
 } from "react-icons/fi";
 import { FaUserMd, FaPills, FaLeaf, FaWhatsapp } from "react-icons/fa";
 import { AiOutlineMenu, AiOutlineClose } from "react-icons/ai";
@@ -27,52 +28,80 @@ import ThemeToggle from "../components/ThemeToggle";
 import { useTranslation } from "react-i18next";
 import { useAuthStore } from "../store/useAuthStore";
 import { useCartStore } from "../store/useCartStore";
-import { DOCTOR_INFO } from "../data/homeopathyData";
+import { DOCTOR_INFO, HEALTH_CONCERNS } from "../data/homeopathyData";
 
 export const Header = () => {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [isScrolled, setIsScrolled] = useState(false);
   const [isProfileOpen, setIsProfileOpen] = useState(false);
   const [isRecordsOpen, setIsRecordsOpen] = useState(false);
+  const [isSearchOpen, setIsSearchOpen] = useState(false);
+  const [searchQuery, setSearchQuery] = useState("");
 
   const { t, i18n } = useTranslation();
   const location = useLocation();
+  const navigate = useNavigate();
   const { user, isDoctor, switchRole } = useAuthStore();
   const { getCartCount, setIsCartOpen } = useCartStore();
 
   const profileRef = useRef(null);
   const recordsRef = useRef(null);
+  const searchInputRef = useRef(null);
 
   const cartCount = getCartCount();
   const isDoc = isDoctor();
   const isHi = i18n.language?.startsWith("hi");
 
-  // Scroll detection for navbar styling
+  // Scroll detection for floating island effect
   useEffect(() => {
     const handleScroll = () => {
-      setIsScrolled(window.scrollY > 20);
+      setIsScrolled(window.scrollY > 15);
     };
     window.addEventListener("scroll", handleScroll);
     return () => window.removeEventListener("scroll", handleScroll);
   }, []);
 
-  // Prevent background scroll when mobile menu is open
+  // Keyboard shortcut (Ctrl+K or Cmd+K) to open Quick Search
   useEffect(() => {
-    if (isMenuOpen) {
+    const handleKeyDown = (e) => {
+      if ((e.ctrlKey || e.metaKey) && e.key === "k") {
+        e.preventDefault();
+        setIsSearchOpen((prev) => !prev);
+      }
+      if (e.key === "Escape") {
+        setIsSearchOpen(false);
+      }
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, []);
+
+  // Auto focus search input when modal opens
+  useEffect(() => {
+    if (isSearchOpen && searchInputRef.current) {
+      setTimeout(() => searchInputRef.current?.focus(), 100);
+    }
+  }, [isSearchOpen]);
+
+  // Prevent background scroll when mobile menu or search modal is open
+  useEffect(() => {
+    if (isMenuOpen || isSearchOpen) {
       document.body.classList.add("overflow-hidden");
     } else {
       document.body.classList.remove("overflow-hidden");
     }
-  }, [isMenuOpen]);
+  }, [isMenuOpen, isSearchOpen]);
 
-  // Close dropdowns on route change
+  // Close all popups on route change
   useEffect(() => {
     setIsProfileOpen(false);
     setIsRecordsOpen(false);
     setIsMenuOpen(false);
+    setIsSearchOpen(false);
+    setSearchQuery("");
   }, [location.pathname]);
 
-  // Click outside to close dropdowns
+  // Click outside to close profile and records dropdowns
   useEffect(() => {
     const handleClickOutside = (e) => {
       if (profileRef.current && !profileRef.current.contains(e.target)) {
@@ -97,12 +126,18 @@ export const Header = () => {
     ? "/doctor-rashi.jpg"
     : user?.avatar || "/patient-ananya.jpg";
 
+  // Quick Search items filter
+  const searchResults = (HEALTH_CONCERNS || []).filter((item) =>
+    item.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+    item.desc?.toLowerCase().includes(searchQuery.toLowerCase())
+  );
+
   return (
     <section className="sticky top-0 z-50 transition-all duration-300">
-
+      
       {/* 1. TOP LIVE DOCTOR STATUS & CLINIC HELPLINE STRIP */}
       <div
-        className={`bg-gradient-to-r from-slate-950 via-indigo-950 to-slate-900 text-white text-[11px] py-1.5 px-3 sm:px-6 transition-all duration-300 border-b border-indigo-900/40 ${
+        className={`bg-gradient-to-r from-slate-950 via-indigo-950 to-slate-900 text-white text-[11px] py-1 px-3 sm:px-6 transition-all duration-300 border-b border-indigo-900/40 ${
           isScrolled ? "hidden md:hidden lg:hidden" : "block"
         }`}
       >
@@ -110,17 +145,17 @@ export const Header = () => {
           
           {/* Live Availability Badge */}
           <div className="flex items-center gap-2 truncate">
-            <span className="flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-400/30 text-emerald-300 text-[10px] font-bold shrink-0">
+            <span className="flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-400/30 text-emerald-300 text-[10px] font-bold shrink-0 shadow-2xs">
               <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
-              <span>{isHi ? "डॉ. राशी ऑनलाइन उपलब्ध हैं" : "Dr. Rashi Online Available"}</span>
+              <span>{isHi ? "डॉ. राशी ऑनलाइन उपलब्ध हैं" : "Dr. Rashi Online Now"}</span>
             </span>
 
-            <span className="text-indigo-300/60 hidden sm:inline">•</span>
+            <span className="text-indigo-400/60 hidden sm:inline">•</span>
 
             <span className="text-indigo-200 hidden sm:inline truncate text-[11px]">
               {isHi
-                ? "शास्त्रीय होम्योपैथी (BHMS) • 100% प्राकृतिक उपचार • बिना किसी साइड-इफेक्ट"
-                : "Classical Homeopathy Care (BHMS) • 100% Gentle & Non-Toxic"}
+                ? "शास्त्रीय होम्योपैथी (BHMS) • 100% प्राकृतिक उपचार • ₹200 परामर्श शुल्क"
+                : "Classical Homeopathy (BHMS) • 100% Gentle & Non-Toxic • ₹200 Consult Fee"}
             </span>
           </div>
 
@@ -155,476 +190,642 @@ export const Header = () => {
         </div>
       </div>
 
-      {/* 2. MAIN FLOATING GLASSMORPHIC NAVBAR */}
-      <header
-        className={`transition-all duration-300 border-b ${
-          isScrolled
-            ? "bg-white/92 dark:bg-slate-950/92 backdrop-blur-xl shadow-lg shadow-black/5 dark:shadow-black/20 border-gray-200/80 dark:border-slate-800/80 py-2 sm:py-2.5"
-            : "bg-white/85 dark:bg-slate-950/85 backdrop-blur-md border-gray-100 dark:border-slate-900 py-3"
-        }`}
-      >
-        <div className="flex items-center justify-between px-3 sm:px-6 lg:px-8 max-w-7xl mx-auto w-full">
+      {/* 2. MAIN FLOATING ISLAND NAVBAR */}
+      <div className={`transition-all duration-300 ${isScrolled ? "py-1.5 sm:py-2" : "py-2 sm:py-3"}`}>
+        <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8">
+          <header
+            className={`rounded-2xl transition-all duration-300 border flex items-center justify-between px-3.5 sm:px-5 py-2.5 shadow-md ${
+              isScrolled
+                ? "bg-white/95 dark:bg-slate-950/95 backdrop-blur-2xl shadow-indigo-500/5 dark:shadow-black/40 border-gray-200/90 dark:border-slate-800/90"
+                : "bg-white/88 dark:bg-slate-900/88 backdrop-blur-xl border-gray-100 dark:border-slate-800"
+            }`}
+          >
 
-          {/* A. Brand Logo */}
-          <Link to="/" className="flex items-center gap-2.5 sm:gap-3 group shrink-0">
-            <div className="relative flex items-center justify-center w-10 h-10 rounded-2xl bg-gradient-to-tr from-indigo-600 via-indigo-700 to-purple-600 text-white shadow-md shadow-indigo-500/25 group-hover:scale-105 transition-transform duration-300">
-              <FaLeaf className="text-lg" />
-              <span className="absolute -bottom-1 -right-1 w-3.5 h-3.5 rounded-full bg-emerald-500 border-2 border-white dark:border-slate-900 flex items-center justify-center text-[7px] font-black text-white">
-                ✓
-              </span>
-            </div>
-
-            <div className="flex flex-col text-left">
-              <div className="flex items-center gap-1.5">
-                <span className="font-extrabold text-gray-950 dark:text-white text-base sm:text-lg leading-tight tracking-tight">
-                  Dr. Rashi
-                </span>
-                <span className="px-1.5 py-0.5 rounded-md bg-indigo-100 dark:bg-indigo-950/80 text-indigo-700 dark:text-indigo-300 text-[9px] font-extrabold uppercase tracking-wider border border-indigo-200/60 dark:border-indigo-800/60">
-                  BHMS
+            {/* A. Brand Logo */}
+            <Link to="/" className="flex items-center gap-2.5 sm:gap-3 group shrink-0">
+              <div className="relative flex items-center justify-center w-10 h-10 rounded-2xl bg-gradient-to-tr from-indigo-600 via-indigo-700 to-purple-600 text-white shadow-md shadow-indigo-500/25 group-hover:scale-105 transition-transform duration-300">
+                <FaLeaf className="text-lg" />
+                <span className="absolute -bottom-1 -right-1 w-3.5 h-3.5 rounded-full bg-emerald-500 border-2 border-white dark:border-slate-900 flex items-center justify-center text-[7px] font-black text-white">
+                  ✓
                 </span>
               </div>
-              <span className="text-[10px] text-gray-500 dark:text-gray-400 font-medium tracking-wide">
-                {isDoc ? "Doctor Admin Suite" : (isHi ? "शास्त्रीय होम्योपैथिक क्लिनिक" : "Homeopathic Tele-Clinic")}
-              </span>
-            </div>
-          </Link>
 
-          {/* B. Middle Desktop Navigation */}
-          <nav className="hidden lg:flex items-center gap-1 xl:gap-2">
-            {isDoc ? (
-              /* DOCTOR (SUPER ADMIN) NAVIGATION */
-              <>
-                <Link
-                  to="/"
-                  className={`px-3 py-1.5 rounded-xl text-xs sm:text-sm font-semibold transition flex items-center gap-1.5 ${
-                    location.pathname === "/"
-                      ? "text-indigo-600 dark:text-indigo-300 bg-indigo-50 dark:bg-indigo-950/70 font-bold"
-                      : "text-gray-700 dark:text-gray-300 hover:text-indigo-600 dark:hover:text-indigo-400 hover:bg-gray-100/60 dark:hover:bg-slate-800/60"
-                  }`}
-                >
-                  {t("nav.home") || "Home"}
-                </Link>
-
-                <Link
-                  to="/doctor/dashboard"
-                  className={`px-3 py-1.5 rounded-xl text-xs sm:text-sm font-semibold transition flex items-center gap-1.5 ${
-                    location.pathname === "/doctor/dashboard"
-                      ? "text-purple-700 dark:text-purple-300 bg-purple-50 dark:bg-purple-950/70 font-bold border border-purple-200/60 dark:border-purple-800/60"
-                      : "text-gray-700 dark:text-gray-300 hover:text-purple-600 dark:hover:text-purple-400 hover:bg-purple-50/50 dark:hover:bg-slate-800/60"
-                  }`}
-                >
-                  <FaUserMd className="text-purple-600 dark:text-purple-400 text-xs" />
-                  <span>{t("nav.clinicControl") || "Clinic Control"}</span>
-                </Link>
-
-                <Link
-                  to="/doctor/patients"
-                  className={`px-3 py-1.5 rounded-xl text-xs sm:text-sm font-semibold transition flex items-center gap-1.5 ${
-                    location.pathname === "/doctor/patients"
-                      ? "text-indigo-600 dark:text-indigo-300 bg-indigo-50 dark:bg-indigo-950/70 font-bold"
-                      : "text-gray-700 dark:text-gray-300 hover:text-indigo-600 dark:hover:text-indigo-400 hover:bg-gray-100/60 dark:hover:bg-slate-800/60"
-                  }`}
-                >
-                  <FiUsers className="text-indigo-600 dark:text-indigo-400 text-xs" />
-                  <span>{t("nav.patientEMR") || "Patient EMR"}</span>
-                </Link>
-
-                <Link
-                  to="/doctor/orders"
-                  className={`px-3 py-1.5 rounded-xl text-xs sm:text-sm font-semibold transition flex items-center gap-1.5 ${
-                    location.pathname === "/doctor/orders"
-                      ? "text-indigo-600 dark:text-indigo-300 bg-indigo-50 dark:bg-indigo-950/70 font-bold"
-                      : "text-gray-700 dark:text-gray-300 hover:text-indigo-600 dark:hover:text-indigo-400 hover:bg-gray-100/60 dark:hover:bg-slate-800/60"
-                  }`}
-                >
-                  <FaPills className="text-indigo-600 dark:text-indigo-400 text-xs" />
-                  <span>{t("nav.dispensaryDispatch") || "Dispensary Dispatch"}</span>
-                </Link>
-              </>
-            ) : (
-              /* PATIENT NAVIGATION */
-              <>
-                <Link
-                  to="/"
-                  className={`px-3 py-1.5 rounded-xl text-xs sm:text-sm font-semibold transition flex items-center gap-1.5 ${
-                    location.pathname === "/"
-                      ? "text-indigo-600 dark:text-indigo-300 bg-indigo-50 dark:bg-indigo-950/70 font-bold"
-                      : "text-gray-700 dark:text-gray-300 hover:text-indigo-600 dark:hover:text-indigo-400 hover:bg-gray-100/60 dark:hover:bg-slate-800/60"
-                  }`}
-                >
-                  {t("nav.home") || "Home"}
-                </Link>
-
-                {/* Elevated Primary Booking CTA */}
-                <Link
-                  to="/appointment"
-                  className={`relative px-4 py-1.5 rounded-xl text-xs sm:text-sm font-bold transition-all duration-200 flex items-center gap-2 shadow-sm ${
-                    location.pathname === "/appointment"
-                      ? "bg-indigo-700 text-white shadow-indigo-500/30 ring-2 ring-indigo-400"
-                      : "bg-gradient-to-r from-indigo-600 via-indigo-700 to-purple-600 hover:from-indigo-700 hover:to-purple-700 text-white shadow-indigo-500/25 hover:scale-[1.02] active:scale-[0.98]"
-                  }`}
-                >
-                  <FiCalendar className="text-sm" />
-                  <span>{t("nav.bookConsult") || "Book Consult"}</span>
-                  <span className="px-1.5 py-0.2 rounded-full bg-emerald-500 text-white text-[10px] font-black shadow-xs">
-                    ₹200
+              <div className="flex flex-col text-left">
+                <div className="flex items-center gap-1.5">
+                  <span className="font-extrabold text-gray-950 dark:text-white text-base sm:text-lg leading-tight tracking-tight">
+                    Dr. Rashi
                   </span>
-                  <span className="flex h-2 w-2 relative">
-                    <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
-                    <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-400"></span>
+                  <span className="px-1.5 py-0.5 rounded-md bg-indigo-100 dark:bg-indigo-950/80 text-indigo-700 dark:text-indigo-300 text-[9px] font-extrabold uppercase tracking-wider border border-indigo-200/60 dark:border-indigo-800/60">
+                    BHMS
                   </span>
-                </Link>
+                </div>
+                <span className="text-[10px] text-gray-500 dark:text-gray-400 font-medium tracking-wide">
+                  {isDoc ? "Doctor Admin Suite" : (isHi ? "शास्त्रीय होम्योपैथी क्लिनिक" : "Homeopathic Tele-Clinic")}
+                </span>
+              </div>
+            </Link>
 
-                <Link
-                  to="/medicines"
-                  className={`px-3 py-1.5 rounded-xl text-xs sm:text-sm font-semibold transition flex items-center gap-1.5 ${
-                    location.pathname === "/medicines"
-                      ? "text-indigo-600 dark:text-indigo-300 bg-indigo-50 dark:bg-indigo-950/70 font-bold"
-                      : "text-gray-700 dark:text-gray-300 hover:text-indigo-600 dark:hover:text-indigo-400 hover:bg-gray-100/60 dark:hover:bg-slate-800/60"
-                  }`}
-                >
-                  <FaPills className="text-indigo-600 dark:text-indigo-400 text-xs" />
-                  <span>{t("nav.dispensary") || "Dispensary"}</span>
-                </Link>
-
-                {/* Health Records & Visits Dropdown */}
-                <div className="relative" ref={recordsRef}>
-                  <button
-                    onClick={() => setIsRecordsOpen(!isRecordsOpen)}
-                    className={`px-3 py-1.5 rounded-xl text-xs sm:text-sm font-semibold transition-all duration-200 flex items-center gap-1.5 ${
-                      isRecordsOpen ||
-                      ["/patient/dashboard", "/patient/profile", "/my-appointments", "/orders"].includes(
-                        location.pathname
-                      )
+            {/* B. Middle Desktop Navigation */}
+            <nav className="hidden lg:flex items-center gap-1 xl:gap-1.5">
+              {isDoc ? (
+                /* DOCTOR (SUPER ADMIN) NAVIGATION */
+                <>
+                  <Link
+                    to="/"
+                    className={`px-3 py-1.5 rounded-xl text-xs sm:text-sm font-semibold transition flex items-center gap-1.5 ${
+                      location.pathname === "/"
                         ? "text-indigo-600 dark:text-indigo-300 bg-indigo-50 dark:bg-indigo-950/70 font-bold"
                         : "text-gray-700 dark:text-gray-300 hover:text-indigo-600 dark:hover:text-indigo-400 hover:bg-gray-100/60 dark:hover:bg-slate-800/60"
                     }`}
                   >
-                    <FiActivity className="text-indigo-600 dark:text-indigo-400 text-xs" />
-                    <span>{isHi ? "केयर रिकॉर्ड्स" : "Care Records"}</span>
-                    <FiChevronDown
-                      className={`text-xs transition-transform duration-200 ${
-                        isRecordsOpen ? "rotate-180" : ""
+                    {t("nav.home") || "Home"}
+                  </Link>
+
+                  <Link
+                    to="/doctor/dashboard"
+                    className={`px-3 py-1.5 rounded-xl text-xs sm:text-sm font-semibold transition flex items-center gap-1.5 ${
+                      location.pathname === "/doctor/dashboard"
+                        ? "text-purple-700 dark:text-purple-300 bg-purple-50 dark:bg-purple-950/70 font-bold border border-purple-200/60 dark:border-purple-800/60"
+                        : "text-gray-700 dark:text-gray-300 hover:text-purple-600 dark:hover:text-purple-400 hover:bg-purple-50/50 dark:hover:bg-slate-800/60"
+                    }`}
+                  >
+                    <FaUserMd className="text-purple-600 dark:text-purple-400 text-xs" />
+                    <span>{t("nav.clinicControl") || "Clinic Control"}</span>
+                  </Link>
+
+                  <Link
+                    to="/doctor/patients"
+                    className={`px-3 py-1.5 rounded-xl text-xs sm:text-sm font-semibold transition flex items-center gap-1.5 ${
+                      location.pathname === "/doctor/patients"
+                        ? "text-indigo-600 dark:text-indigo-300 bg-indigo-50 dark:bg-indigo-950/70 font-bold"
+                        : "text-gray-700 dark:text-gray-300 hover:text-indigo-600 dark:hover:text-indigo-400 hover:bg-gray-100/60 dark:hover:bg-slate-800/60"
+                    }`}
+                  >
+                    <FiUsers className="text-indigo-600 dark:text-indigo-400 text-xs" />
+                    <span>{t("nav.patientEMR") || "Patient EMR"}</span>
+                  </Link>
+
+                  <Link
+                    to="/doctor/orders"
+                    className={`px-3 py-1.5 rounded-xl text-xs sm:text-sm font-semibold transition flex items-center gap-1.5 ${
+                      location.pathname === "/doctor/orders"
+                        ? "text-indigo-600 dark:text-indigo-300 bg-indigo-50 dark:bg-indigo-950/70 font-bold"
+                        : "text-gray-700 dark:text-gray-300 hover:text-indigo-600 dark:hover:text-indigo-400 hover:bg-gray-100/60 dark:hover:bg-slate-800/60"
+                    }`}
+                  >
+                    <FaPills className="text-indigo-600 dark:text-indigo-400 text-xs" />
+                    <span>{t("nav.dispensaryDispatch") || "Dispensary Dispatch"}</span>
+                  </Link>
+                </>
+              ) : (
+                /* PATIENT NAVIGATION */
+                <>
+                  <Link
+                    to="/"
+                    className={`px-3 py-1.5 rounded-xl text-xs sm:text-sm font-semibold transition flex items-center gap-1.5 ${
+                      location.pathname === "/"
+                        ? "text-indigo-600 dark:text-indigo-300 bg-indigo-50 dark:bg-indigo-950/70 font-bold"
+                        : "text-gray-700 dark:text-gray-300 hover:text-indigo-600 dark:hover:text-indigo-400 hover:bg-gray-100/60 dark:hover:bg-slate-800/60"
+                    }`}
+                  >
+                    {t("nav.home") || "Home"}
+                  </Link>
+
+                  {/* Elevated Primary Booking CTA */}
+                  <Link
+                    to="/appointment"
+                    className={`relative px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-bold transition-all duration-200 flex items-center gap-2 shadow-sm ${
+                      location.pathname === "/appointment"
+                        ? "bg-indigo-700 text-white shadow-indigo-500/30 ring-2 ring-indigo-400"
+                        : "bg-gradient-to-r from-indigo-600 via-indigo-700 to-purple-600 hover:from-indigo-700 hover:to-purple-700 text-white shadow-indigo-500/25 hover:scale-[1.02] active:scale-[0.98]"
+                    }`}
+                  >
+                    <FiCalendar className="text-sm" />
+                    <span>{t("nav.bookConsult") || "Book Consult"}</span>
+                    <span className="px-1.5 py-0.2 rounded-full bg-emerald-500 text-white text-[10px] font-black shadow-xs">
+                      ₹200
+                    </span>
+                    <span className="flex h-2 w-2 relative">
+                      <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+                      <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
+                    </span>
+                  </Link>
+
+                  <Link
+                    to="/medicines"
+                    className={`px-3 py-1.5 rounded-xl text-xs sm:text-sm font-semibold transition flex items-center gap-1.5 ${
+                      location.pathname === "/medicines"
+                        ? "text-indigo-600 dark:text-indigo-300 bg-indigo-50 dark:bg-indigo-950/70 font-bold"
+                        : "text-gray-700 dark:text-gray-300 hover:text-indigo-600 dark:hover:text-indigo-400 hover:bg-gray-100/60 dark:hover:bg-slate-800/60"
+                    }`}
+                  >
+                    <FaPills className="text-indigo-600 dark:text-indigo-400 text-xs" />
+                    <span>{t("nav.dispensary") || "Dispensary"}</span>
+                  </Link>
+
+                  {/* Health Records Dropdown */}
+                  <div className="relative" ref={recordsRef}>
+                    <button
+                      onClick={() => setIsRecordsOpen(!isRecordsOpen)}
+                      className={`px-3 py-1.5 rounded-xl text-xs sm:text-sm font-semibold transition-all duration-200 flex items-center gap-1.5 ${
+                        isRecordsOpen ||
+                        ["/patient/dashboard", "/patient/profile", "/my-appointments", "/orders"].includes(
+                          location.pathname
+                        )
+                          ? "text-indigo-600 dark:text-indigo-300 bg-indigo-50 dark:bg-indigo-950/70 font-bold"
+                          : "text-gray-700 dark:text-gray-300 hover:text-indigo-600 dark:hover:text-indigo-400 hover:bg-gray-100/60 dark:hover:bg-slate-800/60"
+                      }`}
+                    >
+                      <FiActivity className="text-indigo-600 dark:text-indigo-400 text-xs" />
+                      <span>{isHi ? "केयर रिकॉर्ड्स" : "Care Records"}</span>
+                      <FiChevronDown
+                        className={`text-xs transition-transform duration-200 ${
+                          isRecordsOpen ? "rotate-180" : ""
+                        }`}
+                      />
+                    </button>
+
+                    <AnimatePresence>
+                      {isRecordsOpen && (
+                        <motion.div
+                          initial={{ opacity: 0, y: 10, scale: 0.96 }}
+                          animate={{ opacity: 1, y: 0, scale: 1 }}
+                          exit={{ opacity: 0, y: 10, scale: 0.96 }}
+                          transition={{ duration: 0.15 }}
+                          className="absolute top-full left-0 mt-2 w-64 rounded-2xl bg-white dark:bg-slate-900 border border-gray-200/90 dark:border-slate-800 shadow-2xl p-2 z-50 space-y-1 text-left backdrop-blur-xl"
+                        >
+                          <Link
+                            to="/patient/dashboard"
+                            onClick={() => setIsRecordsOpen(false)}
+                            className="flex items-center gap-3 p-2.5 rounded-xl hover:bg-indigo-50/80 dark:hover:bg-slate-800 text-gray-800 dark:text-gray-200 transition group"
+                          >
+                            <div className="w-8 h-8 rounded-xl bg-indigo-100 dark:bg-indigo-950/80 text-indigo-600 dark:text-indigo-400 flex items-center justify-center text-sm shrink-0 group-hover:scale-105 transition">
+                              <FiActivity />
+                            </div>
+                            <div>
+                              <span className="block text-xs font-bold text-gray-900 dark:text-white">
+                                {t("nav.healthMeter") || "Health Meter"}
+                              </span>
+                              <span className="text-[10px] text-gray-500 dark:text-gray-400">
+                                {isHi ? "लक्षण व रिकवरी ट्रैकिंग" : "Track symptoms & progress"}
+                              </span>
+                            </div>
+                          </Link>
+
+                          <Link
+                            to="/patient/profile"
+                            onClick={() => setIsRecordsOpen(false)}
+                            className="flex items-center gap-3 p-2.5 rounded-xl hover:bg-indigo-50/80 dark:hover:bg-slate-800 text-gray-800 dark:text-gray-200 transition group"
+                          >
+                            <div className="w-8 h-8 rounded-xl bg-purple-100 dark:bg-purple-950/80 text-purple-600 dark:text-purple-400 flex items-center justify-center text-sm shrink-0 group-hover:scale-105 transition">
+                              <FiUser />
+                            </div>
+                            <div>
+                              <span className="block text-xs font-bold text-gray-900 dark:text-white">
+                                {t("nav.medicalProfile") || "Medical Profile"}
+                              </span>
+                              <span className="text-[10px] text-gray-500 dark:text-gray-400">
+                                {isHi ? "डिजिटल हेल्थ लॉकर" : "Health Locker & EMR"}
+                              </span>
+                            </div>
+                          </Link>
+
+                          <Link
+                            to="/my-appointments"
+                            onClick={() => setIsRecordsOpen(false)}
+                            className="flex items-center gap-3 p-2.5 rounded-xl hover:bg-indigo-50/80 dark:hover:bg-slate-800 text-gray-800 dark:text-gray-200 transition group"
+                          >
+                            <div className="w-8 h-8 rounded-xl bg-emerald-100 dark:bg-emerald-950/80 text-emerald-600 dark:text-emerald-400 flex items-center justify-center text-sm shrink-0 group-hover:scale-105 transition">
+                              <FiCalendar />
+                            </div>
+                            <div>
+                              <span className="block text-xs font-bold text-gray-900 dark:text-white">
+                                {t("nav.myVisits") || "My Visits"}
+                              </span>
+                              <span className="text-[10px] text-gray-500 dark:text-gray-400">
+                                {isHi ? "परामर्श व डिजिटल पर्चे" : "Consults & Prescriptions"}
+                              </span>
+                            </div>
+                          </Link>
+
+                          <Link
+                            to="/orders"
+                            onClick={() => setIsRecordsOpen(false)}
+                            className="flex items-center gap-3 p-2.5 rounded-xl hover:bg-indigo-50/80 dark:hover:bg-slate-800 text-gray-800 dark:text-gray-200 transition group"
+                          >
+                            <div className="w-8 h-8 rounded-xl bg-amber-100 dark:bg-amber-950/80 text-amber-600 dark:text-amber-400 flex items-center justify-center text-sm shrink-0 group-hover:scale-105 transition">
+                              <FiPackage />
+                            </div>
+                            <div>
+                              <span className="block text-xs font-bold text-gray-900 dark:text-white">
+                                {t("nav.trackOrders") || "Track Orders"}
+                              </span>
+                              <span className="text-[10px] text-gray-500 dark:text-gray-400">
+                                {isHi ? "दवा कूरियर स्थिति" : "Medicine dispatch status"}
+                              </span>
+                            </div>
+                          </Link>
+                        </motion.div>
+                      )}
+                    </AnimatePresence>
+                  </div>
+                </>
+              )}
+            </nav>
+
+            {/* C. Right Controls & Spotlight Search */}
+            <div className="hidden md:flex items-center space-x-2 xl:space-x-2.5 shrink-0">
+
+              {/* Quick Spotlight Search Trigger */}
+              <button
+                onClick={() => setIsSearchOpen(true)}
+                className="flex items-center gap-2 px-2.5 py-1.5 rounded-xl bg-gray-100/80 dark:bg-slate-800/80 hover:bg-gray-200/80 dark:hover:bg-slate-700/80 text-gray-500 dark:text-gray-400 text-xs font-medium transition border border-gray-200/60 dark:border-slate-700/60 shrink-0"
+                title="Search treatments, concerns, and medicines (Ctrl+K)"
+              >
+                <FiSearch className="text-indigo-600 dark:text-indigo-400" />
+                <span className="hidden xl:inline">{isHi ? "खोजें..." : "Quick Search..."}</span>
+                <kbd className="hidden xl:inline-block px-1.5 py-0.2 rounded bg-white dark:bg-slate-900 text-[10px] font-mono border border-gray-200 dark:border-slate-700 text-gray-400">
+                  ⌘K
+                </kbd>
+              </button>
+
+              {/* Segmented Interactive Role Switcher Toggle */}
+              <div
+                onClick={() => switchRole(isDoc ? "patient" : "doctor")}
+                title="Click to toggle between Doctor Admin and Patient mode"
+                className="cursor-pointer p-0.5 rounded-full bg-gray-100 dark:bg-slate-900 border border-gray-200/90 dark:border-slate-800 flex items-center text-[11px] font-bold select-none shrink-0 transition hover:border-indigo-300 dark:hover:border-slate-700"
+              >
+                <div
+                  className={`flex items-center gap-1 px-2.5 py-1 rounded-full transition-all duration-200 ${
+                    isDoc
+                      ? "bg-purple-600 text-white shadow-xs"
+                      : "text-gray-500 dark:text-gray-400 hover:text-gray-800"
+                  }`}
+                >
+                  <FaUserMd className="text-[10px]" />
+                  <span>{isHi ? "डॉ. राशी" : "Doctor"}</span>
+                </div>
+
+                <div
+                  className={`flex items-center gap-1 px-2.5 py-1 rounded-full transition-all duration-200 ${
+                    !isDoc
+                      ? "bg-indigo-600 text-white shadow-xs"
+                      : "text-gray-500 dark:text-gray-400 hover:text-gray-800"
+                  }`}
+                >
+                  <FiUser className="text-[10px]" />
+                  <span>{isHi ? "मरीज़" : "Patient"}</span>
+                </div>
+              </div>
+
+              {/* Dispensary Cart Trigger */}
+              <button
+                onClick={() => setIsCartOpen(true)}
+                className="relative p-2 rounded-xl text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-slate-800 transition shrink-0"
+                aria-label="Dispensary Cart"
+                title="View Dispensary Cart"
+              >
+                <FiShoppingCart size={19} />
+                {cartCount > 0 && (
+                  <span className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-indigo-600 text-white text-[10px] font-black flex items-center justify-center animate-bounce shadow-xs">
+                    {cartCount}
+                  </span>
+                )}
+              </button>
+
+              {/* Theme Toggle Button */}
+              <ThemeToggle />
+
+              {/* Language Switcher Pill */}
+              <div className="flex items-center gap-0.5 border border-gray-200 dark:border-slate-700 p-0.5 rounded-full text-xs font-semibold bg-gray-50/70 dark:bg-slate-900/70 shrink-0">
+                <button
+                  onClick={() => switchLanguage("en")}
+                  className={`transition px-2 py-0.5 rounded-full text-[11px] font-bold ${
+                    i18n.language?.startsWith("en")
+                      ? "text-indigo-600 dark:text-indigo-300 bg-white dark:bg-slate-800 shadow-2xs"
+                      : "text-gray-400 hover:text-gray-600"
+                  }`}
+                >
+                  EN
+                </button>
+                <button
+                  onClick={() => switchLanguage("hi")}
+                  className={`transition px-2 py-0.5 rounded-full text-[11px] font-bold ${
+                    i18n.language?.startsWith("hi")
+                      ? "text-indigo-600 dark:text-indigo-300 bg-white dark:bg-slate-800 shadow-2xs"
+                      : "text-gray-400 hover:text-gray-600"
+                  }`}
+                >
+                  हिन्दी
+                </button>
+              </div>
+
+              {/* Active User Avatar & Interactive Profile Dropdown */}
+              <div className="relative shrink-0" ref={profileRef}>
+                <button
+                  onClick={() => setIsProfileOpen(!isProfileOpen)}
+                  className="flex items-center gap-2 pl-1 group shrink-0 focus:outline-none"
+                  title="Account Menu"
+                >
+                  <div className="relative w-9 h-9 min-w-[36px] min-h-[36px] max-w-[36px] max-h-[36px] shrink-0">
+                    <img
+                      src={activeAvatar}
+                      alt={user?.name || "Active User"}
+                      className={`w-9 h-9 min-w-[36px] min-h-[36px] max-w-[36px] max-h-[36px] aspect-square rounded-full object-cover border-2 shadow-sm transition group-hover:ring-2 shrink-0 ${
+                        isDoc
+                          ? "border-purple-500 group-hover:ring-purple-400"
+                          : "border-indigo-500 group-hover:ring-indigo-400"
                       }`}
                     />
-                  </button>
+                    <span className="absolute bottom-0 right-0 w-2.5 h-2.5 rounded-full bg-emerald-500 ring-2 ring-white dark:ring-slate-900" />
+                  </div>
 
-                  <AnimatePresence>
-                    {isRecordsOpen && (
-                      <motion.div
-                        initial={{ opacity: 0, y: 10, scale: 0.96 }}
-                        animate={{ opacity: 1, y: 0, scale: 1 }}
-                        exit={{ opacity: 0, y: 10, scale: 0.96 }}
-                        transition={{ duration: 0.15 }}
-                        className="absolute top-full left-0 mt-2 w-64 rounded-2xl bg-white dark:bg-slate-900 border border-gray-200/90 dark:border-slate-800 shadow-2xl p-2 z-50 space-y-1 text-left backdrop-blur-xl"
+                  <div className="hidden 2xl:flex flex-col text-left leading-none">
+                    <span className="text-xs font-bold text-gray-900 dark:text-white truncate max-w-[100px]">
+                      {isDoc ? "Dr. Rashi" : user?.name || "Ananya S."}
+                    </span>
+                    <span className="text-[10px] text-gray-500 dark:text-gray-400 mt-0.5">
+                      {isDoc ? "Super Admin" : "Active Patient"}
+                    </span>
+                  </div>
+
+                  <FiChevronDown
+                    className={`hidden 2xl:block text-xs text-gray-400 transition-transform duration-200 ${
+                      isProfileOpen ? "rotate-180" : ""
+                    }`}
+                  />
+                </button>
+
+                {/* Profile Card Popup */}
+                <AnimatePresence>
+                  {isProfileOpen && (
+                    <motion.div
+                      initial={{ opacity: 0, y: 10, scale: 0.95 }}
+                      animate={{ opacity: 1, y: 0, scale: 1 }}
+                      exit={{ opacity: 0, y: 10, scale: 0.95 }}
+                      transition={{ duration: 0.15 }}
+                      className="absolute right-0 top-full mt-2 w-72 rounded-3xl bg-white dark:bg-slate-900 border border-gray-200 dark:border-slate-800 shadow-2xl p-4 z-50 space-y-3"
+                    >
+                      {/* User Card Header */}
+                      <div className="flex items-center gap-3 pb-3 border-b border-gray-100 dark:border-slate-800">
+                        <img
+                          src={activeAvatar}
+                          alt="Avatar"
+                          className="w-12 h-12 rounded-full object-cover border-2 border-indigo-500 shrink-0"
+                        />
+                        <div className="min-w-0 flex-1">
+                          <h4 className="text-sm font-bold text-gray-900 dark:text-white truncate">
+                            {isDoc ? "Dr. Rashi Shrivastava" : user?.name || "Ananya Sharma"}
+                          </h4>
+                          <p className="text-[11px] text-gray-500 dark:text-gray-400 truncate">
+                            {isDoc ? "dr.rashi.homeopathy@gmail.com" : user?.email || "ananya.sharma@example.com"}
+                          </p>
+                          <span
+                            className={`inline-block mt-1 px-2 py-0.5 rounded-md text-[9px] font-bold ${
+                              isDoc
+                                ? "bg-purple-100 text-purple-700 dark:bg-purple-950 dark:text-purple-300"
+                                : "bg-indigo-100 text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300"
+                            }`}
+                          >
+                            {isDoc ? "Doctor Admin" : "Verified Patient"}
+                          </span>
+                        </div>
+                      </div>
+
+                      {/* Role Switcher in Profile Menu */}
+                      <button
+                        onClick={() => {
+                          switchRole(isDoc ? "patient" : "doctor");
+                          setIsProfileOpen(false);
+                        }}
+                        className="w-full flex items-center justify-between p-2.5 rounded-xl bg-gray-50 dark:bg-slate-800 hover:bg-indigo-50 dark:hover:bg-slate-700 text-xs font-semibold text-gray-800 dark:text-gray-200 transition"
                       >
-                        <Link
-                          to="/patient/dashboard"
-                          onClick={() => setIsRecordsOpen(false)}
-                          className="flex items-center gap-3 p-2.5 rounded-xl hover:bg-indigo-50/80 dark:hover:bg-slate-800 text-gray-800 dark:text-gray-200 transition group"
-                        >
-                          <div className="w-8 h-8 rounded-xl bg-indigo-100 dark:bg-indigo-950/80 text-indigo-600 dark:text-indigo-400 flex items-center justify-center text-sm shrink-0 group-hover:scale-105 transition">
-                            <FiActivity />
-                          </div>
-                          <div>
-                            <span className="block text-xs font-bold text-gray-900 dark:text-white">
-                              {t("nav.healthMeter") || "Health Meter"}
-                            </span>
-                            <span className="text-[10px] text-gray-500 dark:text-gray-400">
-                              {isHi ? "लक्षण व रिकवरी ट्रैकिंग" : "Track symptoms & progress"}
-                            </span>
-                          </div>
-                        </Link>
+                        <span className="flex items-center gap-2">
+                          <FiRefreshCw className="text-indigo-600 dark:text-indigo-400" />
+                          <span>{isDoc ? "Switch to Patient Mode" : "Switch to Doctor Admin"}</span>
+                        </span>
+                        <span className="text-[10px] text-indigo-600 dark:text-indigo-400 font-bold">
+                          Toggle
+                        </span>
+                      </button>
 
+                      {/* Direct Links */}
+                      <div className="space-y-1 text-xs font-medium">
                         <Link
-                          to="/patient/profile"
-                          onClick={() => setIsRecordsOpen(false)}
-                          className="flex items-center gap-3 p-2.5 rounded-xl hover:bg-indigo-50/80 dark:hover:bg-slate-800 text-gray-800 dark:text-gray-200 transition group"
+                          to={isDoc ? "/doctor/dashboard" : "/patient/profile"}
+                          onClick={() => setIsProfileOpen(false)}
+                          className="flex items-center gap-2.5 p-2 rounded-xl hover:bg-gray-100 dark:hover:bg-slate-800 text-gray-700 dark:text-gray-300 transition"
                         >
-                          <div className="w-8 h-8 rounded-xl bg-purple-100 dark:bg-purple-950/80 text-purple-600 dark:text-purple-400 flex items-center justify-center text-sm shrink-0 group-hover:scale-105 transition">
-                            <FiUser />
-                          </div>
-                          <div>
-                            <span className="block text-xs font-bold text-gray-900 dark:text-white">
-                              {t("nav.medicalProfile") || "Medical Profile"}
-                            </span>
-                            <span className="text-[10px] text-gray-500 dark:text-gray-400">
-                              {isHi ? "डिजिटल हेल्थ लॉकर" : "Health Locker & EMR"}
-                            </span>
-                          </div>
+                          <FiUser className="text-indigo-600 dark:text-indigo-400" />
+                          <span>{isDoc ? "Admin Control Panel" : "My Health Locker & Profile"}</span>
                         </Link>
 
                         <Link
                           to="/my-appointments"
-                          onClick={() => setIsRecordsOpen(false)}
-                          className="flex items-center gap-3 p-2.5 rounded-xl hover:bg-indigo-50/80 dark:hover:bg-slate-800 text-gray-800 dark:text-gray-200 transition group"
+                          onClick={() => setIsProfileOpen(false)}
+                          className="flex items-center gap-2.5 p-2 rounded-xl hover:bg-gray-100 dark:hover:bg-slate-800 text-gray-700 dark:text-gray-300 transition"
                         >
-                          <div className="w-8 h-8 rounded-xl bg-emerald-100 dark:bg-emerald-950/80 text-emerald-600 dark:text-emerald-400 flex items-center justify-center text-sm shrink-0 group-hover:scale-105 transition">
-                            <FiCalendar />
-                          </div>
-                          <div>
-                            <span className="block text-xs font-bold text-gray-900 dark:text-white">
-                              {t("nav.myVisits") || "My Visits"}
-                            </span>
-                            <span className="text-[10px] text-gray-500 dark:text-gray-400">
-                              {isHi ? "परामर्श व डिजिटल पर्चे" : "Consults & Prescriptions"}
-                            </span>
-                          </div>
+                          <FiCalendar className="text-indigo-600 dark:text-indigo-400" />
+                          <span>{isDoc ? "Consultation Schedule" : "My Consultations & Prescriptions"}</span>
                         </Link>
 
                         <Link
                           to="/orders"
-                          onClick={() => setIsRecordsOpen(false)}
-                          className="flex items-center gap-3 p-2.5 rounded-xl hover:bg-indigo-50/80 dark:hover:bg-slate-800 text-gray-800 dark:text-gray-200 transition group"
+                          onClick={() => setIsProfileOpen(false)}
+                          className="flex items-center gap-2.5 p-2 rounded-xl hover:bg-gray-100 dark:hover:bg-slate-800 text-gray-700 dark:text-gray-300 transition"
                         >
-                          <div className="w-8 h-8 rounded-xl bg-amber-100 dark:bg-amber-950/80 text-amber-600 dark:text-amber-400 flex items-center justify-center text-sm shrink-0 group-hover:scale-105 transition">
-                            <FiPackage />
-                          </div>
-                          <div>
-                            <span className="block text-xs font-bold text-gray-900 dark:text-white">
-                              {t("nav.trackOrders") || "Track Orders"}
-                            </span>
-                            <span className="text-[10px] text-gray-500 dark:text-gray-400">
-                              {isHi ? "दवा कूरियर स्थिति" : "Medicine dispatch status"}
-                            </span>
-                          </div>
+                          <FiPackage className="text-indigo-600 dark:text-indigo-400" />
+                          <span>{isDoc ? "Medicine Dispatch Hub" : "Dispensary Orders"}</span>
                         </Link>
-                      </motion.div>
-                    )}
-                  </AnimatePresence>
-                </div>
-              </>
-            )}
-          </nav>
-
-          {/* C. Right Controls Group */}
-          <div className="hidden md:flex items-center space-x-2 xl:space-x-3 shrink-0">
-
-            {/* Segmented Interactive Role Switcher Toggle */}
-            <div
-              onClick={() => switchRole(isDoc ? "patient" : "doctor")}
-              title="Click to toggle between Doctor Admin and Patient mode"
-              className="cursor-pointer p-0.5 rounded-full bg-gray-100 dark:bg-slate-900 border border-gray-200/90 dark:border-slate-800 flex items-center text-[11px] font-bold select-none shrink-0 transition hover:border-indigo-300 dark:hover:border-slate-700"
-            >
-              <div
-                className={`flex items-center gap-1 px-2.5 py-1 rounded-full transition-all duration-200 ${
-                  isDoc
-                    ? "bg-purple-600 text-white shadow-xs"
-                    : "text-gray-500 dark:text-gray-400 hover:text-gray-800"
-                }`}
-              >
-                <FaUserMd className="text-[10px]" />
-                <span>{isHi ? "डॉ. राशी" : "Doctor"}</span>
-              </div>
-
-              <div
-                className={`flex items-center gap-1 px-2.5 py-1 rounded-full transition-all duration-200 ${
-                  !isDoc
-                    ? "bg-indigo-600 text-white shadow-xs"
-                    : "text-gray-500 dark:text-gray-400 hover:text-gray-800"
-                }`}
-              >
-                <FiUser className="text-[10px]" />
-                <span>{isHi ? "मरीज़" : "Patient"}</span>
-              </div>
-            </div>
-
-            {/* Dispensary Cart Trigger */}
-            <button
-              onClick={() => setIsCartOpen(true)}
-              className="relative p-2 rounded-xl text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-slate-800 transition shrink-0"
-              aria-label="Dispensary Cart"
-              title="View Dispensary Cart"
-            >
-              <FiShoppingCart size={19} />
-              {cartCount > 0 && (
-                <span className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-indigo-600 text-white text-[10px] font-black flex items-center justify-center animate-bounce shadow-xs">
-                  {cartCount}
-                </span>
-              )}
-            </button>
-
-            {/* Theme Toggle Button */}
-            <ThemeToggle />
-
-            {/* Language Switcher Pill */}
-            <div className="flex items-center gap-0.5 border border-gray-200 dark:border-slate-700 p-0.5 rounded-full text-xs font-semibold bg-gray-50/70 dark:bg-slate-900/70 shrink-0">
-              <button
-                onClick={() => switchLanguage("en")}
-                className={`transition px-2 py-0.5 rounded-full text-[11px] font-bold ${
-                  i18n.language?.startsWith("en")
-                    ? "text-indigo-600 dark:text-indigo-300 bg-white dark:bg-slate-800 shadow-2xs"
-                    : "text-gray-400 hover:text-gray-600"
-                }`}
-              >
-                EN
-              </button>
-              <button
-                onClick={() => switchLanguage("hi")}
-                className={`transition px-2 py-0.5 rounded-full text-[11px] font-bold ${
-                  i18n.language?.startsWith("hi")
-                    ? "text-indigo-600 dark:text-indigo-300 bg-white dark:bg-slate-800 shadow-2xs"
-                    : "text-gray-400 hover:text-gray-600"
-                }`}
-              >
-                हिन्दी
-              </button>
-            </div>
-
-            {/* Active User Avatar & Interactive Profile Dropdown */}
-            <div className="relative shrink-0" ref={profileRef}>
-              <button
-                onClick={() => setIsProfileOpen(!isProfileOpen)}
-                className="flex items-center gap-2 pl-1 group shrink-0 focus:outline-none"
-                title="Account Menu"
-              >
-                <div className="relative w-9 h-9 min-w-[36px] min-h-[36px] max-w-[36px] max-h-[36px] shrink-0">
-                  <img
-                    src={activeAvatar}
-                    alt={user?.name || "Active User"}
-                    className={`w-9 h-9 min-w-[36px] min-h-[36px] max-w-[36px] max-h-[36px] aspect-square rounded-full object-cover border-2 shadow-sm transition group-hover:ring-2 shrink-0 ${
-                      isDoc
-                        ? "border-purple-500 group-hover:ring-purple-400"
-                        : "border-indigo-500 group-hover:ring-indigo-400"
-                    }`}
-                  />
-                  <span className="absolute bottom-0 right-0 w-2.5 h-2.5 rounded-full bg-emerald-500 ring-2 ring-white dark:ring-slate-900" />
-                </div>
-
-                <div className="hidden 2xl:flex flex-col text-left leading-none">
-                  <span className="text-xs font-bold text-gray-900 dark:text-white truncate max-w-[100px]">
-                    {isDoc ? "Dr. Rashi" : user?.name || "Ananya S."}
-                  </span>
-                  <span className="text-[10px] text-gray-500 dark:text-gray-400 mt-0.5">
-                    {isDoc ? "Super Admin" : "Active Patient"}
-                  </span>
-                </div>
-
-                <FiChevronDown
-                  className={`hidden 2xl:block text-xs text-gray-400 transition-transform duration-200 ${
-                    isProfileOpen ? "rotate-180" : ""
-                  }`}
-                />
-              </button>
-
-              {/* Profile Card Popup */}
-              <AnimatePresence>
-                {isProfileOpen && (
-                  <motion.div
-                    initial={{ opacity: 0, y: 10, scale: 0.95 }}
-                    animate={{ opacity: 1, y: 0, scale: 1 }}
-                    exit={{ opacity: 0, y: 10, scale: 0.95 }}
-                    transition={{ duration: 0.15 }}
-                    className="absolute right-0 top-full mt-2 w-72 rounded-3xl bg-white dark:bg-slate-900 border border-gray-200 dark:border-slate-800 shadow-2xl p-4 z-50 space-y-3"
-                  >
-                    {/* User Card Header */}
-                    <div className="flex items-center gap-3 pb-3 border-b border-gray-100 dark:border-slate-800">
-                      <img
-                        src={activeAvatar}
-                        alt="Avatar"
-                        className="w-12 h-12 rounded-full object-cover border-2 border-indigo-500 shrink-0"
-                      />
-                      <div className="min-w-0 flex-1">
-                        <h4 className="text-sm font-bold text-gray-900 dark:text-white truncate">
-                          {isDoc ? "Dr. Rashi Shrivastava" : user?.name || "Ananya Sharma"}
-                        </h4>
-                        <p className="text-[11px] text-gray-500 dark:text-gray-400 truncate">
-                          {isDoc ? "dr.rashi.homeopathy@gmail.com" : user?.email || "ananya.sharma@example.com"}
-                        </p>
-                        <span
-                          className={`inline-block mt-1 px-2 py-0.5 rounded-md text-[9px] font-bold ${
-                            isDoc
-                              ? "bg-purple-100 text-purple-700 dark:bg-purple-950 dark:text-purple-300"
-                              : "bg-indigo-100 text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300"
-                          }`}
-                        >
-                          {isDoc ? "Doctor Admin" : "Verified Patient"}
-                        </span>
                       </div>
-                    </div>
 
-                    {/* Role Switcher in Profile Menu */}
-                    <button
-                      onClick={() => {
-                        switchRole(isDoc ? "patient" : "doctor");
-                        setIsProfileOpen(false);
-                      }}
-                      className="w-full flex items-center justify-between p-2.5 rounded-xl bg-gray-50 dark:bg-slate-800 hover:bg-indigo-50 dark:hover:bg-slate-700 text-xs font-semibold text-gray-800 dark:text-gray-200 transition"
-                    >
-                      <span className="flex items-center gap-2">
-                        <FiRefreshCw className="text-indigo-600 dark:text-indigo-400" />
-                        <span>{isDoc ? "Switch to Patient Mode" : "Switch to Doctor Admin"}</span>
-                      </span>
-                      <span className="text-[10px] text-indigo-600 dark:text-indigo-400 font-bold">
-                        Toggle
-                      </span>
-                    </button>
+                    </motion.div>
+                  )}
+                </AnimatePresence>
+              </div>
 
-                    {/* Direct Links */}
-                    <div className="space-y-1 text-xs font-medium">
-                      <Link
-                        to={isDoc ? "/doctor/dashboard" : "/patient/profile"}
-                        onClick={() => setIsProfileOpen(false)}
-                        className="flex items-center gap-2.5 p-2 rounded-xl hover:bg-gray-100 dark:hover:bg-slate-800 text-gray-700 dark:text-gray-300 transition"
-                      >
-                        <FiUser className="text-indigo-600 dark:text-indigo-400" />
-                        <span>{isDoc ? "Admin Control Panel" : "My Health Locker & Profile"}</span>
-                      </Link>
-
-                      <Link
-                        to="/my-appointments"
-                        onClick={() => setIsProfileOpen(false)}
-                        className="flex items-center gap-2.5 p-2 rounded-xl hover:bg-gray-100 dark:hover:bg-slate-800 text-gray-700 dark:text-gray-300 transition"
-                      >
-                        <FiCalendar className="text-indigo-600 dark:text-indigo-400" />
-                        <span>{isDoc ? "Consultation Schedule" : "My Consultations & Prescriptions"}</span>
-                      </Link>
-
-                      <Link
-                        to="/orders"
-                        onClick={() => setIsProfileOpen(false)}
-                        className="flex items-center gap-2.5 p-2 rounded-xl hover:bg-gray-100 dark:hover:bg-slate-800 text-gray-700 dark:text-gray-300 transition"
-                      >
-                        <FiPackage className="text-indigo-600 dark:text-indigo-400" />
-                        <span>{isDoc ? "Medicine Dispatch Hub" : "Dispensary Orders"}</span>
-                      </Link>
-                    </div>
-
-                  </motion.div>
-                )}
-              </AnimatePresence>
             </div>
 
-          </div>
+            {/* D. Mobile Controls (Search, Cart, Menu) */}
+            <div className="flex items-center gap-1.5 lg:hidden">
+              <button
+                onClick={() => setIsSearchOpen(true)}
+                className="p-2 rounded-xl text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-slate-800 transition"
+                aria-label="Search"
+              >
+                <FiSearch size={20} />
+              </button>
 
-          {/* D. Mobile Hamburger & Cart Triggers */}
-          <div className="flex items-center gap-2 lg:hidden">
-            <button
-              onClick={() => setIsCartOpen(true)}
-              className="relative p-2 rounded-xl text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-slate-800 transition"
-              aria-label="Dispensary Cart"
-            >
-              <FiShoppingCart size={20} />
-              {cartCount > 0 && (
-                <span className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-indigo-600 text-white text-[10px] font-black flex items-center justify-center">
-                  {cartCount}
-                </span>
-              )}
-            </button>
+              <button
+                onClick={() => setIsCartOpen(true)}
+                className="relative p-2 rounded-xl text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-slate-800 transition"
+                aria-label="Dispensary Cart"
+              >
+                <FiShoppingCart size={20} />
+                {cartCount > 0 && (
+                  <span className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-indigo-600 text-white text-[10px] font-black flex items-center justify-center">
+                    {cartCount}
+                  </span>
+                )}
+              </button>
 
-            <button
-              className="p-2 rounded-xl text-gray-800 dark:text-white hover:bg-gray-100 dark:hover:bg-slate-800 transition"
-              onClick={() => setIsMenuOpen(true)}
-              aria-label="Open Navigation Menu"
-            >
-              <AiOutlineMenu size={24} />
-            </button>
-          </div>
+              <button
+                className="p-2 rounded-xl text-gray-800 dark:text-white hover:bg-gray-100 dark:hover:bg-slate-800 transition"
+                onClick={() => setIsMenuOpen(true)}
+                aria-label="Open Navigation Menu"
+              >
+                <AiOutlineMenu size={24} />
+              </button>
+            </div>
 
+          </header>
         </div>
-      </header>
+      </div>
 
-      {/* 3. MOBILE FULL SLIDE DRAWER (Rendered via React Portal) */}
+      {/* 3. QUICK SEARCH SPOTLIGHT MODAL (via Portal) */}
+      {typeof document !== "undefined" &&
+        createPortal(
+          <AnimatePresence>
+            {isSearchOpen && (
+              <div className="fixed inset-0 z-[99999] flex items-start justify-center pt-16 sm:pt-24 px-4">
+                {/* Backdrop */}
+                <motion.div
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  exit={{ opacity: 0 }}
+                  onClick={() => setIsSearchOpen(false)}
+                  className="fixed inset-0 bg-black/70 backdrop-blur-md"
+                />
+
+                {/* Search Dialog */}
+                <motion.div
+                  initial={{ opacity: 0, scale: 0.95, y: -20 }}
+                  animate={{ opacity: 1, scale: 1, y: 0 }}
+                  exit={{ opacity: 0, scale: 0.95, y: -20 }}
+                  transition={{ duration: 0.18 }}
+                  className="relative w-full max-w-xl rounded-3xl bg-white dark:bg-slate-900 border border-gray-200 dark:border-slate-800 shadow-2xl overflow-hidden z-10"
+                >
+                  {/* Search Input Box */}
+                  <div className="p-4 border-b border-gray-100 dark:border-slate-800 flex items-center gap-3">
+                    <FiSearch className="text-xl text-indigo-600 dark:text-indigo-400 shrink-0" />
+                    <input
+                      ref={searchInputRef}
+                      type="text"
+                      value={searchQuery}
+                      onChange={(e) => setSearchQuery(e.target.value)}
+                      placeholder={
+                        isHi
+                          ? "रोग या लक्षण खोजें (जैसे: एक्जिमा, बाल झड़ना, PCOD, एसिडिटी)..."
+                          : "Search symptoms, treatments (e.g., Eczema, Hair fall, PCOD)..."
+                      }
+                      className="flex-1 bg-transparent border-none outline-none text-sm sm:text-base text-gray-900 dark:text-white placeholder-gray-400 font-medium"
+                    />
+                    {searchQuery && (
+                      <button
+                        onClick={() => setSearchQuery("")}
+                        className="p-1 rounded-full text-gray-400 hover:text-gray-600 dark:hover:text-gray-200"
+                      >
+                        <FiX size={18} />
+                      </button>
+                    )}
+                    <button
+                      onClick={() => setIsSearchOpen(false)}
+                      className="px-2 py-1 rounded-lg bg-gray-100 dark:bg-slate-800 text-xs font-semibold text-gray-500 hover:text-gray-800 dark:hover:text-gray-200"
+                    >
+                      ESC
+                    </button>
+                  </div>
+
+                  {/* Results / Fast Shortcuts */}
+                  <div className="max-h-80 overflow-y-auto p-4 space-y-2">
+                    <span className="text-[11px] font-bold uppercase tracking-wider text-gray-400 px-2 block">
+                      {searchQuery
+                        ? isHi
+                          ? `परिणाम (${searchResults.length})`
+                          : `Matching Treatments (${searchResults.length})`
+                        : isHi
+                        ? "प्रमुख स्वास्थ्य श्रेणियाँ व त्वरित लिंक"
+                        : "Popular Specialties & Quick Links"}
+                    </span>
+
+                    {/* Quick Consultation Highlight */}
+                    <div
+                      onClick={() => {
+                        navigate("/appointment");
+                        setIsSearchOpen(false);
+                      }}
+                      className="cursor-pointer p-3 rounded-2xl bg-gradient-to-r from-indigo-50 to-purple-50 dark:from-indigo-950/40 dark:to-purple-950/40 border border-indigo-200/80 dark:border-indigo-800/60 flex items-center justify-between hover:scale-[1.01] transition"
+                    >
+                      <div className="flex items-center gap-3">
+                        <div className="w-9 h-9 rounded-xl bg-indigo-600 text-white flex items-center justify-center text-sm shadow">
+                          <FiCalendar />
+                        </div>
+                        <div>
+                          <h4 className="text-xs sm:text-sm font-bold text-gray-950 dark:text-white">
+                            {isHi ? "वीडियो परामर्श स्लॉट बुक करें" : "Book Live Video Consultation"}
+                          </h4>
+                          <p className="text-[11px] text-indigo-600 dark:text-indigo-400 font-semibold">
+                            {isHi ? "कंसल्टेशन शुल्क: ₹200 केवल" : "Fee: Only ₹200 • Confirmed Slot"}
+                          </p>
+                        </div>
+                      </div>
+                      <span className="text-xs font-bold text-indigo-600 dark:text-indigo-400 flex items-center gap-1">
+                        Book <FiArrowRight />
+                      </span>
+                    </div>
+
+                    {/* Concern Cards List */}
+                    {searchResults.map((item) => (
+                      <div
+                        key={item.id}
+                        onClick={() => {
+                          navigate("/appointment");
+                          setIsSearchOpen(false);
+                        }}
+                        className="cursor-pointer p-2.5 rounded-2xl hover:bg-gray-50 dark:hover:bg-slate-800/80 flex items-center justify-between transition group border border-transparent hover:border-gray-200/70 dark:hover:border-slate-700"
+                      >
+                        <div className="flex items-center gap-3">
+                          <span className="text-xl p-2 rounded-xl bg-gray-100 dark:bg-slate-800 group-hover:scale-110 transition">
+                            {item.icon}
+                          </span>
+                          <div>
+                            <h4 className="text-xs sm:text-sm font-bold text-gray-900 dark:text-white group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition">
+                              {item.name}
+                            </h4>
+                            <p className="text-[11px] text-gray-500 dark:text-gray-400 truncate max-w-xs sm:max-w-md">
+                              {item.desc}
+                            </p>
+                          </div>
+                        </div>
+                        <FiArrowRight className="text-gray-400 group-hover:text-indigo-600 group-hover:translate-x-1 transition" />
+                      </div>
+                    ))}
+                  </div>
+
+                  {/* Spotlight Footer */}
+                  <div className="p-3 bg-gray-50 dark:bg-slate-800/50 border-t border-gray-100 dark:border-slate-800 flex items-center justify-between text-[11px] text-gray-500 dark:text-gray-400">
+                    <span className="flex items-center gap-1.5">
+                      <FiSparkles className="text-amber-500" />
+                      <span>{isHi ? "100% होम्योपैथिक संविधानिक उपचार" : "Constitutional Homeopathy"}</span>
+                    </span>
+                    <a
+                      href="https://wa.me/919876543210"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="text-emerald-600 dark:text-emerald-400 font-bold hover:underline flex items-center gap-1"
+                    >
+                      <FaWhatsapp />
+                      <span>WhatsApp Help</span>
+                    </a>
+                  </div>
+                </motion.div>
+              </div>
+            )}
+          </AnimatePresence>,
+          document.body
+        )}
+
+      {/* 4. MOBILE FULL SLIDE DRAWER (via Portal) */}
       {typeof document !== "undefined" &&
         createPortal(
           <AnimatePresence>
@@ -645,10 +846,10 @@ export const Header = () => {
                   animate={{ x: 0 }}
                   exit={{ x: "100%" }}
                   transition={{ type: "spring", damping: 25, stiffness: 250 }}
-                  className="fixed inset-y-0 right-0 w-full max-w-xs sm:max-w-sm bg-white dark:bg-slate-900 shadow-2xl flex flex-col p-6 space-y-5 text-gray-900 dark:text-white overflow-y-auto"
+                  className="fixed inset-y-0 right-0 w-full max-w-xs sm:max-w-sm bg-white dark:bg-slate-900 shadow-2xl flex flex-col p-5 sm:p-6 space-y-5 text-gray-900 dark:text-white overflow-y-auto"
                 >
                   {/* Top Bar inside Drawer */}
-                  <div className="flex items-center justify-between pb-4 border-b border-gray-100 dark:border-slate-800">
+                  <div className="flex items-center justify-between pb-3 border-b border-gray-100 dark:border-slate-800">
                     <div className="flex items-center gap-2.5">
                       <div className="w-9 h-9 rounded-xl bg-gradient-to-tr from-indigo-600 to-purple-600 text-white flex items-center justify-center font-bold text-sm shadow">
                         DR
