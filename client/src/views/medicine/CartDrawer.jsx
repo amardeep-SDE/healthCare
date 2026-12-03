@@ -94,7 +94,8 @@ export const CartDrawer = () => {
         id: savedRemote?.id || savedRemote?.orderCode,
       });
 
-      toast.success(`Order Placed! Order ID: ${order.id}`, { icon: "📦" });
+      const paymentMsg = order.razorpayPaymentId ? ` (Ref: ${order.razorpayPaymentId})` : "";
+      toast.success(`Order Placed! Order ID: ${order.id}${paymentMsg}`, { icon: "📦" });
     } catch (err) {
       toast.error(err?.message || "Failed to place order");
     } finally {
@@ -105,7 +106,7 @@ export const CartDrawer = () => {
   return (
     <AnimatePresence>
       {isCartOpen && (
-        <div className="fixed inset-0 z-50 overflow-hidden">
+        <div className="fixed inset-0 z-[60] overflow-hidden">
           {/* Backdrop */}
           <motion.div
             initial={{ opacity: 0 }}

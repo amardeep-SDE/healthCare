@@ -96,6 +96,7 @@ export const OrderTracking = () => {
                     </div>
                     <span className="text-xs text-gray-400 block mt-0.5">
                       Ordered on {ord.date} • Paid via {ord.paymentMethod}
+                      {ord.razorpayPaymentId ? ` • Ref: ${ord.razorpayPaymentId}` : ""}
                     </span>
                   </div>
 
