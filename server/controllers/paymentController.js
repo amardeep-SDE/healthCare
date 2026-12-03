@@ -1,36 +1,9 @@
 // controllers/paymentController.js
-import crypto from "crypto";
-import Razorpay from "razorpay";
-
-/**
- * Resolve Razorpay credentials from environment variables.
- * Returns null when either key is missing so callers can handle unconfigured mode cleanly.
- */
-const getRazorpayCredentials = () => {
-  const keyId = process.env.RAZORPAY_KEY_ID?.trim();
-  const keySecret = process.env.RAZORPAY_KEY_SECRET?.trim();
-
-  if (!keyId || !keySecret) {
-    return null;
-  }
-
-  return { keyId, keySecret };
-};
-
-/**
- * Lazily construct a Razorpay SDK instance using configured credentials.
- */
-const createRazorpayClient = () => {
-  const credentials = getRazorpayCredentials();
-  if (!credentials) {
-    return null;
-  }
-
-  return new Razorpay({
-    key_id: credentials.keyId,
-    key_secret: credentials.keySecret,
-  });
-};
+import {
+  getRazorpayCredentials,
+  createRazorpayClient,
+  verifyRazorpaySignature,
+} from "../utils/razorpayHelper.js";
 
 // @desc    Get public Razorpay key ID and configuration status
 // @route   GET /api/payments/key
@@ -93,47 +66,24 @@ export const createPaymentOrder = async (req, res) => {
 // @access  Public
 export const verifyPaymentSignature = (req, res) => {
   try {
-    const credentials = getRazorpayCredentials();
-    if (!credentials) {
-      return res.status(503).json({
-        verified: false,
-        message:
-          "Razorpay is not configured on the server. Set RAZORPAY_KEY_ID and RAZORPAY_KEY_SECRET in server/.env.",
-      });
-    }
-
     const { razorpay_order_id, razorpay_payment_id, razorpay_signature } = req.body;
 
-    if (!razorpay_order_id || !razorpay_payment_id || !razorpay_signature) {
-      return res.status(400).json({
+    const result = verifyRazorpaySignature({
+      orderId: razorpay_order_id,
+      paymentId: razorpay_payment_id,
+      signature: razorpay_signature,
+    });
+
+    if (!result.verified) {
+      return res.status(result.statusCode).json({
         verified: false,
-        message:
-          "Missing required fields: razorpay_order_id, razorpay_payment_id, and razorpay_signature.",
-      });
-    }
-
-    const expectedSignature = crypto
-      .createHmac("sha256", credentials.keySecret)
-      .update(`${razorpay_order_id}|${razorpay_payment_id}`)
-      .digest("hex");
-
-    const providedBuf = Buffer.from(razorpay_signature, "utf8");
-    const expectedBuf = Buffer.from(expectedSignature, "utf8");
-
-    const isAuthentic =
-      providedBuf.length === expectedBuf.length &&
-      crypto.timingSafeEqual(providedBuf, expectedBuf);
-
-    if (!isAuthentic) {
-      return res.status(400).json({
-        verified: false,
-        message: "Invalid payment signature. Verification failed.",
+        message: result.message,
       });
     }
 
     res.json({
       verified: true,
-      message: "Payment signature verified successfully.",
+      message: result.message,
       paymentId: razorpay_payment_id,
       orderId: razorpay_order_id,
     });

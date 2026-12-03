@@ -1,5 +1,6 @@
 // controllers/orderController.js
 import Order from "../models/orderModel.js";
+import { resolveVerifiedPaymentData } from "../utils/razorpayHelper.js";
 
 // @desc    Place a new dispensary order
 // @route   POST /api/orders
@@ -7,6 +8,11 @@ import Order from "../models/orderModel.js";
 export const placeOrder = async (req, res) => {
   try {
     const { items, totalAmount, deliveryAddress, paymentMethod } = req.body;
+
+    const paymentCheck = resolveVerifiedPaymentData(req.body);
+    if (!paymentCheck.ok) {
+      return res.status(paymentCheck.statusCode).json({ message: paymentCheck.message });
+    }
 
     const orderCode = `ORD-${Math.floor(1000 + Math.random() * 9000)}`;
     const trackingId = `DRR-EXP-${Math.floor(100000 + Math.random() * 900000)}`;
@@ -20,8 +26,11 @@ export const placeOrder = async (req, res) => {
       items,
       totalAmount,
       shippingFee: 0,
-      paymentMethod: paymentMethod || "UPI",
-      paymentStatus: "Paid",
+      paymentMethod: paymentCheck.paymentMethod || paymentMethod || "UPI",
+      paymentStatus: paymentCheck.paymentStatus,
+      razorpayOrderId: paymentCheck.razorpayOrderId,
+      razorpayPaymentId: paymentCheck.razorpayPaymentId,
+      razorpaySignature: paymentCheck.razorpaySignature,
       status: "Dispensed",
       trackingId,
       deliveryAddress,

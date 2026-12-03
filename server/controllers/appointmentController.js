@@ -1,5 +1,6 @@
 // controllers/appointmentController.js
 import Appointment from "../models/appointmentModel.js";
+import { resolveVerifiedPaymentData } from "../utils/razorpayHelper.js";
 
 // @desc    Book a new consultation (Online or In-Clinic)
 // @route   POST /api/appointments
@@ -21,6 +22,11 @@ export const bookAppointment = async (req, res) => {
       paymentMethod,
     } = req.body;
 
+    const paymentCheck = resolveVerifiedPaymentData(req.body);
+    if (!paymentCheck.ok) {
+      return res.status(paymentCheck.statusCode).json({ message: paymentCheck.message });
+    }
+
     const appointmentCode = `DRR-${Math.floor(1000 + Math.random() * 9000)}`;
 
     const newAppointment = new Appointment({
@@ -38,8 +44,11 @@ export const bookAppointment = async (req, res) => {
       symptoms,
       fee: fee || 200,
       status: "Confirmed",
-      paymentStatus: "Paid",
-      paymentMethod: paymentMethod || "UPI",
+      paymentStatus: paymentCheck.paymentStatus,
+      paymentMethod: paymentCheck.paymentMethod || paymentMethod || "UPI",
+      razorpayOrderId: paymentCheck.razorpayOrderId,
+      razorpayPaymentId: paymentCheck.razorpayPaymentId,
+      razorpaySignature: paymentCheck.razorpaySignature,
       meetingLink: mode?.includes("Online")
         ? `https://meet.google.com/hpc-${Math.random().toString(36).substring(2, 7)}`
         : null,

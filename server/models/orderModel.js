@@ -24,9 +24,12 @@ const orderSchema = new mongoose.Schema(
     paymentMethod: { type: String, default: "UPI" },
     paymentStatus: {
       type: String,
-      enum: ["Paid", "Pending", "Refunded"],
+      enum: ["Paid", "Pending", "Failed", "Refunded"],
       default: "Paid",
     },
+    razorpayOrderId: { type: String, default: null },
+    razorpayPaymentId: { type: String, default: null },
+    razorpaySignature: { type: String, default: null },
     status: {
       type: String,
       enum: ["Order Placed", "Dispensed", "In Transit", "Delivered", "Cancelled"],
