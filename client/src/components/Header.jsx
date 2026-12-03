@@ -20,7 +20,6 @@ import {
   FiShield,
   FiX,
   FiHelpCircle,
-  FiSparkles,
 } from "react-icons/fi";
 import { FaUserMd, FaPills, FaLeaf, FaWhatsapp } from "react-icons/fa";
 import { AiOutlineMenu, AiOutlineClose } from "react-icons/ai";
@@ -805,7 +804,7 @@ export const Header = () => {
                   {/* Spotlight Footer */}
                   <div className="p-3 bg-gray-50 dark:bg-slate-800/50 border-t border-gray-100 dark:border-slate-800 flex items-center justify-between text-[11px] text-gray-500 dark:text-gray-400">
                     <span className="flex items-center gap-1.5">
-                      <FiSparkles className="text-amber-500" />
+                      <FaLeaf className="text-emerald-500" />
                       <span>{isHi ? "100% होम्योपैथिक संविधानिक उपचार" : "Constitutional Homeopathy"}</span>
                     </span>
                     <a

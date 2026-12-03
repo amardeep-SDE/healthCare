@@ -20,6 +20,8 @@ import { DOCTOR_INFO, HEALTH_CONCERNS } from "../../data/homeopathyData";
 import { useBookAppointmentMutation } from "../../hooks/useAppointmentsQuery";
 import { useAuthStore } from "../../store/useAuthStore";
 import { formatCurrency } from "../../utils/formatters";
+import { initiateRazorpayPayment } from "../../utils/razorpayCheckout";
+import toast from "react-hot-toast";
 
 // Memoized Slot Button to prevent re-rendering all buttons on single slot click
 const SlotButton = memo(({ time, selected, onSelect }) => (
@@ -64,6 +66,7 @@ export const AppointmentBooking = () => {
   });
 
   const [paymentMethod, setPaymentMethod] = useState("upi"); // "upi" | "card"
+  const [isProcessingPayment, setIsProcessingPayment] = useState(false);
   const [isConfirmed, setIsConfirmed] = useState(false);
   const [confirmedBooking, setConfirmedBooking] = useState(null);
 
@@ -104,27 +107,75 @@ export const AppointmentBooking = () => {
   }, []);
 
   const handleFinalBooking = async () => {
-    const payload = {
-      patientName: patientDetails.name,
-      patientPhone: patientDetails.phone,
-      patientEmail: patientDetails.email,
-      patientAge: Number(patientDetails.age) || 26,
-      patientGender: patientDetails.gender,
-      date: selectedDate,
-      timeSlot: selectedSlot,
-      mode: mode,
-      concern: selectedConcern,
-      symptoms: patientDetails.symptoms,
-      fee: DOCTOR_INFO.consultationFee,
-      paymentMethod: paymentMethod === "upi" ? "UPI (Instant)" : "Credit/Debit Card",
-    };
-
+    setIsProcessingPayment(true);
     try {
+      const paymentResult = await initiateRazorpayPayment({
+        amount: DOCTOR_INFO.consultationFee,
+        description: `${mode} Consultation with ${DOCTOR_INFO.name}`,
+        receipt: `consult_${Date.now()}`,
+        prefill: {
+          name: patientDetails.name,
+          email: patientDetails.email,
+          contact: patientDetails.phone,
+        },
+        notes: {
+          purpose: "consultation",
+          date: selectedDate,
+          timeSlot: selectedSlot,
+          concern: selectedConcern,
+        },
+      });
+
+      if (paymentResult.status === "cancelled") {
+        toast("Payment cancelled. Please complete payment to confirm your slot.", { icon: "ℹ️" });
+        return;
+      }
+
+      if (paymentResult.status === "failed") {
+        toast.error(paymentResult.message || "Payment failed. Please try again.");
+        return;
+      }
+
+      if (paymentResult.status === "demo_fallback") {
+        toast("Demo mode: Razorpay keys not configured on server, confirming test booking.", {
+          icon: "🧪",
+        });
+      }
+
+      const payload = {
+        patientName: patientDetails.name,
+        patientPhone: patientDetails.phone,
+        patientEmail: patientDetails.email,
+        patientAge: Number(patientDetails.age) || 26,
+        patientGender: patientDetails.gender,
+        date: selectedDate,
+        timeSlot: selectedSlot,
+        mode: mode,
+        concern: selectedConcern,
+        symptoms: patientDetails.symptoms,
+        fee: DOCTOR_INFO.consultationFee,
+        paymentMethod:
+          paymentResult.status === "paid"
+            ? "Razorpay (Verified)"
+            : paymentMethod === "upi"
+            ? "UPI (Instant)"
+            : "Credit/Debit Card",
+        ...(paymentResult.status === "paid"
+          ? {
+              razorpayOrderId: paymentResult.razorpayOrderId,
+              razorpayPaymentId: paymentResult.razorpayPaymentId,
+              razorpaySignature: paymentResult.razorpaySignature,
+            }
+          : {}),
+      };
+
       const result = await bookMutation.mutateAsync(payload);
       setConfirmedBooking(result);
       setIsConfirmed(true);
     } catch (err) {
-      // handled by mutation
+      toast.error(err?.message || "Unable to complete booking");
+    } finally {
+      setIsProcessingPayment(false);
     }
   };
 
@@ -247,6 +298,14 @@ export const AppointmentBooking = () => {
                   {formatCurrency(DOCTOR_INFO.consultationFee)} (Receipt Generated)
                 </span>
               </div>
+              {confirmedBooking?.razorpayPaymentId && (
+                <div className="flex justify-between">
+                  <span className="text-gray-500 dark:text-gray-400">Payment Ref:</span>
+                  <span className="font-mono text-xs font-semibold text-gray-800 dark:text-gray-200">
+                    {confirmedBooking.razorpayPaymentId}
+                  </span>
+                </div>
+              )}
             </div>
 
             {mode.includes("Online") && (
@@ -686,10 +745,12 @@ export const AppointmentBooking = () => {
                   <button
                     type="button"
                     onClick={handleFinalBooking}
-                    disabled={bookMutation.isPending}
+                    disabled={isProcessingPayment || bookMutation.isPending}
                     className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-9 py-4 rounded-full bg-gradient-to-r from-emerald-600 to-indigo-600 hover:from-emerald-700 hover:to-indigo-700 text-white font-bold text-base shadow-xl shadow-indigo-600/30 transition hover:scale-105 active:scale-95 disabled:opacity-50"
                   >
-                    {bookMutation.isPending ? "Processing Payment..." : `Pay ${formatCurrency(DOCTOR_INFO.consultationFee)} & Confirm`}
+                    {isProcessingPayment || bookMutation.isPending
+                      ? "Processing Payment..."
+                      : `Pay ${formatCurrency(DOCTOR_INFO.consultationFee)} & Confirm`}
                   </button>
                 </div>
               </div>

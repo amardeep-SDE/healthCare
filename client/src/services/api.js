@@ -407,4 +407,72 @@ export const api = {
     }
     return msgData;
   },
+
+  // ==========================================
+  // 8. Razorpay Payment Gateway & Orders API
+  // ==========================================
+  async createPaymentOrder({ amount, receipt, notes = {} }) {
+    try {
+      const res = await fetch(`${API_BASE_URL}/payments/create-order`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ amount, receipt, notes }),
+        signal: AbortSignal.timeout(6000),
+      });
+      const data = await res.json().catch(() => ({}));
+
+      if (res.status === 503) {
+        return { configured: false, message: data.message };
+      }
+      if (!res.ok) {
+        throw new Error(data.message || "Failed to initialize payment order");
+      }
+      return { configured: true, ...data };
+    } catch (err) {
+      if (err.name === "TypeError" || err.name === "TimeoutError" || err.name === "AbortError") {
+        return { configured: false, offline: true, message: err.message };
+      }
+      throw err;
+    }
+  },
+
+  async verifyPaymentSignature({ razorpay_order_id, razorpay_payment_id, razorpay_signature }) {
+    const res = await fetch(`${API_BASE_URL}/payments/verify`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ razorpay_order_id, razorpay_payment_id, razorpay_signature }),
+      signal: AbortSignal.timeout(6000),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok || !data.verified) {
+      throw new Error(data.message || "Payment signature verification failed");
+    }
+    return data;
+  },
+
+  async placeOrder(orderPayload) {
+    try {
+      const res = await fetch(`${API_BASE_URL}/orders`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(orderPayload),
+        signal: AbortSignal.timeout(5000),
+      });
+      if (res.ok) {
+        const saved = await res.json();
+        return {
+          ...saved,
+          id: saved.orderCode || saved._id,
+        };
+      }
+      const errData = await res.json().catch(() => ({}));
+      if (res.status === 400) {
+        throw new Error(errData.message || "Order payment verification failed");
+      }
+    } catch (err) {
+      if (err.message?.includes("verification")) throw err;
+      console.warn("⚠️ Order placement offline fallback:", err.message);
+    }
+    return null;
+  },
 };

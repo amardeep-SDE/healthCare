@@ -58,19 +58,21 @@ export const useCartStore = create(
         const state = get();
         const items = state.cart.length > 0 ? state.cart : orderDetails.items || [];
         const newOrder = {
-          id: `ORD-${Math.floor(1000 + Math.random() * 9000)}`,
+          id: orderDetails.id || orderDetails.orderCode || `ORD-${Math.floor(1000 + Math.random() * 9000)}`,
           date: new Date().toISOString().split("T")[0],
           items,
           totalAmount: orderDetails.totalAmount,
           shippingFee: 0,
           paymentMethod: orderDetails.paymentMethod || "UPI (Google Pay)",
-          paymentStatus: "Paid",
-          status: "Dispensed", // 'Order Placed' -> 'Dispensed' -> 'In Transit' -> 'Delivered'
-          trackingId: `DRR-EXP-${Math.floor(100000 + Math.random() * 900000)}`,
+          paymentStatus: orderDetails.paymentStatus || "Paid",
+          razorpayOrderId: orderDetails.razorpayOrderId || null,
+          razorpayPaymentId: orderDetails.razorpayPaymentId || null,
+          status: orderDetails.status || "Dispensed", // 'Order Placed' -> 'Dispensed' -> 'In Transit' -> 'Delivered'
+          trackingId: orderDetails.trackingId || `DRR-EXP-${Math.floor(100000 + Math.random() * 900000)}`,
           deliveryAddress: orderDetails.deliveryAddress,
-          estimatedDelivery: new Date(Date.now() + 3 * 24 * 60 * 60 * 1000)
-            .toISOString()
-            .split("T")[0],
+          estimatedDelivery:
+            orderDetails.estimatedDelivery ||
+            new Date(Date.now() + 3 * 24 * 60 * 60 * 1000).toISOString().split("T")[0],
         };
 
         set({

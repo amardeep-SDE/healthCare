@@ -3,7 +3,10 @@ import React, { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { FiX, FiTrash2, FiPlus, FiMinus, FiShoppingBag, FiCheckCircle } from "react-icons/fi";
 import { useCartStore } from "../../store/useCartStore";
+import { useAuthStore } from "../../store/useAuthStore";
 import { formatCurrency } from "../../utils/formatters";
+import { initiateRazorpayPayment } from "../../utils/razorpayCheckout";
+import { api } from "../../services/api";
 import toast from "react-hot-toast";
 
 export const CartDrawer = () => {
@@ -17,6 +20,7 @@ export const CartDrawer = () => {
     placeOrder,
   } = useCartStore();
 
+  const { user } = useAuthStore();
   const [address, setAddress] = useState(
     "Flat 402, Green Valley Apts, Kolar Road, Bhopal, MP - 462042"
   );
@@ -32,16 +36,70 @@ export const CartDrawer = () => {
     }
 
     setIsSubmitting(true);
-    await new Promise((res) => setTimeout(res, 800));
+    try {
+      const paymentResult = await initiateRazorpayPayment({
+        amount: total,
+        description: `Dispensary Order (${cart.length} ${cart.length === 1 ? "item" : "items"})`,
+        receipt: `ord_${Date.now()}`,
+        prefill: {
+          name: user?.name || "Ananya Sharma",
+          email: user?.email || "ananya.sharma@example.com",
+          contact: user?.phone || "+919876511223",
+        },
+        notes: {
+          purpose: "dispensary_order",
+          itemCount: String(cart.length),
+        },
+      });
 
-    const order = placeOrder({
-      totalAmount: total,
-      deliveryAddress: address,
-      paymentMethod: "UPI (Paid)",
-    });
+      if (paymentResult.status === "cancelled") {
+        toast("Payment cancelled. Your cart items are still saved.", { icon: "ℹ️" });
+        return;
+      }
 
-    setIsSubmitting(false);
-    toast.success(`Order Placed! Order ID: ${order.id}`, { icon: "📦" });
+      if (paymentResult.status === "failed") {
+        toast.error(paymentResult.message || "Payment failed. Please try again.");
+        return;
+      }
+
+      if (paymentResult.status === "demo_fallback") {
+        toast("Demo mode: Razorpay keys not configured on server, placing test order.", {
+          icon: "🧪",
+        });
+      }
+
+      const orderPayload = {
+        items: cart.map((item) => ({
+          name: item.name,
+          quantity: item.quantity,
+          price: item.price,
+        })),
+        totalAmount: total,
+        deliveryAddress: address,
+        paymentMethod:
+          paymentResult.status === "paid" ? "Razorpay (Verified)" : "UPI (Paid)",
+        ...(paymentResult.status === "paid"
+          ? {
+              razorpayOrderId: paymentResult.razorpayOrderId,
+              razorpayPaymentId: paymentResult.razorpayPaymentId,
+              razorpaySignature: paymentResult.razorpaySignature,
+            }
+          : {}),
+      };
+
+      const savedRemote = await api.placeOrder(orderPayload);
+      const order = placeOrder({
+        ...(savedRemote || {}),
+        ...orderPayload,
+        id: savedRemote?.id || savedRemote?.orderCode,
+      });
+
+      toast.success(`Order Placed! Order ID: ${order.id}`, { icon: "📦" });
+    } catch (err) {
+      toast.error(err?.message || "Failed to place order");
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   return (
