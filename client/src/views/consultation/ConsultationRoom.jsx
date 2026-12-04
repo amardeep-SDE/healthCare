@@ -64,7 +64,7 @@ export const ConsultationRoom = () => {
   // Find appointment details or fallback
   const appointment = useMemo(() => {
     return (
-      appointments.find((a) => a.id === id) || {
+      appointments.find((a) => a.id === id || a._id === id || a.appointmentCode === id) || {
         id: id || "DRR-101",
         patientName: "Ananya Sharma",
         concern: "Atopic Eczema & Sensitive Skin",
@@ -104,7 +104,10 @@ export const ConsultationRoom = () => {
   ]);
 
   const [inputMessage, setInputMessage] = useState("");
+  const [isSocketConnected, setIsSocketConnected] = useState(socket.connected);
+  const [typingUser, setTypingUser] = useState(null);
   const chatBottomRef = useRef(null);
+  const typingTimeoutRef = useRef(null);
 
   // Call Timer
   useEffect(() => {
@@ -129,74 +132,126 @@ export const ConsultationRoom = () => {
   useEffect(() => {
     const s = connectSocket();
     const currentRoom = appointment.id || "DRR-101";
+    const activeName = user?.name || (isDoc ? "Dr. Rashi Shrivastava" : "Ananya Sharma");
+    const activeRole = isDoc ? "doctor" : "patient";
 
-    s.emit("join_room", {
-      room: currentRoom,
-      user: {
-        name: user?.name || (isDoc ? "Dr. Rashi Shrivastava" : "Ananya Sharma"),
-        role: user?.role || (isDoc ? "doctor" : "patient"),
-      },
-    });
+    const joinActiveRoom = () => {
+      setIsSocketConnected(true);
+      s.emit("join_room", {
+        room: currentRoom,
+        user: { name: activeName, role: activeRole },
+      });
+    };
 
-    // Fetch initial chat messages from backend if available
-    api.fetchChatMessages(currentRoom).then((backendMsgs) => {
-      if (Array.isArray(backendMsgs) && backendMsgs.length > 0) {
-        setMessages((prev) => {
-          const combined = [...backendMsgs];
-          return combined;
-        });
-      }
-    });
+    const handleDisconnect = () => setIsSocketConnected(false);
 
-    s.on("receive_message", (incomingMsg) => {
+    const handleReceiveMessage = (incomingMsg) => {
       setMessages((prev) => {
-        if (prev.some((m) => m.id === incomingMsg.id || (m._id && m._id === incomingMsg._id))) {
+        if (
+          prev.some(
+            (m) =>
+              (m.id && incomingMsg.id && m.id === incomingMsg.id) ||
+              (m._id && incomingMsg._id && m._id === incomingMsg._id)
+          )
+        ) {
           return prev;
         }
         return [...prev, incomingMsg];
       });
-    });
+    };
 
-    s.on("user_joined", ({ user: joinedUser, message }) => {
-      if (joinedUser?.name !== user?.name) {
+    const handleUserJoined = ({ user: joinedUser, message }) => {
+      if (joinedUser?.name !== activeName) {
         toast(message || "Participant joined the consultation", { icon: "👋" });
+      }
+    };
+
+    const handleUserTyping = ({ sender }) => {
+      if (sender && sender !== activeName) {
+        setTypingUser(sender);
+      }
+    };
+
+    const handleUserStopTyping = () => setTypingUser(null);
+
+    if (s.connected) {
+      joinActiveRoom();
+    }
+
+    s.on("connect", joinActiveRoom);
+    s.on("disconnect", handleDisconnect);
+    s.on("receive_message", handleReceiveMessage);
+    s.on("user_joined", handleUserJoined);
+    s.on("user_typing", handleUserTyping);
+    s.on("user_stop_typing", handleUserStopTyping);
+
+    // Fetch initial chat messages from backend if available
+    api.fetchChatMessages(currentRoom).then((backendMsgs) => {
+      if (Array.isArray(backendMsgs) && backendMsgs.length > 0) {
+        setMessages(backendMsgs);
       }
     });
 
     return () => {
-      s.off("receive_message");
-      s.off("user_joined");
+      s.off("connect", joinActiveRoom);
+      s.off("disconnect", handleDisconnect);
+      s.off("receive_message", handleReceiveMessage);
+      s.off("user_joined", handleUserJoined);
+      s.off("user_typing", handleUserTyping);
+      s.off("user_stop_typing", handleUserStopTyping);
+      if (typingTimeoutRef.current) clearTimeout(typingTimeoutRef.current);
       disconnectSocket();
     };
-  }, [appointment.id, user, isDoc]);
+  }, [appointment.id, user?.name, isDoc]);
+
+  const emitChatPayload = useCallback(
+    ({ text, attachment = null }) => {
+      const currentRoom = appointment.id || "DRR-101";
+      const senderName = user?.name || (isDoc ? "Dr. Rashi Shrivastava" : "Ananya Sharma");
+      const senderRole = isDoc ? "doctor" : "patient";
+      const newMsg = {
+        id: `${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+        appointmentCode: currentRoom,
+        sender: senderName,
+        senderRole,
+        time: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
+        text,
+        ...(attachment ? { attachment } : {}),
+      };
+
+      setMessages((prev) => [...prev, newMsg]);
+      socket.emit("send_message", { room: currentRoom, message: newMsg });
+      socket.emit("stop_typing", { room: currentRoom });
+      api.sendChatMessage(newMsg);
+    },
+    [appointment.id, user?.name, isDoc]
+  );
 
   const handleSendMessage = useCallback(
     (e) => {
       e?.preventDefault();
       if (!inputMessage.trim()) return;
 
+      emitChatPayload({ text: inputMessage.trim() });
+      setInputMessage("");
+    },
+    [inputMessage, emitChatPayload]
+  );
+
+  const handleInputTyping = useCallback(
+    (e) => {
+      const value = e.target.value;
+      setInputMessage(value);
       const currentRoom = appointment.id || "DRR-101";
       const senderName = user?.name || (isDoc ? "Dr. Rashi Shrivastava" : "Ananya Sharma");
-      const senderRole = isDoc ? "doctor" : "patient";
-      const newMsg = {
-        id: Date.now(),
-        appointmentCode: currentRoom,
-        sender: senderName,
-        senderRole,
-        time: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
-        text: inputMessage,
-      };
 
-      setMessages((prev) => [...prev, newMsg]);
-      setInputMessage("");
-
-      // Broadcast over real-time WebSockets
-      socket.emit("send_message", { room: currentRoom, message: newMsg });
-
-      // Persist to MongoDB backend
-      api.sendChatMessage(newMsg);
+      socket.emit("typing", { room: currentRoom, sender: senderName });
+      if (typingTimeoutRef.current) clearTimeout(typingTimeoutRef.current);
+      typingTimeoutRef.current = setTimeout(() => {
+        socket.emit("stop_typing", { room: currentRoom });
+      }, 1200);
     },
-    [inputMessage, user?.name, isDoc, appointment.id]
+    [appointment.id, user?.name, isDoc]
   );
 
   const handleEndCall = () => {
@@ -211,19 +266,15 @@ export const ConsultationRoom = () => {
   };
 
   const handleSimulateAttachment = () => {
-    const newMsg = {
-      id: Date.now(),
-      sender: user?.name || "Ananya Sharma",
-      time: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
+    emitChatPayload({
       text: "Attached is the latest photo of my skin patch for your examination.",
       attachment: "clinical_skin_patch_review.jpg (1.4 MB)",
-    };
-    setMessages((prev) => [...prev, newMsg]);
-    toast.success("Photo attachment shared with doctor!");
+    });
+    toast.success("Photo attachment shared with participant!");
   };
 
   return (
-    <div className="h-[calc(100vh-80px)] bg-gray-950 text-white flex flex-col overflow-hidden relative">
+    <div className="h-[calc(100vh-116px)] min-h-[520px] bg-gray-950 text-white flex flex-col overflow-hidden relative">
       {/* Top Bar */}
       <div className="bg-gray-900/90 backdrop-blur-md px-6 py-3 border-b border-gray-800 flex items-center justify-between z-10">
         <div className="flex items-center gap-3">
@@ -252,11 +303,11 @@ export const ConsultationRoom = () => {
       </div>
 
       {/* Main Video & Chat Split Area */}
-      <div className="flex-1 flex overflow-hidden relative">
+      <div className="flex-1 min-h-0 flex overflow-hidden relative">
         {/* Left: Video Area */}
-        <div className="flex-1 flex flex-col bg-black relative overflow-hidden justify-between p-4">
+        <div className="flex-1 min-h-0 flex flex-col bg-black relative overflow-hidden justify-between p-3 sm:p-4">
           {/* Main Video Feed (Other Participant) */}
-          <div className="relative w-full h-full rounded-3xl overflow-hidden bg-gray-900 border border-gray-800 flex items-center justify-center">
+          <div className="relative w-full flex-1 min-h-0 rounded-3xl overflow-hidden bg-gray-900 border border-gray-800 flex items-center justify-center">
             {/* Simulation Video Background */}
             <img
               src={
@@ -265,7 +316,7 @@ export const ConsultationRoom = () => {
                     : "/doctor-rashi.jpg" // Doctor (Dr. Rashi)
               }
               alt="Live Video Feed"
-              className="w-full h-full object-cover opacity-90"
+              className="w-full h-full object-cover object-[center_18%] opacity-95"
             />
 
             {/* Video Overlay Name Badge */}
@@ -286,7 +337,7 @@ export const ConsultationRoom = () => {
                       : "/patient-ananya.jpg"
               }
               alt="Self Camera Preview"
-              className="w-full h-full object-cover"
+              className="w-full h-full object-cover object-[center_18%]"
                 />
               ) : (
               <div className="w-full h-full flex flex-col items-center justify-center bg-gray-900 text-gray-500 text-xs">
@@ -388,6 +439,21 @@ export const ConsultationRoom = () => {
                 <div className="flex items-center gap-2">
                   <FiMessageSquare className="text-indigo-400" />
                   <h3 className="font-bold text-sm text-white">Live Consultation Chat</h3>
+                  <span
+                    className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                      isSocketConnected
+                        ? "bg-emerald-500/20 text-emerald-300 border border-emerald-500/30"
+                        : "bg-amber-500/20 text-amber-300 border border-amber-500/30"
+                    }`}
+                    title={isSocketConnected ? "Real-time Socket.io Connected" : "Socket Offline (Local Mode)"}
+                  >
+                    <span
+                      className={`w-1.5 h-1.5 rounded-full ${
+                        isSocketConnected ? "bg-emerald-400 animate-pulse" : "bg-amber-400"
+                      }`}
+                    />
+                    {isSocketConnected ? "Live" : "Offline"}
+                  </span>
                 </div>
                 <button
                   onClick={() => setIsChatOpen(false)}
@@ -399,13 +465,20 @@ export const ConsultationRoom = () => {
 
               {/* Chat History */}
               <div className="flex-1 p-4 overflow-y-auto space-y-3">
-                {messages.map((m) => (
-                  <ChatMessage
-                    key={m.id}
-                    msg={m}
-                    isSelf={m.sender.toLowerCase().includes(user?.name?.toLowerCase() || (isDoc ? "dr" : "ananya"))}
-                  />
-                ))}
+                {messages.map((m, idx) => {
+                  const currentRole = isDoc ? "doctor" : "patient";
+                  const activeName = (user?.name || (isDoc ? "Dr. Rashi Shrivastava" : "Ananya Sharma")).toLowerCase();
+                  const isSelf = m.senderRole
+                    ? m.senderRole === currentRole
+                    : m.sender?.toLowerCase() === activeName;
+
+                  return <ChatMessage key={m._id || m.id || idx} msg={m} isSelf={isSelf} />;
+                })}
+                {typingUser && (
+                  <p className="text-[11px] italic text-indigo-300 px-1 animate-pulse">
+                    {typingUser} is typing...
+                  </p>
+                )}
                 <div ref={chatBottomRef} />
               </div>
 
@@ -443,9 +516,9 @@ export const ConsultationRoom = () => {
 
                   <input
                     type="text"
-                    placeholder="Type message to doctor..."
+                    placeholder={isDoc ? "Type message to patient..." : "Type message to doctor..."}
                     value={inputMessage}
-                    onChange={(e) => setInputMessage(e.target.value)}
+                    onChange={handleInputTyping}
                     className="flex-1 px-3 py-2.5 rounded-xl bg-gray-800 border border-gray-700 text-xs text-white outline-none focus:ring-2 focus:ring-indigo-500"
                   />
 
