@@ -1,6 +1,6 @@
 // src/views/appointment/AppointmentBooking.jsx
 import React, { useState, useMemo, useCallback, memo } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useLocation } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   FiCalendar,
@@ -41,6 +41,8 @@ SlotButton.displayName = "SlotButton";
 
 export const AppointmentBooking = () => {
   const navigate = useNavigate();
+  const location = useLocation();
+  const prefillState = location.state || {};
   const { user } = useAuthStore();
   const bookMutation = useBookAppointmentMutation();
 
@@ -52,7 +54,9 @@ export const AppointmentBooking = () => {
     return today.toISOString().split("T")[0];
   });
   const [selectedSlot, setSelectedSlot] = useState("11:30 AM");
-  const [selectedConcern, setSelectedConcern] = useState("Skin & Eczema");
+  const [selectedConcern, setSelectedConcern] = useState(
+    prefillState.concern || "Skin & Eczema"
+  );
 
   // Form State
   const [patientDetails, setPatientDetails] = useState({
@@ -61,8 +65,9 @@ export const AppointmentBooking = () => {
     email: user?.email || "ananya.sharma@example.com",
     age: "26",
     gender: "Female",
-    symptoms: "Dry red patches and nighttime itching on neck and hands.",
-    duration: "2 Months",
+    symptoms:
+      prefillState.symptoms || "Dry red patches and nighttime itching on neck and hands.",
+    duration: prefillState.duration || "2 Months",
   });
 
   const [paymentMethod, setPaymentMethod] = useState("upi"); // "upi" | "card"

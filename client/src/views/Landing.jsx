@@ -4,6 +4,7 @@ import HeroSection from "./HeroSection"; // 👈 correct relative import
 import AboutSection from "./About";
 import ContactBanner from "./ContactBanner";
 import Services from "./Services";
+import SymptomChecker from "./SymptomChecker";
 import FAQs from "./FAQs";
 import Benefits from "./Benefits";
 
@@ -13,6 +14,7 @@ const Landing = () => {
       <HeroSection />
       <AboutSection />
       <Services/>
+      <SymptomChecker />
       <Benefits/>
       <FAQs/>
       <ContactBanner />
