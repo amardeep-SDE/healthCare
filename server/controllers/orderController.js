@@ -27,6 +27,8 @@ export const placeOrder = async (req, res) => {
       patient: req.user?._id || null,
       items,
       totalAmount,
+      couponCode: req.body.couponCode || null,
+      discountAmount: Number(req.body.discountAmount) || 0,
       shippingFee: 0,
       paymentMethod: paymentCheck.paymentMethod || paymentMethod || "UPI",
       paymentStatus: paymentCheck.paymentStatus,

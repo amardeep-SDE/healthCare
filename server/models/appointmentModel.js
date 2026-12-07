@@ -28,6 +28,8 @@ const appointmentSchema = new mongoose.Schema(
     concern: { type: String, required: true },
     symptoms: { type: String },
     fee: { type: Number, default: 200 },
+    couponCode: { type: String, default: null },
+    discountAmount: { type: Number, default: 0 },
     status: {
       type: String,
       enum: ["Confirmed", "Pending", "Delivered", "Cancelled"],

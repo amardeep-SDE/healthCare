@@ -20,6 +20,8 @@ const orderSchema = new mongoose.Schema(
     },
     items: [orderItemSchema],
     totalAmount: { type: Number, required: true },
+    couponCode: { type: String, default: null },
+    discountAmount: { type: Number, default: 0 },
     shippingFee: { type: Number, default: 0 },
     paymentMethod: { type: String, default: "UPI" },
     paymentStatus: {

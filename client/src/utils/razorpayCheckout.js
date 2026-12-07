@@ -38,8 +38,9 @@ export const initiateRazorpayPayment = async ({
   receipt,
   prefill = {},
   notes = {},
+  couponCode = null,
 }) => {
-  const orderInit = await api.createPaymentOrder({ amount, receipt, notes });
+  const orderInit = await api.createPaymentOrder({ amount, receipt, notes, couponCode });
 
   if (!orderInit.configured) {
     return {

@@ -4,6 +4,7 @@ import {
   createRazorpayClient,
   verifyRazorpaySignature,
 } from "../utils/razorpayHelper.js";
+import { evaluateCoupon } from "../utils/couponHelper.js";
 
 // @desc    Get public Razorpay key ID and configuration status
 // @route   GET /api/payments/key
@@ -16,6 +17,20 @@ export const getPaymentKey = (req, res) => {
     key: credentials ? credentials.keyId : null,
     currency: "INR",
   });
+};
+
+// @desc    Validate a promo/coupon code and return discounted INR amount
+// @route   POST /api/payments/validate-coupon
+// @access  Public
+export const validateCouponCode = (req, res) => {
+  const { code, amount } = req.body;
+  const evaluation = evaluateCoupon(code, amount);
+
+  if (!evaluation.valid) {
+    return res.status(400).json(evaluation);
+  }
+
+  res.json(evaluation);
 };
 
 // @desc    Create a Razorpay order for consultation fee or medicine order
@@ -31,7 +46,7 @@ export const createPaymentOrder = async (req, res) => {
       });
     }
 
-    const { amount, currency = "INR", receipt, notes = {} } = req.body;
+    const { amount, currency = "INR", receipt, notes = {}, couponCode } = req.body;
     const numericAmount = Number(amount);
 
     if (!Number.isFinite(numericAmount) || numericAmount <= 0) {
@@ -40,11 +55,28 @@ export const createPaymentOrder = async (req, res) => {
       });
     }
 
+    let finalAmount = numericAmount;
+    let appliedDiscount = 0;
+    let verifiedCoupon = null;
+
+    if (couponCode) {
+      const couponResult = evaluateCoupon(couponCode, numericAmount);
+      if (!couponResult.valid) {
+        return res.status(400).json({ message: couponResult.message });
+      }
+      finalAmount = couponResult.finalAmount;
+      appliedDiscount = couponResult.discount;
+      verifiedCoupon = couponResult.code;
+    }
+
     const options = {
-      amount: Math.round(numericAmount * 100), // Razorpay expects amount in paise
+      amount: Math.round(finalAmount * 100), // Razorpay expects amount in paise
       currency,
       receipt: receipt || `rcpt_${Date.now()}`,
-      notes,
+      notes: {
+        ...notes,
+        ...(verifiedCoupon ? { couponCode: verifiedCoupon, discountInr: String(appliedDiscount) } : {}),
+      },
     };
 
     const order = await razorpay.orders.create(options);
@@ -53,6 +85,9 @@ export const createPaymentOrder = async (req, res) => {
       success: true,
       order,
       key: process.env.RAZORPAY_KEY_ID.trim(),
+      discount: appliedDiscount,
+      finalAmount,
+      couponCode: verifiedCoupon,
     });
   } catch (error) {
     res.status(500).json({

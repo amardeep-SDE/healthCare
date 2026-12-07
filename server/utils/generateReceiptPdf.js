@@ -106,11 +106,13 @@ export const buildPaymentReceiptPdf = (record, type, res) => {
   doc.font("Helvetica").fontSize(9).fillColor("#1f2937");
 
   if (isAppointment) {
-    const fee = Number(record.fee || 200);
+    const paidFee = Number(record.fee || 200);
+    const discountAmt = Number(record.discountAmount || 0);
+    const grossFee = paidFee + discountAmt;
     doc
       .text(`${record.mode || "Online Video"} Consultation with Dr. Rashi Shrivastava`, 52, y)
       .text("1", 370, y, { width: 40, align: "center" })
-      .text(`Rs. ${fee.toFixed(2)}`, 440, y, { width: 105, align: "right" });
+      .text(`Rs. ${grossFee.toFixed(2)}`, 440, y, { width: 105, align: "right" });
 
     y += 22;
     doc
@@ -119,7 +121,16 @@ export const buildPaymentReceiptPdf = (record, type, res) => {
       .text("1", 370, y, { width: 40, align: "center" })
       .fillColor("#059669")
       .text("FREE (Rs. 0.00)", 440, y, { width: 105, align: "right" });
-    y += 26;
+    y += 24;
+
+    if (discountAmt > 0) {
+      doc
+        .fillColor("#059669")
+        .text(`Promo Discount (${record.couponCode || "COUPON"})`, 52, y)
+        .text("-", 370, y, { width: 40, align: "center" })
+        .text(`- Rs. ${discountAmt.toFixed(2)}`, 440, y, { width: 105, align: "right" });
+      y += 22;
+    }
   } else {
     const items = Array.isArray(record.items) && record.items.length > 0
       ? record.items
@@ -142,7 +153,17 @@ export const buildPaymentReceiptPdf = (record, type, res) => {
       .text("-", 370, y, { width: 40, align: "center" })
       .fillColor("#059669")
       .text("FREE (Rs. 0.00)", 440, y, { width: 105, align: "right" });
-    y += 26;
+    y += 24;
+
+    const discountAmt = Number(record.discountAmount || 0);
+    if (discountAmt > 0) {
+      doc
+        .fillColor("#059669")
+        .text(`Promo Discount (${record.couponCode || "COUPON"})`, 52, y)
+        .text("-", 370, y, { width: 40, align: "center" })
+        .text(`- Rs. ${discountAmt.toFixed(2)}`, 440, y, { width: 105, align: "right" });
+      y += 22;
+    }
   }
 
   // Total Box

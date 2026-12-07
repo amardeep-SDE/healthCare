@@ -1,5 +1,5 @@
 // src/views/medicine/CartDrawer.jsx
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { FiX, FiTrash2, FiPlus, FiMinus, FiShoppingBag, FiCheckCircle } from "react-icons/fi";
 import { useCartStore } from "../../store/useCartStore";
@@ -7,6 +7,7 @@ import { useAuthStore } from "../../store/useAuthStore";
 import { formatCurrency } from "../../utils/formatters";
 import { initiateRazorpayPayment } from "../../utils/razorpayCheckout";
 import { api } from "../../services/api";
+import { CouponBox } from "../../components/common/CouponBox";
 import toast from "react-hot-toast";
 
 export const CartDrawer = () => {
@@ -25,8 +26,19 @@ export const CartDrawer = () => {
     "Flat 402, Green Valley Apts, Kolar Road, Bhopal, MP - 462042"
   );
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [appliedCoupon, setAppliedCoupon] = useState(null);
 
   const total = getCartTotal();
+  const payableTotal = appliedCoupon
+    ? Math.max(1, total - Math.min(appliedCoupon.discount, Math.max(0, total - 1)))
+    : total;
+  const activeDiscount = appliedCoupon ? total - payableTotal : 0;
+
+  useEffect(() => {
+    if (cart.length === 0 && appliedCoupon) {
+      setAppliedCoupon(null);
+    }
+  }, [cart.length, appliedCoupon]);
 
   const handleCheckout = async () => {
     if (cart.length === 0) return;
@@ -39,6 +51,7 @@ export const CartDrawer = () => {
     try {
       const paymentResult = await initiateRazorpayPayment({
         amount: total,
+        couponCode: appliedCoupon?.code || null,
         description: `Dispensary Order (${cart.length} ${cart.length === 1 ? "item" : "items"})`,
         receipt: `ord_${Date.now()}`,
         prefill: {
@@ -74,7 +87,9 @@ export const CartDrawer = () => {
           quantity: item.quantity,
           price: item.price,
         })),
-        totalAmount: total,
+        totalAmount: payableTotal,
+        couponCode: appliedCoupon?.code || null,
+        discountAmount: activeDiscount,
         deliveryAddress: address,
         paymentMethod:
           paymentResult.status === "paid" ? "Razorpay (Verified)" : "UPI (Paid)",
@@ -212,6 +227,14 @@ export const CartDrawer = () => {
                     />
                   </div>
 
+                  <CouponBox
+                    subtotal={total}
+                    appliedCoupon={appliedCoupon}
+                    onApply={setAppliedCoupon}
+                    onRemove={() => setAppliedCoupon(null)}
+                    compact
+                  />
+
                   <div className="space-y-1.5 text-xs">
                     <div className="flex justify-between text-gray-500">
                       <span>Medicines Subtotal:</span>
@@ -221,10 +244,16 @@ export const CartDrawer = () => {
                       <span>Clinic Packaging & Shipping:</span>
                       <span className="text-emerald-600 font-semibold">FREE</span>
                     </div>
+                    {appliedCoupon && activeDiscount > 0 && (
+                      <div className="flex justify-between text-emerald-600 font-semibold">
+                        <span>Promo Discount ({appliedCoupon.code}):</span>
+                        <span>-{formatCurrency(activeDiscount)}</span>
+                      </div>
+                    )}
                     <div className="flex justify-between text-base font-black text-gray-900 dark:text-white pt-2 border-t border-gray-200 dark:border-gray-700">
                       <span>Total Amount:</span>
                       <span className="text-indigo-600 dark:text-indigo-400">
-                        {formatCurrency(total)}
+                        {formatCurrency(payableTotal)}
                       </span>
                     </div>
                   </div>
@@ -234,7 +263,7 @@ export const CartDrawer = () => {
                     disabled={isSubmitting}
                     className="w-full py-3.5 rounded-full bg-gradient-to-r from-emerald-600 to-indigo-600 text-white font-bold text-sm shadow-xl shadow-indigo-600/20 hover:scale-[1.02] active:scale-95 transition disabled:opacity-50"
                   >
-                    {isSubmitting ? "Processing..." : `Pay ${formatCurrency(total)} & Order`}
+                    {isSubmitting ? "Processing..." : `Pay ${formatCurrency(payableTotal)} & Order`}
                   </button>
                 </div>
               )}

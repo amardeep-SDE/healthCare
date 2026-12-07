@@ -23,6 +23,7 @@ import { useAuthStore } from "../../store/useAuthStore";
 import { formatCurrency } from "../../utils/formatters";
 import { initiateRazorpayPayment } from "../../utils/razorpayCheckout";
 import { downloadPaymentReceipt } from "../../utils/receiptDownload";
+import { CouponBox } from "../../components/common/CouponBox";
 import toast from "react-hot-toast";
 
 // Memoized Slot Button to prevent re-rendering all buttons on single slot click
@@ -73,7 +74,12 @@ export const AppointmentBooking = () => {
   });
 
   const [paymentMethod, setPaymentMethod] = useState("upi"); // "upi" | "card"
+  const [appliedCoupon, setAppliedCoupon] = useState(null);
   const [isProcessingPayment, setIsProcessingPayment] = useState(false);
+
+  const netConsultationFee = appliedCoupon
+    ? Math.max(1, DOCTOR_INFO.consultationFee - appliedCoupon.discount)
+    : DOCTOR_INFO.consultationFee;
   const [isConfirmed, setIsConfirmed] = useState(false);
   const [confirmedBooking, setConfirmedBooking] = useState(null);
 
@@ -118,6 +124,7 @@ export const AppointmentBooking = () => {
     try {
       const paymentResult = await initiateRazorpayPayment({
         amount: DOCTOR_INFO.consultationFee,
+        couponCode: appliedCoupon?.code || null,
         description: `${mode} Consultation with ${DOCTOR_INFO.name}`,
         receipt: `consult_${Date.now()}`,
         prefill: {
@@ -160,7 +167,9 @@ export const AppointmentBooking = () => {
         mode: mode,
         concern: selectedConcern,
         symptoms: patientDetails.symptoms,
-        fee: DOCTOR_INFO.consultationFee,
+        fee: netConsultationFee,
+        couponCode: appliedCoupon?.code || null,
+        discountAmount: appliedCoupon?.discount || 0,
         paymentMethod:
           paymentResult.status === "paid"
             ? "Razorpay (Verified)"
@@ -302,7 +311,7 @@ export const AppointmentBooking = () => {
               <div className="flex justify-between border-t border-indigo-200 dark:border-gray-600 pt-2">
                 <span className="text-gray-500 dark:text-gray-400">Consultation Fee Paid:</span>
                 <span className="font-bold text-emerald-600 dark:text-emerald-400">
-                  {formatCurrency(DOCTOR_INFO.consultationFee)} (Receipt Generated)
+                  {formatCurrency(confirmedBooking?.fee ?? netConsultationFee)} (Receipt Generated)
                 </span>
               </div>
               {confirmedBooking?.razorpayPaymentId && (
@@ -742,6 +751,14 @@ export const AppointmentBooking = () => {
                   </div>
                 </div>
 
+                {/* Promo Coupon Box */}
+                <CouponBox
+                  subtotal={DOCTOR_INFO.consultationFee}
+                  appliedCoupon={appliedCoupon}
+                  onApply={setAppliedCoupon}
+                  onRemove={() => setAppliedCoupon(null)}
+                />
+
                 {/* Price Breakdown */}
                 <div className="border-t border-b border-gray-100 dark:border-gray-700 py-4 space-y-2 text-sm">
                   <div className="flex justify-between text-gray-600 dark:text-gray-300">
@@ -752,10 +769,16 @@ export const AppointmentBooking = () => {
                     <span>Digital Prescription & Case Filing:</span>
                     <span className="text-emerald-600 font-semibold">FREE (₹0)</span>
                   </div>
+                  {appliedCoupon && (
+                    <div className="flex justify-between text-emerald-600 dark:text-emerald-400 font-semibold">
+                      <span>Promo Discount ({appliedCoupon.code}):</span>
+                      <span>-{formatCurrency(appliedCoupon.discount)}</span>
+                    </div>
+                  )}
                   <div className="flex justify-between text-lg font-black text-gray-900 dark:text-white pt-2 border-t border-gray-100 dark:border-gray-700">
                     <span>Total Payable:</span>
                     <span className="text-indigo-600 dark:text-indigo-400">
-                      {formatCurrency(DOCTOR_INFO.consultationFee)}
+                      {formatCurrency(netConsultationFee)}
                     </span>
                   </div>
                 </div>
@@ -777,7 +800,7 @@ export const AppointmentBooking = () => {
                   >
                     {isProcessingPayment || bookMutation.isPending
                       ? "Processing Payment..."
-                      : `Pay ${formatCurrency(DOCTOR_INFO.consultationFee)} & Confirm`}
+                      : `Pay ${formatCurrency(netConsultationFee)} & Confirm`}
                   </button>
                 </div>
               </div>

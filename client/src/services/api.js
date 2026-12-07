@@ -411,12 +411,51 @@ export const api = {
   // ==========================================
   // 8. Razorpay Payment Gateway & Orders API
   // ==========================================
-  async createPaymentOrder({ amount, receipt, notes = {} }) {
+  async validateCoupon({ code, amount }) {
+    const normalized = String(code || "").trim().toUpperCase();
+    try {
+      const res = await fetch(`${API_BASE_URL}/payments/validate-coupon`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ code: normalized, amount }),
+        signal: AbortSignal.timeout(4000),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (res.ok) return data;
+      if (res.status === 400) return { valid: false, ...data };
+    } catch (err) {
+      console.warn("⚠️ Coupon API offline, using local rule fallback:", err.message);
+    }
+
+    // Offline fallback rules
+    const fallbackRules = {
+      CARE50: { type: "flat", value: 50, minAmount: 199, label: "₹50 Off" },
+      FIRST20: { type: "percent", value: 20, maxDiscount: 150, minAmount: 150, label: "20% Off" },
+      RASHI25: { type: "flat", value: 25, minAmount: 100, label: "₹25 Off" },
+    };
+    const rule = fallbackRules[normalized];
+    if (!rule) return { valid: false, message: `Invalid coupon "${normalized}". Try CARE50 or FIRST20.` };
+    if (amount < rule.minAmount) return { valid: false, message: `Minimum ₹${rule.minAmount} required.` };
+
+    const raw = rule.type === "percent" ? Math.round((amount * rule.value) / 100) : rule.value;
+    const capped = rule.maxDiscount ? Math.min(raw, rule.maxDiscount) : raw;
+    const discount = Math.min(capped, Math.max(0, amount - 1));
+    return {
+      valid: true,
+      code: normalized,
+      discount,
+      finalAmount: Math.max(1, amount - discount),
+      label: rule.label,
+      message: `${normalized} applied! You saved ₹${discount}.`,
+    };
+  },
+
+  async createPaymentOrder({ amount, receipt, notes = {}, couponCode = null }) {
     try {
       const res = await fetch(`${API_BASE_URL}/payments/create-order`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ amount, receipt, notes }),
+        body: JSON.stringify({ amount, receipt, notes, couponCode }),
         signal: AbortSignal.timeout(6000),
       });
       const data = await res.json().catch(() => ({}));
