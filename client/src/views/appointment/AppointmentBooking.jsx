@@ -14,6 +14,7 @@ import {
   FiShield,
   FiArrowRight,
   FiArrowLeft,
+  FiDownload,
 } from "react-icons/fi";
 import { FaUserMd, FaHospitalUser, FaQrcode } from "react-icons/fa";
 import { DOCTOR_INFO, HEALTH_CONCERNS } from "../../data/homeopathyData";
@@ -21,6 +22,7 @@ import { useBookAppointmentMutation } from "../../hooks/useAppointmentsQuery";
 import { useAuthStore } from "../../store/useAuthStore";
 import { formatCurrency } from "../../utils/formatters";
 import { initiateRazorpayPayment } from "../../utils/razorpayCheckout";
+import { downloadPaymentReceipt } from "../../utils/receiptDownload";
 import toast from "react-hot-toast";
 
 // Memoized Slot Button to prevent re-rendering all buttons on single slot click
@@ -333,7 +335,27 @@ export const AppointmentBooking = () => {
               </div>
             )}
 
-            <div className="flex flex-col sm:flex-row gap-4 justify-center mt-8">
+            <div className="flex flex-col sm:flex-row gap-3 justify-center mt-8 flex-wrap">
+              <button
+                type="button"
+                onClick={() =>
+                  downloadPaymentReceipt(
+                    confirmedBooking || {
+                      id: "DRR-RECEIPT",
+                      patientName: patientDetails.name,
+                      concern: selectedConcern,
+                      date: selectedDate,
+                      timeSlot: selectedSlot,
+                      mode,
+                      fee: DOCTOR_INFO.consultationFee,
+                    },
+                    "appointment"
+                  )
+                }
+                className="inline-flex items-center justify-center gap-2 px-6 py-3 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white font-semibold shadow-lg shadow-emerald-600/30 transition"
+              >
+                <FiDownload /> Download Receipt PDF
+              </button>
               <button
                 onClick={() => navigate("/my-appointments")}
                 className="px-6 py-3 rounded-full bg-indigo-600 text-white font-semibold shadow-lg shadow-indigo-600/30 hover:bg-indigo-700 transition"

@@ -10,8 +10,10 @@ FiCalendar,
   FiXCircle,
   FiSearch,
   FiPlusCircle,
+  FiDownload,
 } from "react-icons/fi";
 import { FaUserMd, FaHospitalUser } from "react-icons/fa";
+import { downloadPaymentReceipt } from "../../utils/receiptDownload";
 import { useAppointmentsQuery, useUpdateAppointmentMutation } from "../../hooks/useAppointmentsQuery";
 import { useDebounce } from "../../hooks/useDebounce";
 import { Badge } from "../../components/common/Badge";
@@ -81,7 +83,7 @@ import { formatCurrency } from "../../utils/formatters";
                 Doctor: <strong>Dr. Rashi Shrivastava (BHMS)</strong>
               </div>
 
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-2 flex-wrap">
                 {app.mode.includes("Online") && app.status !== "Cancelled" && (
                   <Link
                     to={`/consultation/${app.id}`}
@@ -90,6 +92,14 @@ import { formatCurrency } from "../../utils/formatters";
                     <FiVideo /> Enter Video Room
                   </Link>
                 )}
+
+                <button
+                  type="button"
+                  onClick={() => downloadPaymentReceipt(app, "appointment")}
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full border border-emerald-200 dark:border-emerald-800 bg-emerald-50/70 dark:bg-emerald-950/30 hover:bg-emerald-100 dark:hover:bg-emerald-900/40 text-xs font-semibold text-emerald-700 dark:text-emerald-300 transition"
+                >
+                  <FiDownload /> Receipt PDF
+                </button>
 
                 {app.status === "Confirmed" && (
                   <button

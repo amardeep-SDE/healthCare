@@ -1,4 +1,5 @@
 // controllers/prescriptionController.js
+import mongoose from "mongoose";
 import Prescription from "../models/prescriptionModel.js";
 import Appointment from "../models/appointmentModel.js";
 import { buildPrescriptionPdf } from "../utils/generatePrescriptionPdf.js";
@@ -77,7 +78,9 @@ export const getPrescriptionById = async (req, res) => {
 // @access  Public / Patient / Doctor
 export const downloadPrescriptionPdf = async (req, res) => {
   try {
-    let rx = await Prescription.findById(req.params.id);
+    let rx = mongoose.Types.ObjectId.isValid(req.params.id)
+      ? await Prescription.findById(req.params.id)
+      : null;
     if (!rx) {
       rx = await Prescription.findOne({ rxCode: req.params.id });
     }

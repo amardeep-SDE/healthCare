@@ -1,6 +1,8 @@
 // controllers/orderController.js
+import mongoose from "mongoose";
 import Order from "../models/orderModel.js";
 import { resolveVerifiedPaymentData } from "../utils/razorpayHelper.js";
+import { buildPaymentReceiptPdf } from "../utils/generateReceiptPdf.js";
 
 // @desc    Place a new dispensary order
 // @route   POST /api/orders
@@ -91,6 +93,38 @@ export const updateOrderStatus = async (req, res) => {
     }
 
     res.json(order);
+  } catch (error) {
+    res.status(500).json({ message: error.message });
+  }
+};
+
+// @desc    Download PDF invoice for a dispensary order
+// @route   GET /api/orders/:id/receipt
+// @access  Public / Patient
+export const downloadOrderReceipt = async (req, res) => {
+  try {
+    const { id } = req.params;
+    let order = mongoose.Types.ObjectId.isValid(id) ? await Order.findById(id) : null;
+    if (!order) {
+      order = await Order.findOne({ orderCode: id });
+    }
+
+    const invoiceData = order || {
+      orderCode: id,
+      totalAmount: Number(req.query.totalAmount) || 0,
+      deliveryAddress: req.query.address || "Registered Patient Address",
+      trackingId: req.query.trackingId || "DRR-EXP-DISPENSARY",
+      paymentStatus: "Paid",
+      paymentMethod: req.query.paymentMethod || "Razorpay / UPI",
+      razorpayPaymentId: req.query.paymentId || null,
+      razorpayOrderId: req.query.orderId || null,
+      items: [],
+    };
+
+    const code = invoiceData.orderCode || id;
+    res.setHeader("Content-Type", "application/pdf");
+    res.setHeader("Content-Disposition", `attachment; filename="Invoice-${code}.pdf"`);
+    buildPaymentReceiptPdf(invoiceData, "order", res);
   } catch (error) {
     res.status(500).json({ message: error.message });
   }

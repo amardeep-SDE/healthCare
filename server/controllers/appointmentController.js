@@ -1,6 +1,8 @@
 // controllers/appointmentController.js
+import mongoose from "mongoose";
 import Appointment from "../models/appointmentModel.js";
 import { resolveVerifiedPaymentData } from "../utils/razorpayHelper.js";
+import { buildPaymentReceiptPdf } from "../utils/generateReceiptPdf.js";
 
 // @desc    Book a new consultation (Online or In-Clinic)
 // @route   POST /api/appointments
@@ -128,6 +130,42 @@ export const cancelAppointment = async (req, res) => {
     }
 
     res.json({ message: "Appointment cancelled successfully", appointment });
+  } catch (error) {
+    res.status(500).json({ message: error.message });
+  }
+};
+
+// @desc    Download PDF payment receipt for an appointment
+// @route   GET /api/appointments/:id/receipt
+// @access  Public / Patient
+export const downloadAppointmentReceipt = async (req, res) => {
+  try {
+    const { id } = req.params;
+    let appointment = mongoose.Types.ObjectId.isValid(id)
+      ? await Appointment.findById(id)
+      : null;
+    if (!appointment) {
+      appointment = await Appointment.findOne({ appointmentCode: id });
+    }
+
+    const receiptData = appointment || {
+      appointmentCode: id,
+      patientName: req.query.patientName || "Ananya Sharma",
+      concern: req.query.concern || "Constitutional Consultation",
+      date: req.query.date || new Date().toISOString().split("T")[0],
+      timeSlot: req.query.slot || "11:30 AM",
+      mode: req.query.mode || "Online Video",
+      fee: Number(req.query.fee) || 200,
+      paymentStatus: "Paid",
+      paymentMethod: req.query.paymentMethod || "Razorpay / UPI",
+      razorpayPaymentId: req.query.paymentId || null,
+      razorpayOrderId: req.query.orderId || null,
+    };
+
+    const code = receiptData.appointmentCode || id;
+    res.setHeader("Content-Type", "application/pdf");
+    res.setHeader("Content-Disposition", `attachment; filename="Receipt-${code}.pdf"`);
+    buildPaymentReceiptPdf(receiptData, "appointment", res);
   } catch (error) {
     res.status(500).json({ message: error.message });
   }

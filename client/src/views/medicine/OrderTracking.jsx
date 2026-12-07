@@ -9,9 +9,11 @@ import {
   FiMapPin,
   FiArrowRight,
   FiShoppingCart,
+  FiDownload,
 } from "react-icons/fi";
 import { useCartStore } from "../../store/useCartStore";
 import { formatCurrency } from "../../utils/formatters";
+import { downloadPaymentReceipt } from "../../utils/receiptDownload";
 import { Badge } from "../../components/common/Badge";
 
 export const OrderTracking = () => {
@@ -100,11 +102,20 @@ export const OrderTracking = () => {
                     </span>
                   </div>
 
-                  <div className="text-left sm:text-right">
-                    <span className="text-xs text-gray-400 block">Total Amount</span>
-                    <span className="text-lg font-black text-gray-900 dark:text-white">
-                      {formatCurrency(ord.totalAmount)}
-                    </span>
+                  <div className="text-left sm:text-right flex flex-col sm:items-end gap-1.5">
+                    <div>
+                      <span className="text-xs text-gray-400 block">Total Amount</span>
+                      <span className="text-lg font-black text-gray-900 dark:text-white">
+                        {formatCurrency(ord.totalAmount)}
+                      </span>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => downloadPaymentReceipt(ord, "order")}
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-indigo-200 dark:border-indigo-800 bg-indigo-50/70 dark:bg-indigo-950/30 hover:bg-indigo-100 text-xs font-semibold text-indigo-700 dark:text-indigo-300 transition"
+                    >
+                      <FiDownload /> Invoice PDF
+                    </button>
                   </div>
                 </div>
 
