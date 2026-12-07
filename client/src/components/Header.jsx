@@ -28,6 +28,9 @@ import { useTranslation } from "react-i18next";
 import { useAuthStore } from "../store/useAuthStore";
 import { useCartStore } from "../store/useCartStore";
 import { DOCTOR_INFO, HEALTH_CONCERNS } from "../data/homeopathyData";
+import PortalOverviewModal from "./PortalOverviewModal";
+
+const OVERVIEW_STORAGE_KEY = "hp_portal_overview_seen_v1";
 
 export const Header = () => {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
@@ -36,6 +39,22 @@ export const Header = () => {
   const [isRecordsOpen, setIsRecordsOpen] = useState(false);
   const [isSearchOpen, setIsSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
+  const [isOverviewOpen, setIsOverviewOpen] = useState(() => {
+    try {
+      return localStorage.getItem(OVERVIEW_STORAGE_KEY) !== "true";
+    } catch {
+      return true;
+    }
+  });
+
+  const handleCloseOverview = () => {
+    setIsOverviewOpen(false);
+    try {
+      localStorage.setItem(OVERVIEW_STORAGE_KEY, "true");
+    } catch {
+      // Ignore storage errors
+    }
+  };
 
   const { t, i18n } = useTranslation();
   const location = useLocation();
@@ -82,14 +101,14 @@ export const Header = () => {
     }
   }, [isSearchOpen]);
 
-  // Prevent background scroll when mobile menu or search modal is open
+  // Prevent background scroll when mobile menu, search modal, or overview modal is open
   useEffect(() => {
-    if (isMenuOpen || isSearchOpen) {
+    if (isMenuOpen || isSearchOpen || isOverviewOpen) {
       document.body.classList.add("overflow-hidden");
     } else {
       document.body.classList.remove("overflow-hidden");
     }
-  }, [isMenuOpen, isSearchOpen]);
+  }, [isMenuOpen, isSearchOpen, isOverviewOpen]);
 
   // Close all popups on route change
   useEffect(() => {
@@ -435,6 +454,17 @@ export const Header = () => {
             {/* C. Right Controls & Spotlight Search */}
             <div className="hidden md:flex items-center space-x-1.5 xl:space-x-2 shrink-0">
 
+              {/* Portal Overview Guide Trigger */}
+              <button
+                type="button"
+                onClick={() => setIsOverviewOpen(true)}
+                className="p-2 rounded-xl text-indigo-600 dark:text-indigo-400 hover:bg-indigo-50 dark:hover:bg-slate-800 transition shrink-0"
+                title={isHi ? "पेशेंट व डॉक्टर पोर्टल ओवरव्यू" : "Portal Features Overview (Patient & Doctor)"}
+                aria-label="Portal Features Overview"
+              >
+                <FiHelpCircle size={18} />
+              </button>
+
               {/* Quick Spotlight Search Trigger */}
               <button
                 onClick={() => setIsSearchOpen(true)}
@@ -645,8 +675,17 @@ export const Header = () => {
 
             </div>
 
-            {/* D. Mobile Controls (Search, Cart, Menu) */}
+            {/* D. Mobile Controls (Guide, Search, Cart, Menu) */}
             <div className="flex items-center gap-1.5 lg:hidden">
+              <button
+                onClick={() => setIsOverviewOpen(true)}
+                className="p-2 rounded-xl text-indigo-600 dark:text-indigo-400 hover:bg-indigo-50 dark:hover:bg-slate-800 transition"
+                aria-label="Portal Overview"
+                title="Portal Features Overview"
+              >
+                <FiHelpCircle size={20} />
+              </button>
+
               <button
                 onClick={() => setIsSearchOpen(true)}
                 className="p-2 rounded-xl text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-slate-800 transition"
@@ -1082,6 +1121,8 @@ export const Header = () => {
           document.body
         )}
 
+      {/* 5. PORTAL FEATURES OVERVIEW MODAL */}
+      <PortalOverviewModal isOpen={isOverviewOpen} onClose={handleCloseOverview} />
     </section>
   );
 };

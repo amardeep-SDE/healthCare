@@ -128,7 +128,7 @@ export const DoctorDashboard = () => {
     const totalAppointments = appointments.length;
     const onlineCalls = appointments.filter((a) => a.mode?.includes("Online")).length;
     const clinicVisits = appointments.filter((a) => a.mode?.includes("Clinic")).length;
-    const revenue = appointments.reduce((sum, a) => sum + (a.fee || 500), 0);
+    const revenue = appointments.reduce((sum, a) => sum + (a.fee || 200), 0);
 
     return { totalAppointments, onlineCalls, clinicVisits, revenue };
   }, [appointments]);

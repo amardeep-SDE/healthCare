@@ -1,6 +1,7 @@
 import React from "react";
 import Header from "../components/Header";
 import Footer from "../components/Footer";
+import AiClinicChatbot from "../components/AiClinicChatbot";
 import { Outlet } from "react-router-dom";
 
 export const Layout = () => {
@@ -14,6 +15,7 @@ export const Layout = () => {
       </main>
 
       <Footer />
+      <AiClinicChatbot />
     </div>
   );
 };

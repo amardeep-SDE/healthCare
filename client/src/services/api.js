@@ -514,4 +514,53 @@ export const api = {
     }
     return null;
   },
+
+  // ==========================================
+  // 9. Rashi Care AI Chatbot API
+  // ==========================================
+  async askClinicAi({ message, history = [], language = "en" }) {
+    try {
+      const res = await fetch(`${API_BASE_URL}/ai/chat`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ message, history, language }),
+        signal: AbortSignal.timeout(8000),
+      });
+      if (res.ok) {
+        return await res.json();
+      }
+    } catch (err) {
+      console.warn("⚠️ AI backend unreachable, using local clinic assistant:", err.message);
+    }
+
+    const lower = String(message || "").toLowerCase();
+    const isHi = language?.startsWith("hi");
+
+    if (/(fee|cost|200|coupon|discount|care50|first20)/i.test(lower)) {
+      return {
+        reply: isHi
+          ? "डॉ. राशी का परामर्श शुल्क **₹200** है (30 मिनट केस मूल्यांकन + डिजिटल पर्चा PDF + 7-दिन फ्री फॉलो-अप)। चेकआउट पर **CARE50** या **FIRST20** कूपन लगाएं!"
+          : "Dr. Rashi's consultation fee is **₹200** (includes 30-min evaluation, Rx PDF & free 7-day follow-up). Use coupon **CARE50** for ₹50 off!",
+        provider: "clinic-assistant",
+        action: { label: "Book ₹200 Consult", route: "/appointment" },
+      };
+    }
+    if (/(skin|eczema|acne|psoriasis|hair|pcod|acid|gas|migraine)/i.test(lower)) {
+      return {
+        reply: isHi
+          ? "होम्योपैथी आपकी समस्या की जड़ (constitutional root) पर काम करती है — बिना स्टेरॉयड या साइड इफेक्ट के। सटीक दवा के लिए ₹200 वीडियो परामर्श बुक करें।"
+          : "Classical homeopathy addresses the constitutional root cause without steroids or harsh side effects. Book a ₹200 video consult with Dr. Rashi for personalized potencies.",
+        provider: "clinic-assistant",
+        action: { label: "Book ₹200 Consult", route: "/appointment" },
+      };
+    }
+
+    return {
+      reply: isHi
+        ? "नमस्ते! मैं **डॉ. राशी केयर AI** हूँ। आप त्वचा, बाल झड़ना, PCOD, एसिडिटी, ₹200 शुल्क या कूपन (`CARE50`) के बारे में पूछ सकते हैं।"
+        : "Namaste! I'm **Rashi Care AI**. Ask me about **skin, hair fall, PCOD, acidity, ₹200 fees, promo codes (`CARE50`), or medicine delivery**!",
+      provider: "clinic-assistant",
+      action: { label: "Book ₹200 Consult", route: "/appointment" },
+    };
+  },
 };
