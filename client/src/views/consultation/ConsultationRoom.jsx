@@ -26,6 +26,7 @@ import { useAppointmentsQuery } from "../../hooks/useAppointmentsQuery";
 import { PrescriptionPadModal } from "../doctor/PrescriptionPadModal";
 import { socket, connectSocket, disconnectSocket } from "../../services/socket";
 import { api } from "../../services/api";
+import { useWebRTC } from "../../hooks/useWebRTC";
 import toast from "react-hot-toast";
 
 // Memoized Chat Bubble
@@ -73,10 +74,33 @@ export const ConsultationRoom = () => {
     );
   }, [appointments, id]);
 
-  // Video & Audio Controls State
-  const [isMicOn, setIsMicOn] = useState(true);
-  const [isVideoOn, setIsVideoOn] = useState(true);
-  const [isScreenSharing, setIsScreenSharing] = useState(false);
+  // Video & Audio Controls State via WebRTC Hook
+  const activeParticipantName = user?.name || (isDoc ? "Dr. Rashi Shrivastava" : "Ananya Sharma");
+  const currentRoom = appointment.id || "DRR-101";
+
+  const {
+    localVideoRef,
+    remoteVideoRef,
+    callStatus,
+    incomingCaller,
+    hasLocalVideo,
+    hasRemoteStream,
+    isMicOn,
+    isVideoOn,
+    isScreenSharing,
+    startVideoCall,
+    acceptIncomingCall,
+    declineIncomingCall,
+    toggleMic,
+    toggleVideo,
+    toggleScreenShare,
+    endCallSession,
+  } = useWebRTC({
+    socket,
+    room: currentRoom,
+    callerName: activeParticipantName,
+  });
+
   const [isChatOpen, setIsChatOpen] = useState(true);
   const [isRxModalOpen, setIsRxModalOpen] = useState(false);
   const [callDuration, setCallDuration] = useState(0);
@@ -256,6 +280,7 @@ export const ConsultationRoom = () => {
 
   const handleEndCall = () => {
     if (window.confirm("Are you sure you want to conclude this consultation?")) {
+      endCallSession();
       toast.success("Consultation ended. Clinical summary saved.");
       if (isDoc) {
         navigate("/doctor/dashboard");
@@ -308,53 +333,116 @@ export const ConsultationRoom = () => {
         <div className="flex-1 min-h-0 flex flex-col bg-black relative overflow-hidden justify-between p-3 sm:p-4">
           {/* Main Video Feed (Other Participant) */}
           <div className="relative w-full flex-1 min-h-0 rounded-3xl overflow-hidden bg-gray-900 border border-gray-800 flex items-center justify-center">
-            {/* Simulation Video Background */}
-            <img
-              src={
-                isDoc
+            {/* Live Remote WebRTC Video Stream */}
+            <video
+              ref={remoteVideoRef}
+              autoPlay
+              playsInline
+              className={`w-full h-full object-cover ${hasRemoteStream ? "block" : "hidden"}`}
+            />
+
+            {/* Preview Fallback Image when Peer Video is not active */}
+            {!hasRemoteStream && (
+              <img
+                src={
+                  isDoc
                     ? "/patient-ananya.jpg" // Patient (Ananya)
                     : "/doctor-rashi.jpg" // Doctor (Dr. Rashi)
-              }
-              alt="Live Video Feed"
-              className="w-full h-full object-cover object-[center_18%] opacity-95"
-            />
+                }
+                alt="Live Video Feed"
+                className="w-full h-full object-cover object-[center_18%] opacity-95"
+              />
+            )}
 
             {/* Video Overlay Name Badge */}
             <div className="absolute top-4 left-4 flex items-center gap-2 px-3 py-1.5 rounded-xl bg-black/60 backdrop-blur-md text-xs font-semibold border border-white/10">
-              <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
+              <span
+                className={`w-2 h-2 rounded-full animate-pulse ${
+                  callStatus === "connected" ? "bg-emerald-400" : "bg-amber-400"
+                }`}
+              />
               <span>
-                {isDoc ? `${appointment.patientName} (Live)` : `Dr. Rashi Shrivastava (Consultant)`}
+                {isDoc ? `${appointment.patientName}` : `Dr. Rashi Shrivastava (Consultant)`}
+                {callStatus === "connected" ? " • WebRTC Live" : " • Preview"}
               </span>
             </div>
 
+            {/* Incoming Call Prompt Banner */}
+            {callStatus === "incoming" && (
+              <div className="absolute top-4 right-4 left-4 sm:left-auto z-30 p-3.5 rounded-2xl bg-slate-900/95 border border-emerald-500/60 shadow-2xl flex items-center justify-between gap-3 backdrop-blur-md">
+                <div className="text-xs">
+                  <span className="font-bold text-emerald-400 block">Incoming Video Call</span>
+                  <span className="text-gray-200">{incomingCaller} is calling...</span>
+                </div>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={acceptIncomingCall}
+                    className="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold"
+                  >
+                    Accept
+                  </button>
+                  <button
+                    type="button"
+                    onClick={declineIncomingCall}
+                    className="px-3 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold"
+                  >
+                    Decline
+                  </button>
+                </div>
+              </div>
+            )}
+
             {/* Floating Self-Preview (PiP) */}
             <div className="absolute bottom-4 right-4 w-28 sm:w-48 aspect-video rounded-xl sm:rounded-2xl overflow-hidden bg-gray-800 border-2 border-indigo-500/80 shadow-2xl">
-              {isVideoOn ? (
+              <video
+                ref={localVideoRef}
+                autoPlay
+                muted
+                playsInline
+                className={`w-full h-full object-cover ${
+                  (hasLocalVideo || isScreenSharing) && isVideoOn ? "block" : "hidden"
+                }`}
+              />
+              {!(hasLocalVideo || isScreenSharing) && isVideoOn && (
                 <img
-                  src={
-                    isDoc
-                      ? "/doctor-rashi.jpg"
-                      : "/patient-ananya.jpg"
-              }
-              alt="Self Camera Preview"
-              className="w-full h-full object-cover object-[center_18%]"
+                  src={isDoc ? "/doctor-rashi.jpg" : "/patient-ananya.jpg"}
+                  alt="Self Camera Preview"
+                  className="w-full h-full object-cover object-[center_18%]"
                 />
-              ) : (
-              <div className="w-full h-full flex flex-col items-center justify-center bg-gray-900 text-gray-500 text-xs">
-                <FiVideoOff size={20} className="mb-1" />
-                Camera Off
-              </div>
+              )}
+              {!isVideoOn && (
+                <div className="w-full h-full flex flex-col items-center justify-center bg-gray-900 text-gray-500 text-xs">
+                  <FiVideoOff size={20} className="mb-1" />
+                  Camera Off
+                </div>
               )}
               <span className="absolute bottom-1 left-2 text-[10px] font-bold bg-black/60 px-1.5 py-0.5 rounded text-white">
-                You {!isMicOn && "(Muted)"}
+                {isScreenSharing ? "Screen" : "You"} {!isMicOn && "(Muted)"}
               </span>
             </div>
           </div>
 
           {/* Bottom Dock Controls */}
           <div className="mt-3 sm:mt-4 flex items-center justify-center gap-1.5 sm:gap-3 z-20 flex-wrap">
+            {callStatus === "idle" && (
+              <button
+                type="button"
+                onClick={startVideoCall}
+                className="inline-flex items-center gap-1.5 px-3.5 sm:px-5 py-2.5 sm:py-3.5 rounded-xl sm:rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs sm:text-sm shadow-lg transition hover:scale-105"
+              >
+                <FiVideo size={16} /> <span>Start Live Video</span>
+              </button>
+            )}
+
+            {callStatus === "calling" && (
+              <span className="px-3.5 py-2 rounded-xl bg-amber-500/20 border border-amber-400/40 text-amber-300 text-xs font-bold animate-pulse">
+                Calling...
+              </span>
+            )}
+
             <button
-              onClick={() => setIsMicOn(!isMicOn)}
+              onClick={toggleMic}
               className={`p-2.5 sm:p-4 rounded-xl sm:rounded-2xl transition shadow-lg ${isMicOn
                   ? "bg-gray-800 hover:bg-gray-700 text-white"
                   : "bg-rose-600 hover:bg-rose-700 text-white"
@@ -365,7 +453,7 @@ export const ConsultationRoom = () => {
             </button>
 
             <button
-              onClick={() => setIsVideoOn(!isVideoOn)}
+              onClick={toggleVideo}
               className={`p-2.5 sm:p-4 rounded-xl sm:rounded-2xl transition shadow-lg ${isVideoOn
                   ? "bg-gray-800 hover:bg-gray-700 text-white"
                   : "bg-rose-600 hover:bg-rose-700 text-white"
@@ -376,12 +464,7 @@ export const ConsultationRoom = () => {
             </button>
 
             <button
-              onClick={() => {
-                setIsScreenSharing(!isScreenSharing);
-                toast(isScreenSharing ? "Screen sharing stopped" : "Sharing clinical screen...", {
-                  icon: "🖥️",
-                });
-              }}
+              onClick={toggleScreenShare}
               className={`p-2.5 sm:p-4 rounded-xl sm:rounded-2xl transition shadow-lg hidden sm:block ${isScreenSharing
                   ? "bg-indigo-600 text-white"
                   : "bg-gray-800 hover:bg-gray-700 text-white"
