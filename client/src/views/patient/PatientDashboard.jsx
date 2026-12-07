@@ -17,6 +17,7 @@ import { useCartStore } from "../../store/useCartStore";
 import HealthTracker from "./HealthTracker";
 import PrescriptionVault from "./PrescriptionVault";
 import MyAppointments from "./MyAppointments";
+import DoseStreakWidget from "./widgets/DoseStreakWidget";
 
 export const PatientDashboard = () => {
   const { user } = useAuthStore();
@@ -199,8 +200,10 @@ export const PatientDashboard = () => {
               <HealthTracker />
             </div>
 
-            {/* Right 1 Col: Prescriptions & Recent Orders Quick Widget */}
+            {/* Right 1 Col: Dose Streak, Prescriptions & Recent Orders Quick Widget */}
             <div className="space-y-6">
+              <DoseStreakWidget medicines={prescriptions[0]?.medicines} />
+
               {/* Active Prescriptions Widget */}
               <div className="bg-white dark:bg-gray-800 rounded-3xl p-6 border border-gray-100 dark:border-gray-700 shadow-sm">
                 <div className="flex items-center justify-between mb-4">
