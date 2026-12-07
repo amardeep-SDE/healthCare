@@ -132,19 +132,19 @@ export const Header = () => {
   );
 
   return (
-    <section className="sticky top-0 z-50 transition-all duration-300">
+    <section className="sticky top-0 z-50 transition-all duration-300 bg-white/85 dark:bg-slate-950/90 backdrop-blur-md">
       
       {/* 1. TOP LIVE DOCTOR STATUS & CLINIC HELPLINE STRIP */}
       <div
-        className={`bg-gradient-to-r from-slate-950 via-indigo-950 to-slate-900 text-white text-[11px] py-1 px-3 sm:px-6 transition-all duration-300 border-b border-indigo-900/40 ${
-          isScrolled ? "hidden md:hidden lg:hidden" : "block"
+        className={`bg-gradient-to-r from-slate-950 via-indigo-950 to-slate-900 text-white text-[11px] py-1.5 px-3 sm:px-6 transition-all duration-300 border-b border-indigo-900/40 ${
+          isScrolled ? "hidden" : "block"
         }`}
       >
-        <div className="max-w-7xl mx-auto flex items-center justify-between gap-3">
+        <div className="max-w-[1440px] mx-auto flex items-center justify-between gap-3">
           
           {/* Live Availability Badge */}
           <div className="flex items-center gap-2 truncate">
-            <span className="flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-400/30 text-emerald-300 text-[10px] font-bold shrink-0 shadow-2xs">
+            <span className="flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-400/30 text-emerald-300 text-[10px] font-bold shrink-0 shadow-sm">
               <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
               <span>{isHi ? "डॉ. राशी ऑनलाइन उपलब्ध हैं" : "Dr. Rashi Online Now"}</span>
             </span>
@@ -190,48 +190,48 @@ export const Header = () => {
       </div>
 
       {/* 2. MAIN FLOATING ISLAND NAVBAR */}
-      <div className={`transition-all duration-300 ${isScrolled ? "py-1.5 sm:py-2" : "py-2 sm:py-3"}`}>
-        <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8">
+      <div className={`transition-all duration-300 ${isScrolled ? "py-1.5 sm:py-2" : "py-2 sm:py-2.5"}`}>
+        <div className="max-w-[1440px] mx-auto px-3 sm:px-5 lg:px-6">
           <header
-            className={`rounded-2xl transition-all duration-300 border flex items-center justify-between px-3.5 sm:px-5 py-2.5 shadow-md ${
+            className={`rounded-2xl transition-all duration-300 border flex items-center justify-between gap-2 xl:gap-3 px-3 sm:px-4 py-2 shadow-md ${
               isScrolled
-                ? "bg-white/95 dark:bg-slate-950/95 backdrop-blur-2xl shadow-indigo-500/5 dark:shadow-black/40 border-gray-200/90 dark:border-slate-800/90"
-                : "bg-white/88 dark:bg-slate-900/88 backdrop-blur-xl border-gray-100 dark:border-slate-800"
+                ? "bg-white/95 dark:bg-slate-900/95 backdrop-blur-2xl shadow-indigo-500/5 dark:shadow-black/40 border-gray-200/90 dark:border-slate-800/90"
+                : "bg-white/90 dark:bg-slate-900/90 backdrop-blur-xl border-gray-200/80 dark:border-slate-800"
             }`}
           >
 
             {/* A. Brand Logo */}
-            <Link to="/" className="flex items-center gap-2.5 sm:gap-3 group shrink-0">
-              <div className="relative flex items-center justify-center w-10 h-10 rounded-2xl bg-gradient-to-tr from-indigo-600 via-indigo-700 to-purple-600 text-white shadow-md shadow-indigo-500/25 group-hover:scale-105 transition-transform duration-300">
-                <FaLeaf className="text-lg" />
+            <Link to="/" className="flex items-center gap-2 sm:gap-2.5 group shrink-0">
+              <div className="relative flex items-center justify-center w-9 h-9 sm:w-10 sm:h-10 rounded-xl sm:rounded-2xl bg-gradient-to-tr from-indigo-600 via-indigo-700 to-purple-600 text-white shadow-md shadow-indigo-500/25 group-hover:scale-105 transition-transform duration-300 shrink-0">
+                <FaLeaf className="text-base sm:text-lg" />
                 <span className="absolute -bottom-1 -right-1 w-3.5 h-3.5 rounded-full bg-emerald-500 border-2 border-white dark:border-slate-900 flex items-center justify-center text-[7px] font-black text-white">
                   ✓
                 </span>
               </div>
 
               <div className="flex flex-col text-left">
-                <div className="flex items-center gap-1.5">
-                  <span className="font-extrabold text-gray-950 dark:text-white text-base sm:text-lg leading-tight tracking-tight">
+                <div className="flex items-center gap-1.5 whitespace-nowrap">
+                  <span className="font-extrabold text-gray-900 dark:text-white text-sm sm:text-base xl:text-lg leading-tight tracking-tight">
                     Dr. Rashi
                   </span>
                   <span className="px-1.5 py-0.5 rounded-md bg-indigo-100 dark:bg-indigo-950/80 text-indigo-700 dark:text-indigo-300 text-[9px] font-extrabold uppercase tracking-wider border border-indigo-200/60 dark:border-indigo-800/60">
                     BHMS
                   </span>
                 </div>
-                <span className="text-[10px] text-gray-500 dark:text-gray-400 font-medium tracking-wide">
+                <span className="text-[10px] text-gray-500 dark:text-gray-400 font-medium tracking-wide whitespace-nowrap">
                   {isDoc ? "Doctor Admin Suite" : (isHi ? "शास्त्रीय होम्योपैथी क्लिनिक" : "Homeopathic Tele-Clinic")}
                 </span>
               </div>
             </Link>
 
             {/* B. Middle Desktop Navigation */}
-            <nav className="hidden lg:flex items-center gap-1 xl:gap-1.5">
+            <nav className="hidden lg:flex items-center gap-1 xl:gap-1.5 min-w-0">
               {isDoc ? (
                 /* DOCTOR (SUPER ADMIN) NAVIGATION */
                 <>
                   <Link
                     to="/"
-                    className={`px-3 py-1.5 rounded-xl text-xs sm:text-sm font-semibold transition flex items-center gap-1.5 ${
+                    className={`px-2.5 xl:px-3 py-1.5 rounded-xl text-xs xl:text-[13px] font-semibold transition flex items-center gap-1.5 whitespace-nowrap ${
                       location.pathname === "/"
                         ? "text-indigo-600 dark:text-indigo-300 bg-indigo-50 dark:bg-indigo-950/70 font-bold"
                         : "text-gray-700 dark:text-gray-300 hover:text-indigo-600 dark:hover:text-indigo-400 hover:bg-gray-100/60 dark:hover:bg-slate-800/60"
@@ -242,37 +242,37 @@ export const Header = () => {
 
                   <Link
                     to="/doctor/dashboard"
-                    className={`px-3 py-1.5 rounded-xl text-xs sm:text-sm font-semibold transition flex items-center gap-1.5 ${
+                    className={`px-2.5 xl:px-3 py-1.5 rounded-xl text-xs xl:text-[13px] font-semibold transition flex items-center gap-1.5 whitespace-nowrap ${
                       location.pathname === "/doctor/dashboard"
                         ? "text-purple-700 dark:text-purple-300 bg-purple-50 dark:bg-purple-950/70 font-bold border border-purple-200/60 dark:border-purple-800/60"
                         : "text-gray-700 dark:text-gray-300 hover:text-purple-600 dark:hover:text-purple-400 hover:bg-purple-50/50 dark:hover:bg-slate-800/60"
                     }`}
                   >
-                    <FaUserMd className="text-purple-600 dark:text-purple-400 text-xs" />
+                    <FaUserMd className="text-purple-600 dark:text-purple-400 text-xs shrink-0" />
                     <span>{t("nav.clinicControl") || "Clinic Control"}</span>
                   </Link>
 
                   <Link
                     to="/doctor/patients"
-                    className={`px-3 py-1.5 rounded-xl text-xs sm:text-sm font-semibold transition flex items-center gap-1.5 ${
+                    className={`px-2.5 xl:px-3 py-1.5 rounded-xl text-xs xl:text-[13px] font-semibold transition flex items-center gap-1.5 whitespace-nowrap ${
                       location.pathname === "/doctor/patients"
                         ? "text-indigo-600 dark:text-indigo-300 bg-indigo-50 dark:bg-indigo-950/70 font-bold"
                         : "text-gray-700 dark:text-gray-300 hover:text-indigo-600 dark:hover:text-indigo-400 hover:bg-gray-100/60 dark:hover:bg-slate-800/60"
                     }`}
                   >
-                    <FiUsers className="text-indigo-600 dark:text-indigo-400 text-xs" />
+                    <FiUsers className="text-indigo-600 dark:text-indigo-400 text-xs shrink-0" />
                     <span>{t("nav.patientEMR") || "Patient EMR"}</span>
                   </Link>
 
                   <Link
                     to="/doctor/orders"
-                    className={`px-3 py-1.5 rounded-xl text-xs sm:text-sm font-semibold transition flex items-center gap-1.5 ${
+                    className={`px-2.5 xl:px-3 py-1.5 rounded-xl text-xs xl:text-[13px] font-semibold transition flex items-center gap-1.5 whitespace-nowrap ${
                       location.pathname === "/doctor/orders"
                         ? "text-indigo-600 dark:text-indigo-300 bg-indigo-50 dark:bg-indigo-950/70 font-bold"
                         : "text-gray-700 dark:text-gray-300 hover:text-indigo-600 dark:hover:text-indigo-400 hover:bg-gray-100/60 dark:hover:bg-slate-800/60"
                     }`}
                   >
-                    <FaPills className="text-indigo-600 dark:text-indigo-400 text-xs" />
+                    <FaPills className="text-indigo-600 dark:text-indigo-400 text-xs shrink-0" />
                     <span>{t("nav.dispensaryDispatch") || "Dispensary Dispatch"}</span>
                   </Link>
                 </>
@@ -281,7 +281,7 @@ export const Header = () => {
                 <>
                   <Link
                     to="/"
-                    className={`px-3 py-1.5 rounded-xl text-xs sm:text-sm font-semibold transition flex items-center gap-1.5 ${
+                    className={`px-2.5 xl:px-3 py-1.5 rounded-xl text-xs xl:text-[13px] font-semibold transition flex items-center gap-1.5 whitespace-nowrap ${
                       location.pathname === "/"
                         ? "text-indigo-600 dark:text-indigo-300 bg-indigo-50 dark:bg-indigo-950/70 font-bold"
                         : "text-gray-700 dark:text-gray-300 hover:text-indigo-600 dark:hover:text-indigo-400 hover:bg-gray-100/60 dark:hover:bg-slate-800/60"
@@ -293,18 +293,18 @@ export const Header = () => {
                   {/* Elevated Primary Booking CTA */}
                   <Link
                     to="/appointment"
-                    className={`relative px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-bold transition-all duration-200 flex items-center gap-2 shadow-sm ${
+                    className={`relative px-3 py-1.5 rounded-xl text-xs xl:text-[13px] font-bold transition-all duration-200 flex items-center gap-1.5 shadow-sm whitespace-nowrap shrink-0 ${
                       location.pathname === "/appointment"
                         ? "bg-indigo-700 text-white shadow-indigo-500/30 ring-2 ring-indigo-400"
                         : "bg-gradient-to-r from-indigo-600 via-indigo-700 to-purple-600 hover:from-indigo-700 hover:to-purple-700 text-white shadow-indigo-500/25 hover:scale-[1.02] active:scale-[0.98]"
                     }`}
                   >
-                    <FiCalendar className="text-sm" />
+                    <FiCalendar className="text-xs sm:text-sm shrink-0" />
                     <span>{t("nav.bookConsult") || "Book Consult"}</span>
-                    <span className="px-1.5 py-0.2 rounded-full bg-emerald-500 text-white text-[10px] font-black shadow-xs">
+                    <span className="px-1.5 py-0.5 rounded-full bg-emerald-500 text-white text-[10px] font-black shadow-sm">
                       ₹200
                     </span>
-                    <span className="flex h-2 w-2 relative">
+                    <span className="flex h-2 w-2 relative shrink-0">
                       <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
                       <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
                     </span>
@@ -312,21 +312,21 @@ export const Header = () => {
 
                   <Link
                     to="/medicines"
-                    className={`px-3 py-1.5 rounded-xl text-xs sm:text-sm font-semibold transition flex items-center gap-1.5 ${
+                    className={`px-2.5 xl:px-3 py-1.5 rounded-xl text-xs xl:text-[13px] font-semibold transition flex items-center gap-1.5 whitespace-nowrap ${
                       location.pathname === "/medicines"
                         ? "text-indigo-600 dark:text-indigo-300 bg-indigo-50 dark:bg-indigo-950/70 font-bold"
                         : "text-gray-700 dark:text-gray-300 hover:text-indigo-600 dark:hover:text-indigo-400 hover:bg-gray-100/60 dark:hover:bg-slate-800/60"
                     }`}
                   >
-                    <FaPills className="text-indigo-600 dark:text-indigo-400 text-xs" />
+                    <FaPills className="text-indigo-600 dark:text-indigo-400 text-xs shrink-0" />
                     <span>{t("nav.dispensary") || "Dispensary"}</span>
                   </Link>
 
                   {/* Health Records Dropdown */}
-                  <div className="relative" ref={recordsRef}>
+                  <div className="relative shrink-0" ref={recordsRef}>
                     <button
                       onClick={() => setIsRecordsOpen(!isRecordsOpen)}
-                      className={`px-3 py-1.5 rounded-xl text-xs sm:text-sm font-semibold transition-all duration-200 flex items-center gap-1.5 ${
+                      className={`px-2.5 xl:px-3 py-1.5 rounded-xl text-xs xl:text-[13px] font-semibold transition-all duration-200 flex items-center gap-1.5 whitespace-nowrap ${
                         isRecordsOpen ||
                         ["/patient/dashboard", "/patient/profile", "/my-appointments", "/orders"].includes(
                           location.pathname
@@ -335,10 +335,10 @@ export const Header = () => {
                           : "text-gray-700 dark:text-gray-300 hover:text-indigo-600 dark:hover:text-indigo-400 hover:bg-gray-100/60 dark:hover:bg-slate-800/60"
                       }`}
                     >
-                      <FiActivity className="text-indigo-600 dark:text-indigo-400 text-xs" />
+                      <FiActivity className="text-indigo-600 dark:text-indigo-400 text-xs shrink-0" />
                       <span>{isHi ? "केयर रिकॉर्ड्स" : "Care Records"}</span>
                       <FiChevronDown
-                        className={`text-xs transition-transform duration-200 ${
+                        className={`text-xs transition-transform duration-200 shrink-0 ${
                           isRecordsOpen ? "rotate-180" : ""
                         }`}
                       />
@@ -433,17 +433,17 @@ export const Header = () => {
             </nav>
 
             {/* C. Right Controls & Spotlight Search */}
-            <div className="hidden md:flex items-center space-x-2 xl:space-x-2.5 shrink-0">
+            <div className="hidden md:flex items-center space-x-1.5 xl:space-x-2 shrink-0">
 
               {/* Quick Spotlight Search Trigger */}
               <button
                 onClick={() => setIsSearchOpen(true)}
-                className="flex items-center gap-2 px-2.5 py-1.5 rounded-xl bg-gray-100/80 dark:bg-slate-800/80 hover:bg-gray-200/80 dark:hover:bg-slate-700/80 text-gray-500 dark:text-gray-400 text-xs font-medium transition border border-gray-200/60 dark:border-slate-700/60 shrink-0"
+                className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-gray-100/90 dark:bg-slate-800/90 hover:bg-gray-200/80 dark:hover:bg-slate-700/80 text-gray-600 dark:text-gray-300 text-xs font-medium transition border border-gray-200/70 dark:border-slate-700/70 shrink-0 whitespace-nowrap"
                 title="Search treatments, concerns, and medicines (Ctrl+K)"
               >
-                <FiSearch className="text-indigo-600 dark:text-indigo-400" />
-                <span className="hidden xl:inline">{isHi ? "खोजें..." : "Quick Search..."}</span>
-                <kbd className="hidden xl:inline-block px-1.5 py-0.2 rounded bg-white dark:bg-slate-900 text-[10px] font-mono border border-gray-200 dark:border-slate-700 text-gray-400">
+                <FiSearch className="text-indigo-600 dark:text-indigo-400 shrink-0" />
+                <span className="hidden 2xl:inline">{isHi ? "खोजें" : "Search"}</span>
+                <kbd className="hidden 2xl:inline-block px-1.5 py-0.5 rounded bg-white dark:bg-slate-900 text-[10px] font-mono border border-gray-200 dark:border-slate-700 text-gray-500 dark:text-gray-400">
                   ⌘K
                 </kbd>
               </button>
@@ -452,13 +452,13 @@ export const Header = () => {
               <div
                 onClick={() => switchRole(isDoc ? "patient" : "doctor")}
                 title="Click to toggle between Doctor Admin and Patient mode"
-                className="cursor-pointer p-0.5 rounded-full bg-gray-100 dark:bg-slate-900 border border-gray-200/90 dark:border-slate-800 flex items-center text-[11px] font-bold select-none shrink-0 transition hover:border-indigo-300 dark:hover:border-slate-700"
+                className="cursor-pointer p-0.5 rounded-full bg-gray-100 dark:bg-slate-950 border border-gray-200/90 dark:border-slate-800 flex items-center text-[11px] font-bold select-none shrink-0 whitespace-nowrap transition hover:border-indigo-300 dark:hover:border-slate-700"
               >
                 <div
                   className={`flex items-center gap-1 px-2.5 py-1 rounded-full transition-all duration-200 ${
                     isDoc
-                      ? "bg-purple-600 text-white shadow-xs"
-                      : "text-gray-500 dark:text-gray-400 hover:text-gray-800"
+                      ? "bg-purple-600 text-white shadow-sm"
+                      : "text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-200"
                   }`}
                 >
                   <FaUserMd className="text-[10px]" />
@@ -468,8 +468,8 @@ export const Header = () => {
                 <div
                   className={`flex items-center gap-1 px-2.5 py-1 rounded-full transition-all duration-200 ${
                     !isDoc
-                      ? "bg-indigo-600 text-white shadow-xs"
-                      : "text-gray-500 dark:text-gray-400 hover:text-gray-800"
+                      ? "bg-indigo-600 text-white shadow-sm"
+                      : "text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-200"
                   }`}
                 >
                   <FiUser className="text-[10px]" />
@@ -484,9 +484,9 @@ export const Header = () => {
                 aria-label="Dispensary Cart"
                 title="View Dispensary Cart"
               >
-                <FiShoppingCart size={19} />
+                <FiShoppingCart size={18} />
                 {cartCount > 0 && (
-                  <span className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-indigo-600 text-white text-[10px] font-black flex items-center justify-center animate-bounce shadow-xs">
+                  <span className="absolute -top-0.5 -right-0.5 w-4 h-4 rounded-full bg-indigo-600 text-white text-[10px] font-black flex items-center justify-center shadow-sm">
                     {cartCount}
                   </span>
                 )}
@@ -496,13 +496,13 @@ export const Header = () => {
               <ThemeToggle />
 
               {/* Language Switcher Pill */}
-              <div className="flex items-center gap-0.5 border border-gray-200 dark:border-slate-700 p-0.5 rounded-full text-xs font-semibold bg-gray-50/70 dark:bg-slate-900/70 shrink-0">
+              <div className="flex items-center gap-0.5 border border-gray-200 dark:border-slate-700 p-0.5 rounded-full text-xs font-semibold bg-gray-50/80 dark:bg-slate-950/80 shrink-0 whitespace-nowrap">
                 <button
                   onClick={() => switchLanguage("en")}
                   className={`transition px-2 py-0.5 rounded-full text-[11px] font-bold ${
                     i18n.language?.startsWith("en")
-                      ? "text-indigo-600 dark:text-indigo-300 bg-white dark:bg-slate-800 shadow-2xs"
-                      : "text-gray-400 hover:text-gray-600"
+                      ? "text-indigo-600 dark:text-indigo-300 bg-white dark:bg-slate-800 shadow-sm"
+                      : "text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200"
                   }`}
                 >
                   EN
@@ -511,8 +511,8 @@ export const Header = () => {
                   onClick={() => switchLanguage("hi")}
                   className={`transition px-2 py-0.5 rounded-full text-[11px] font-bold ${
                     i18n.language?.startsWith("hi")
-                      ? "text-indigo-600 dark:text-indigo-300 bg-white dark:bg-slate-800 shadow-2xs"
-                      : "text-gray-400 hover:text-gray-600"
+                      ? "text-indigo-600 dark:text-indigo-300 bg-white dark:bg-slate-800 shadow-sm"
+                      : "text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200"
                   }`}
                 >
                   हिन्दी
@@ -523,7 +523,7 @@ export const Header = () => {
               <div className="relative shrink-0" ref={profileRef}>
                 <button
                   onClick={() => setIsProfileOpen(!isProfileOpen)}
-                  className="flex items-center gap-2 pl-1 group shrink-0 focus:outline-none"
+                  className="flex items-center gap-2 pl-1 group shrink-0 focus:outline-none whitespace-nowrap"
                   title="Account Menu"
                 >
                   <div className="relative w-9 h-9 min-w-[36px] min-h-[36px] max-w-[36px] max-h-[36px] shrink-0">
@@ -540,7 +540,7 @@ export const Header = () => {
                   </div>
 
                   <div className="hidden 2xl:flex flex-col text-left leading-none">
-                    <span className="text-xs font-bold text-gray-900 dark:text-white truncate max-w-[100px]">
+                    <span className="text-xs font-bold text-gray-900 dark:text-white truncate max-w-[90px]">
                       {isDoc ? "Dr. Rashi" : user?.name || "Ananya S."}
                     </span>
                     <span className="text-[10px] text-gray-500 dark:text-gray-400 mt-0.5">
@@ -912,7 +912,7 @@ export const Header = () => {
                           switchRole(isDoc ? "patient" : "doctor");
                           setIsMenuOpen(false);
                         }}
-                        className="py-1 px-2.5 rounded-lg bg-indigo-600 text-white text-[11px] font-bold shadow-2xs hover:bg-indigo-700 transition"
+                        className="py-1 px-2.5 rounded-lg bg-indigo-600 text-white text-[11px] font-bold shadow-sm hover:bg-indigo-700 transition"
                       >
                         {isHi ? "मोड बदलें" : "Switch"}
                       </button>
@@ -938,7 +938,7 @@ export const Header = () => {
                       <Link
                         to="/appointment"
                         onClick={() => setIsMenuOpen(false)}
-                        className="p-2.5 rounded-xl bg-gradient-to-r from-indigo-600 to-indigo-700 text-white flex items-center justify-between font-bold shadow-xs transition"
+                        className="p-2.5 rounded-xl bg-gradient-to-r from-indigo-600 to-indigo-700 text-white flex items-center justify-between font-bold shadow-sm transition"
                       >
                         <span className="flex items-center gap-2.5">
                           <FiCalendar />
@@ -1055,7 +1055,7 @@ export const Header = () => {
                         onClick={() => switchLanguage("en")}
                         className={`px-3 py-1.5 rounded-xl transition ${
                           i18n.language?.startsWith("en")
-                            ? "bg-indigo-600 text-white font-bold shadow-xs"
+                            ? "bg-indigo-600 text-white font-bold shadow-sm"
                             : "text-gray-500 hover:text-gray-900 dark:hover:text-white"
                         }`}
                       >
@@ -1066,7 +1066,7 @@ export const Header = () => {
                         onClick={() => switchLanguage("hi")}
                         className={`px-3 py-1.5 rounded-xl transition ${
                           i18n.language?.startsWith("hi")
-                            ? "bg-indigo-600 text-white font-bold shadow-xs"
+                            ? "bg-indigo-600 text-white font-bold shadow-sm"
                             : "text-gray-500 hover:text-gray-900 dark:hover:text-white"
                         }`}
                       >
