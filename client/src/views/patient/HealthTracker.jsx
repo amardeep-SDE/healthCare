@@ -12,6 +12,7 @@ import {
 } from "react-icons/fi";
 import { FaHeartbeat, FaNotesMedical } from "react-icons/fa";
 import { usePatientTracingQuery, useUpdateSymptomMutation } from "../../hooks/useAppointmentsQuery";
+import RecoveryTrendChart from "../../components/charts/RecoveryTrendChart";
 
 // Memoized Symptom Item to prevent re-rendering when one slider changes
 const SymptomCard = memo(({ item, index, onUpdate }) => {
@@ -127,6 +128,9 @@ export const HealthTracker = () => {
           </div>
         </div>
       </div>
+
+      {/* Interactive Recovery Curve */}
+      <RecoveryTrendChart symptomTracker={tracing.symptomTracker} />
 
       {/* Live Symptom Progression Sliders */}
       <div>
