@@ -98,6 +98,5 @@ server.listen(PORT, async () => {
   console.log(`📡 Socket.io: Initialized for Live Video & Real-time Chat`);
   console.log(`📄 PDF Generator: Ready at /api/prescriptions/:id/pdf`);
   console.log(`📁 File Uploads: Ready at /api/upload & /uploads`);
-  console.log(`======================================================\n`);
   await connectDB();
 });
