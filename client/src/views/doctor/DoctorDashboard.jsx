@@ -21,6 +21,7 @@ import { useAppointmentsQuery, useUpdateAppointmentMutation } from "../../hooks/
 import { useDebounce } from "../../hooks/useDebounce";
 import { Badge } from "../../components/common/Badge";
 import { PrescriptionPadModal } from "./PrescriptionPadModal";
+import DoctorAnalyticsCharts from "../../components/charts/DoctorAnalyticsCharts";
 import { formatCurrency } from "../../utils/formatters";
 
 // Memoized Queue Row
@@ -237,6 +238,9 @@ export const DoctorDashboard = () => {
             </div>
           </div>
         </div>
+
+        {/* Clinic Revenue & Channel Analytics */}
+        <DoctorAnalyticsCharts appointments={appointments} />
 
         {/* Patient Consultation Queue */}
         <div className="space-y-4">
