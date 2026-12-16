@@ -21,6 +21,7 @@ const PatientProfile = lazy(() => import("./views/patient/PatientProfile"));
 const ConsultationRoom = lazy(() => import("./views/consultation/ConsultationRoom"));
 const Login = lazy(() => import("./views/auth/Login"));
 const Register = lazy(() => import("./views/auth/Register"));
+const NotFound = lazy(() => import("./views/NotFound"));
 
 // Fast medical loader fallback
 const PageLoader = () => (
@@ -146,6 +147,14 @@ const appRouter = createBrowserRouter([
         <Register />
       </Suspense>
     ),
+      },
+      {
+        path: "*",
+        element: (
+          <Suspense fallback={<PageLoader />}>
+            <NotFound />
+          </Suspense>
+        ),
       },
     ],
   },

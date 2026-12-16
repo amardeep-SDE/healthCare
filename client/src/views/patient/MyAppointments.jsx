@@ -44,7 +44,7 @@ import { formatCurrency } from "../../utils/formatters";
               <div className="text-left sm:text-right">
                 <span className="text-xs text-gray-500 dark:text-gray-400 block">Consultation Fee</span>
                 <span className="text-base font-extrabold text-indigo-600 dark:text-indigo-400">
-                  {formatCurrency(app.fee || 500)}
+                  {formatCurrency(app.fee ?? 200)}
                 </span>
                 <span className="text-[11px] text-emerald-600 font-medium block">
                   {app.paymentStatus === "Paid" ? "✓ Paid Online" : "Payment Pending"}

@@ -22,6 +22,9 @@ import { FaHeartbeat, FaNotesMedical, FaAllergies, FaVenusMars } from "react-ico
 import { useAuthStore } from "../../store/useAuthStore";
 import toast from "react-hot-toast";
 
+const API_BASE_URL = import.meta.env.VITE_API_URL || "http://localhost:5000/api";
+const SERVER_ORIGIN = API_BASE_URL.replace(/\/api\/?$/, "");
+
 // Memoized Stat Item
 const VitalBadge = memo(({ label, value, unit, icon, statusColor = "text-indigo-600" }) => (
   <div className="bg-gray-50 dark:bg-gray-800/80 p-4 rounded-2xl border border-gray-100 dark:border-gray-700">
@@ -155,7 +158,7 @@ export const PatientProfile = () => {
           const formData = new FormData();
           formData.append("file", selectedFile);
 
-          const res = await fetch("http://localhost:5000/api/upload", {
+          const res = await fetch(`${API_BASE_URL}/upload`, {
             method: "POST",
             body: formData,
             signal: AbortSignal.timeout(6000),
@@ -652,7 +655,10 @@ export const PatientProfile = () => {
                     <button
                       onClick={() => {
                         if (doc.fileUrl) {
-                          window.open(`http://localhost:5000${doc.fileUrl}`, "_blank");
+                          const targetUrl = doc.fileUrl.startsWith("http")
+                            ? doc.fileUrl
+                            : `${SERVER_ORIGIN}${doc.fileUrl}`;
+                          window.open(targetUrl, "_blank");
                         } else {
                           toast.success(`Opening ${doc.title}...`);
                         }
