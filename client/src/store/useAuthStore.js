@@ -14,10 +14,10 @@ export const useAuthStore = create(
       },
       token: "active-session-token",
 
-      login: (userData) =>
+      login: (userData, token = null) =>
         set({
           user: userData,
-          token: "active-session-token",
+          token: token || userData?.token || "active-session-token",
         }),
 
       logout: () =>

@@ -563,4 +563,100 @@ export const api = {
       action: { label: "Book ₹200 Consult", route: "/appointment" },
     };
   },
+
+  // ==========================================
+  // 10. Real Auth & Clinical File Upload APIs
+  // ==========================================
+  async loginUser({ email, password }) {
+    try {
+      const res = await fetch(`${API_BASE_URL}/auth/login`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email, password }),
+        signal: AbortSignal.timeout(5000),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        throw new Error(data.message || "Invalid email or password");
+      }
+      return data;
+    } catch (err) {
+      if (err.name === "TypeError" || err.name === "TimeoutError" || err.name === "AbortError") {
+        // Offline demo fallback when backend is unreachable
+        const isDoctorLogin =
+          email.toLowerCase().includes("rashi") || email.toLowerCase().includes("doctor");
+        return {
+          name: isDoctorLogin ? "Dr. Rashi Shrivastava" : "Ananya Sharma",
+          email,
+          phone: isDoctorLogin ? "+91 98765 43210" : "+91 98765 11223",
+          role: isDoctorLogin ? "doctor" : "patient",
+          avatar: isDoctorLogin ? "/doctor-rashi.jpg" : "/patient-ananya.jpg",
+          token: "demo-offline-token",
+          offlineDemo: true,
+        };
+      }
+      throw err;
+    }
+  },
+
+  async registerUser({ name, email, phone, password }) {
+    try {
+      const res = await fetch(`${API_BASE_URL}/auth/register`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name, email, phone, password, role: "patient" }),
+        signal: AbortSignal.timeout(5000),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        throw new Error(data.message || "Failed to register account");
+      }
+      return data;
+    } catch (err) {
+      if (err.name === "TypeError" || err.name === "TimeoutError" || err.name === "AbortError") {
+        return {
+          name,
+          email,
+          phone,
+          role: "patient",
+          avatar: "/patient-ananya.jpg",
+          token: "demo-offline-token",
+          offlineDemo: true,
+        };
+      }
+      throw err;
+    }
+  },
+
+  async uploadClinicalFile(file) {
+    const serverOrigin = API_BASE_URL.replace(/\/api\/?$/, "");
+    try {
+      const formData = new FormData();
+      formData.append("file", file);
+      const res = await fetch(`${API_BASE_URL}/upload`, {
+        method: "POST",
+        body: formData,
+        signal: AbortSignal.timeout(8000),
+      });
+      if (res.ok) {
+        const data = await res.json();
+        const resolvedUrl = data.fileUrl?.startsWith("http")
+          ? data.fileUrl
+          : `${serverOrigin}${data.fileUrl}`;
+        return {
+          uploaded: true,
+          fileUrl: resolvedUrl,
+          label: `${data.originalName || file.name} (${(file.size / (1024 * 1024)).toFixed(2)} MB)`,
+        };
+      }
+    } catch (err) {
+      console.warn("⚠️ Upload fallback to local preview:", err.message);
+    }
+
+    return {
+      uploaded: false,
+      fileUrl: null,
+      label: `${file.name} (${(file.size / (1024 * 1024)).toFixed(2)} MB)`,
+    };
+  },
 };

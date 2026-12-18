@@ -666,6 +666,15 @@ export const Header = () => {
                           <FiPackage className="text-indigo-600 dark:text-indigo-400" />
                           <span>{isDoc ? "Medicine Dispatch Hub" : "Dispensary Orders"}</span>
                         </Link>
+
+                        <Link
+                          to="/login"
+                          onClick={() => setIsProfileOpen(false)}
+                          className="flex items-center gap-2.5 p-2 rounded-xl hover:bg-gray-100 dark:hover:bg-slate-800 text-indigo-600 dark:text-indigo-400 font-semibold transition border-t border-gray-100 dark:border-slate-800 pt-2.5 mt-1"
+                        >
+                          <FiShield />
+                          <span>{isHi ? "अकाउंट साइन इन / रजिस्टर" : "Account Sign In / Register"}</span>
+                        </Link>
                       </div>
 
                     </motion.div>

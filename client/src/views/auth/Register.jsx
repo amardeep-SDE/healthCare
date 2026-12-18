@@ -3,6 +3,7 @@ import React, { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { FiEye, FiEyeOff, FiUserPlus, FiPhone } from "react-icons/fi";
 import { useAuthStore } from "../../store/useAuthStore";
+import { api } from "../../services/api";
 import toast from "react-hot-toast";
 
 const Register = () => {
@@ -38,21 +39,18 @@ const Register = () => {
 
     try {
       setLoading(true);
-      await new Promise((res) => setTimeout(res, 800));
+      const createdUser = await api.registerUser({
+        name: form.name.trim(),
+        email: form.email.trim(),
+        phone: form.phone.trim(),
+        password: form.password,
+      });
 
-      const newUser = {
-        name: form.name,
-        email: form.email,
-        phone: form.phone,
-        role: "patient",
-        avatar: "/patient-ananya.jpg",
-      };
-
-      login(newUser);
+      login(createdUser, createdUser.token);
       toast.success("Registration complete! Welcome to Dr. Rashi's Clinic 🎉");
       navigate("/patient/dashboard");
     } catch (err) {
-      toast.error("Failed to create account. Please try again.");
+      toast.error(err?.message || "Failed to create account. Please try again.");
     } finally {
       setLoading(false);
     }

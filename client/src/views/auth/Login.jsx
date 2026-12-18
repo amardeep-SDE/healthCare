@@ -4,6 +4,7 @@ import { Link, useNavigate } from "react-router-dom";
 import { FiEye, FiEyeOff, FiShield } from "react-icons/fi";
 import { FaUserMd, FaUser } from "react-icons/fa";
 import { useAuthStore } from "../../store/useAuthStore";
+import { api } from "../../services/api";
 import toast from "react-hot-toast";
 
 const Login = () => {
@@ -33,22 +34,18 @@ const Login = () => {
 
     try {
       setLoading(true);
-      await new Promise((res) => setTimeout(res, 600));
+      const userData = await api.loginUser({ email: email.trim(), password });
+      login(userData, userData.token);
 
-      const isDoctorLogin =
-        email.toLowerCase().includes("rashi") || email.toLowerCase().includes("doctor");
-
-      if (isDoctorLogin) {
-        switchRole("doctor");
-        toast.success("Welcome, Dr. Rashi! Accessing Clinic Control.");
+      if (userData.role === "doctor") {
+        toast.success(`Welcome, ${userData.name || "Dr. Rashi"}! Accessing Clinic Control.`);
         navigate("/doctor/dashboard");
       } else {
-        switchRole("patient");
-        toast.success("Welcome back, Ananya! Accessing Patient Portal.");
+        toast.success(`Welcome back, ${userData.name || "Patient"}! Accessing Patient Portal.`);
         navigate("/patient/dashboard");
       }
     } catch (err) {
-      toast.error("Invalid email or password");
+      toast.error(err?.message || "Invalid email or password");
     } finally {
       setLoading(false);
     }
