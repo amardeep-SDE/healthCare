@@ -38,17 +38,28 @@ const ChatMessage = memo(({ msg, isSelf }) => (
     </div>
     <div
       className={`max-w-[85%] p-3 rounded-2xl text-xs sm:text-sm leading-relaxed ${isSelf
-          ? "bg-indigo-600 text-white rounded-br-xs"
-          : "bg-gray-100 dark:bg-gray-800 text-gray-800 dark:text-gray-200 rounded-bl-xs"
+        ? "bg-indigo-600 text-white rounded-br-xs"
+        : "bg-gray-100 dark:bg-gray-800 text-gray-800 dark:text-gray-200 rounded-bl-xs"
         }`}
     >
       {msg.text}
-      {msg.attachment && (
-        <div className="mt-2 p-2 rounded-xl bg-black/10 dark:bg-black/20 flex items-center gap-2 text-xs">
-          <FiPaperclip />
-          <span className="font-mono truncate">{msg.attachment}</span>
-        </div>
-      )}
+      {msg.attachment &&
+        (msg.attachmentUrl ? (
+          <a
+            href={msg.attachmentUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="mt-2 p-2 rounded-xl bg-black/15 dark:bg-black/25 hover:bg-black/25 flex items-center gap-2 text-xs underline decoration-dotted"
+          >
+            <FiPaperclip className="shrink-0" />
+            <span className="font-mono truncate">{msg.attachment}</span>
+          </a>
+        ) : (
+          <div className="mt-2 p-2 rounded-xl bg-black/10 dark:bg-black/20 flex items-center gap-2 text-xs">
+            <FiPaperclip className="shrink-0" />
+            <span className="font-mono truncate">{msg.attachment}</span>
+          </div>
+        ))}
     </div>
   </div>
 ));
@@ -130,8 +141,10 @@ export const ConsultationRoom = () => {
   const [inputMessage, setInputMessage] = useState("");
   const [isSocketConnected, setIsSocketConnected] = useState(socket.connected);
   const [typingUser, setTypingUser] = useState(null);
+  const [isUploadingAttachment, setIsUploadingAttachment] = useState(false);
   const chatBottomRef = useRef(null);
   const typingTimeoutRef = useRef(null);
+  const fileInputRef = useRef(null);
 
   // Call Timer
   useEffect(() => {
@@ -229,26 +242,27 @@ export const ConsultationRoom = () => {
   }, [appointment.id, user?.name, isDoc]);
 
   const emitChatPayload = useCallback(
-    ({ text, attachment = null }) => {
-      const currentRoom = appointment.id || "DRR-101";
-      const senderName = user?.name || (isDoc ? "Dr. Rashi Shrivastava" : "Ananya Sharma");
-      const senderRole = isDoc ? "doctor" : "patient";
-      const newMsg = {
-        id: `${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
-        appointmentCode: currentRoom,
-        sender: senderName,
-        senderRole,
-        time: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
-        text,
-        ...(attachment ? { attachment } : {}),
-      };
+      ({ text, attachment = null, attachmentUrl = null }) => {
+        const currentRoom = appointment.id || "DRR-101";
+        const senderName = user?.name || (isDoc ? "Dr. Rashi Shrivastava" : "Ananya Sharma");
+        const senderRole = isDoc ? "doctor" : "patient";
+        const newMsg = {
+          id: `${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+          appointmentCode: currentRoom,
+          sender: senderName,
+          senderRole,
+          time: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
+          text,
+          ...(attachment ? { attachment } : {}),
+          ...(attachmentUrl ? { attachmentUrl } : {}),
+        };
 
-      setMessages((prev) => [...prev, newMsg]);
-      socket.emit("send_message", { room: currentRoom, message: newMsg });
-      socket.emit("stop_typing", { room: currentRoom });
-      api.sendChatMessage(newMsg);
-    },
-    [appointment.id, user?.name, isDoc]
+        setMessages((prev) => [...prev, newMsg]);
+        socket.emit("send_message", { room: currentRoom, message: newMsg });
+        socket.emit("stop_typing", { room: currentRoom });
+        api.sendChatMessage(newMsg);
+      },
+        [appointment.id, user?.name, isDoc]
   );
 
   const handleSendMessage = useCallback(
@@ -290,343 +304,364 @@ export const ConsultationRoom = () => {
     }
   };
 
-  const handleSimulateAttachment = () => {
-    emitChatPayload({
-      text: "Attached is the latest photo of my skin patch for your examination.",
-      attachment: "clinical_skin_patch_review.jpg (1.4 MB)",
-    });
-    toast.success("Photo attachment shared with participant!");
-  };
+    const handleFileAttachment = async (e) => {
+      const file = e.target.files?.[0];
+      e.target.value = "";
+      if (!file) return;
 
-  return (
-    <div className="h-[calc(100vh-116px)] min-h-[520px] bg-gray-950 text-white flex flex-col overflow-hidden relative">
-      {/* Top Bar */}
-      <div className="bg-gray-900/90 backdrop-blur-md px-6 py-3 border-b border-gray-800 flex items-center justify-between z-10">
-        <div className="flex items-center gap-3">
-          <span className="flex h-3 w-3 relative">
-            <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
-            <span className="relative inline-flex rounded-full h-3 w-3 bg-emerald-500"></span>
-          </span>
-          <div>
-            <h2 className="text-sm sm:text-base font-bold flex items-center gap-2">
-              Tele-Consultation Room • {appointment.id}
-            </h2>
-            <p className="text-[11px] text-gray-400">
-              {isDoc ? `Patient: ${appointment.patientName} (${appointment.concern})` : `Consultant: Dr. Rashi Shrivastava (BHMS)`}
-            </p>
-          </div>
-        </div>
+      setIsUploadingAttachment(true);
+      try {
+        const uploaded = await api.uploadClinicalFile(file);
+        emitChatPayload({
+          text: isDoc
+            ? "Shared a clinical document / guideline for your review."
+            : "Attached a photo / medical report for your examination.",
+          attachment: uploaded.label,
+          attachmentUrl: uploaded.fileUrl,
+        });
+        toast.success(
+          uploaded.uploaded
+            ? "Report uploaded & shared in live chat!"
+            : "Report attached in chat (local preview)!"
+        );
+      } finally {
+        setIsUploadingAttachment(false);
+      }
+    };
 
-        <div className="flex items-center gap-3">
-          <div className="flex items-center gap-1.5 px-3 py-1 rounded-full bg-gray-800 border border-gray-700 text-xs font-mono font-bold text-emerald-400">
-            <FiClock /> {formatTimer(callDuration)}
-          </div>
-          <span className="hidden sm:inline-flex items-center gap-1 text-[11px] text-gray-400 bg-gray-800/80 px-2.5 py-1 rounded-full border border-gray-700">
-            <FiShield className="text-emerald-400" /> End-to-End Encrypted
-          </span>
-        </div>
-      </div>
-
-      {/* Main Video & Chat Split Area */}
-      <div className="flex-1 min-h-0 flex overflow-hidden relative">
-        {/* Left: Video Area */}
-        <div className="flex-1 min-h-0 flex flex-col bg-black relative overflow-hidden justify-between p-3 sm:p-4">
-          {/* Main Video Feed (Other Participant) */}
-          <div className="relative w-full flex-1 min-h-0 rounded-3xl overflow-hidden bg-gray-900 border border-gray-800 flex items-center justify-center">
-            {/* Live Remote WebRTC Video Stream */}
-            <video
-              ref={remoteVideoRef}
-              autoPlay
-              playsInline
-              className={`w-full h-full object-cover ${hasRemoteStream ? "block" : "hidden"}`}
-            />
-
-            {/* Preview Fallback Image when Peer Video is not active */}
-            {!hasRemoteStream && (
-              <img
-                src={
-                  isDoc
-                    ? "/patient-ananya.jpg" // Patient (Ananya)
-                    : "/doctor-rashi.jpg" // Doctor (Dr. Rashi)
-                }
-                alt="Live Video Feed"
-                className="w-full h-full object-cover object-[center_18%] opacity-95"
-              />
-            )}
-
-            {/* Video Overlay Name Badge */}
-            <div className="absolute top-4 left-4 flex items-center gap-2 px-3 py-1.5 rounded-xl bg-black/60 backdrop-blur-md text-xs font-semibold border border-white/10">
-              <span
-                className={`w-2 h-2 rounded-full animate-pulse ${
-                  callStatus === "connected" ? "bg-emerald-400" : "bg-amber-400"
-                }`}
-              />
-              <span>
-                {isDoc ? `${appointment.patientName}` : `Dr. Rashi Shrivastava (Consultant)`}
-                {callStatus === "connected" ? " • WebRTC Live" : " • Preview"}
-              </span>
+    return (
+      <div className="h-[calc(100vh-116px)] min-h-[520px] bg-gray-950 text-white flex flex-col overflow-hidden relative">
+        {/* Top Bar */}
+        <div className="bg-gray-900/90 backdrop-blur-md px-6 py-3 border-b border-gray-800 flex items-center justify-between z-10">
+          <div className="flex items-center gap-3">
+            <span className="flex h-3 w-3 relative">
+              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+              <span className="relative inline-flex rounded-full h-3 w-3 bg-emerald-500"></span>
+            </span>
+            <div>
+              <h2 className="text-sm sm:text-base font-bold flex items-center gap-2">
+                Tele-Consultation Room • {appointment.id}
+              </h2>
+              <p className="text-[11px] text-gray-400">
+                {isDoc ? `Patient: ${appointment.patientName} (${appointment.concern})` : `Consultant: Dr. Rashi Shrivastava (BHMS)`}
+              </p>
             </div>
+          </div>
 
-            {/* Incoming Call Prompt Banner */}
-            {callStatus === "incoming" && (
-              <div className="absolute top-4 right-4 left-4 sm:left-auto z-30 p-3.5 rounded-2xl bg-slate-900/95 border border-emerald-500/60 shadow-2xl flex items-center justify-between gap-3 backdrop-blur-md">
-                <div className="text-xs">
-                  <span className="font-bold text-emerald-400 block">Incoming Video Call</span>
-                  <span className="text-gray-200">{incomingCaller} is calling...</span>
-                </div>
-                <div className="flex items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={acceptIncomingCall}
-                    className="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold"
-                  >
-                    Accept
-                  </button>
-                  <button
-                    type="button"
-                    onClick={declineIncomingCall}
-                    className="px-3 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold"
-                  >
-                    Decline
-                  </button>
-                </div>
-              </div>
-            )}
+          <div className="flex items-center gap-3">
+            <div className="flex items-center gap-1.5 px-3 py-1 rounded-full bg-gray-800 border border-gray-700 text-xs font-mono font-bold text-emerald-400">
+              <FiClock /> {formatTimer(callDuration)}
+            </div>
+            <span className="hidden sm:inline-flex items-center gap-1 text-[11px] text-gray-400 bg-gray-800/80 px-2.5 py-1 rounded-full border border-gray-700">
+              <FiShield className="text-emerald-400" /> End-to-End Encrypted
+            </span>
+          </div>
+        </div>
 
-            {/* Floating Self-Preview (PiP) */}
-            <div className="absolute bottom-4 right-4 w-28 sm:w-48 aspect-video rounded-xl sm:rounded-2xl overflow-hidden bg-gray-800 border-2 border-indigo-500/80 shadow-2xl">
+        {/* Main Video & Chat Split Area */}
+        <div className="flex-1 min-h-0 flex overflow-hidden relative">
+          {/* Left: Video Area */}
+          <div className="flex-1 min-h-0 flex flex-col bg-black relative overflow-hidden justify-between p-3 sm:p-4">
+            {/* Main Video Feed (Other Participant) */}
+            <div className="relative w-full flex-1 min-h-0 rounded-3xl overflow-hidden bg-gray-900 border border-gray-800 flex items-center justify-center">
+              {/* Live Remote WebRTC Video Stream */}
               <video
-                ref={localVideoRef}
+                ref={remoteVideoRef}
                 autoPlay
-                muted
                 playsInline
-                className={`w-full h-full object-cover ${
-                  (hasLocalVideo || isScreenSharing) && isVideoOn ? "block" : "hidden"
-                }`}
+                className={`w-full h-full object-cover ${hasRemoteStream ? "block" : "hidden"}`}
               />
-              {!(hasLocalVideo || isScreenSharing) && isVideoOn && (
+
+              {/* Preview Fallback Image when Peer Video is not active */}
+              {!hasRemoteStream && (
                 <img
-                  src={isDoc ? "/doctor-rashi.jpg" : "/patient-ananya.jpg"}
-                  alt="Self Camera Preview"
-                  className="w-full h-full object-cover object-[center_18%]"
+                  src={
+                    isDoc
+                      ? "/patient-ananya.jpg" // Patient (Ananya)
+                      : "/doctor-rashi.jpg" // Doctor (Dr. Rashi)
+                  }
+                  alt="Live Video Feed"
+                  className="w-full h-full object-cover object-[center_18%] opacity-95"
                 />
               )}
-              {!isVideoOn && (
-                <div className="w-full h-full flex flex-col items-center justify-center bg-gray-900 text-gray-500 text-xs">
-                  <FiVideoOff size={20} className="mb-1" />
-                  Camera Off
+
+              {/* Video Overlay Name Badge */}
+              <div className="absolute top-4 left-4 flex items-center gap-2 px-3 py-1.5 rounded-xl bg-black/60 backdrop-blur-md text-xs font-semibold border border-white/10">
+                <span
+                  className={`w-2 h-2 rounded-full animate-pulse ${callStatus === "connected" ? "bg-emerald-400" : "bg-amber-400"
+                    }`}
+                />
+                <span>
+                  {isDoc ? `${appointment.patientName}` : `Dr. Rashi Shrivastava (Consultant)`}
+                  {callStatus === "connected" ? " • WebRTC Live" : " • Preview"}
+                </span>
+              </div>
+
+              {/* Incoming Call Prompt Banner */}
+              {callStatus === "incoming" && (
+                <div className="absolute top-4 right-4 left-4 sm:left-auto z-30 p-3.5 rounded-2xl bg-slate-900/95 border border-emerald-500/60 shadow-2xl flex items-center justify-between gap-3 backdrop-blur-md">
+                  <div className="text-xs">
+                    <span className="font-bold text-emerald-400 block">Incoming Video Call</span>
+                    <span className="text-gray-200">{incomingCaller} is calling...</span>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={acceptIncomingCall}
+                      className="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold"
+                    >
+                      Accept
+                    </button>
+                    <button
+                      type="button"
+                      onClick={declineIncomingCall}
+                      className="px-3 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold"
+                    >
+                      Decline
+                    </button>
+                  </div>
                 </div>
               )}
-              <span className="absolute bottom-1 left-2 text-[10px] font-bold bg-black/60 px-1.5 py-0.5 rounded text-white">
-                {isScreenSharing ? "Screen" : "You"} {!isMicOn && "(Muted)"}
-              </span>
+
+              {/* Floating Self-Preview (PiP) */}
+              <div className="absolute bottom-4 right-4 w-28 sm:w-48 aspect-video rounded-xl sm:rounded-2xl overflow-hidden bg-gray-800 border-2 border-indigo-500/80 shadow-2xl">
+                <video
+                  ref={localVideoRef}
+                  autoPlay
+                  muted
+                  playsInline
+                  className={`w-full h-full object-cover ${(hasLocalVideo || isScreenSharing) && isVideoOn ? "block" : "hidden"
+                    }`}
+                />
+                {!(hasLocalVideo || isScreenSharing) && isVideoOn && (
+                  <img
+                    src={isDoc ? "/doctor-rashi.jpg" : "/patient-ananya.jpg"}
+                    alt="Self Camera Preview"
+                    className="w-full h-full object-cover object-[center_18%]"
+                  />
+                )}
+                {!isVideoOn && (
+                  <div className="w-full h-full flex flex-col items-center justify-center bg-gray-900 text-gray-500 text-xs">
+                    <FiVideoOff size={20} className="mb-1" />
+                    Camera Off
+                  </div>
+                )}
+                <span className="absolute bottom-1 left-2 text-[10px] font-bold bg-black/60 px-1.5 py-0.5 rounded text-white">
+                  {isScreenSharing ? "Screen" : "You"} {!isMicOn && "(Muted)"}
+                </span>
+              </div>
+            </div>
+
+            {/* Bottom Dock Controls */}
+            <div className="mt-3 sm:mt-4 flex items-center justify-center gap-1.5 sm:gap-3 z-20 flex-wrap">
+              {callStatus === "idle" && (
+                <button
+                  type="button"
+                  onClick={startVideoCall}
+                  className="inline-flex items-center gap-1.5 px-3.5 sm:px-5 py-2.5 sm:py-3.5 rounded-xl sm:rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs sm:text-sm shadow-lg transition hover:scale-105"
+                >
+                  <FiVideo size={16} /> <span>Start Live Video</span>
+                </button>
+              )}
+
+              {callStatus === "calling" && (
+                <span className="px-3.5 py-2 rounded-xl bg-amber-500/20 border border-amber-400/40 text-amber-300 text-xs font-bold animate-pulse">
+                  Calling...
+                </span>
+              )}
+
+              <button
+                onClick={toggleMic}
+                className={`p-2.5 sm:p-4 rounded-xl sm:rounded-2xl transition shadow-lg ${isMicOn
+                  ? "bg-gray-800 hover:bg-gray-700 text-white"
+                  : "bg-rose-600 hover:bg-rose-700 text-white"
+                  }`}
+                title={isMicOn ? "Mute Microphone" : "Unmute Microphone"}
+              >
+                {isMicOn ? <FiMic size={18} /> : <FiMicOff size={18} />}
+              </button>
+
+              <button
+                onClick={toggleVideo}
+                className={`p-2.5 sm:p-4 rounded-xl sm:rounded-2xl transition shadow-lg ${isVideoOn
+                  ? "bg-gray-800 hover:bg-gray-700 text-white"
+                  : "bg-rose-600 hover:bg-rose-700 text-white"
+                  }`}
+                title={isVideoOn ? "Turn Camera Off" : "Turn Camera On"}
+              >
+                {isVideoOn ? <FiVideo size={18} /> : <FiVideoOff size={18} />}
+              </button>
+
+              <button
+                onClick={toggleScreenShare}
+                className={`p-2.5 sm:p-4 rounded-xl sm:rounded-2xl transition shadow-lg hidden sm:block ${isScreenSharing
+                  ? "bg-indigo-600 text-white"
+                  : "bg-gray-800 hover:bg-gray-700 text-white"
+                  }`}
+                title="Share Screen / Reports"
+              >
+                <FiShare2 size={18} />
+              </button>
+
+              {/* Doctor In-Call Prescription Button */}
+              {isDoc && (
+                <button
+                  onClick={() => setIsRxModalOpen(true)}
+                  className="inline-flex items-center gap-1.5 px-3 sm:px-5 py-2.5 sm:py-3.5 rounded-xl sm:rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs sm:text-sm shadow-lg transition hover:scale-105"
+                >
+                  <FaPills /> <span className="hidden sm:inline">Write</span> Rx Pad
+                </button>
+              )}
+
+              {/* Toggle Chat Drawer */}
+              <button
+                onClick={() => setIsChatOpen(!isChatOpen)}
+                className={`p-2.5 sm:p-4 rounded-xl sm:rounded-2xl transition shadow-lg ${isChatOpen
+                  ? "bg-indigo-600 text-white"
+                  : "bg-gray-800 hover:bg-gray-700 text-white"
+                  }`}
+                title="Toggle In-Call Chat"
+              >
+                <FiMessageSquare size={18} />
+              </button>
+
+              {/* End Call */}
+              <button
+                onClick={handleEndCall}
+                className="p-2.5 sm:p-4 rounded-xl sm:rounded-2xl bg-rose-600 hover:bg-rose-700 text-white transition shadow-lg flex items-center gap-1.5 font-bold px-3 sm:px-6"
+              >
+                <FiPhoneOff size={18} />
+                <span className="hidden sm:inline">End Call</span>
+              </button>
             </div>
           </div>
 
-          {/* Bottom Dock Controls */}
-          <div className="mt-3 sm:mt-4 flex items-center justify-center gap-1.5 sm:gap-3 z-20 flex-wrap">
-            {callStatus === "idle" && (
-              <button
-                type="button"
-                onClick={startVideoCall}
-                className="inline-flex items-center gap-1.5 px-3.5 sm:px-5 py-2.5 sm:py-3.5 rounded-xl sm:rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs sm:text-sm shadow-lg transition hover:scale-105"
+          {/* Right: Live Chat & Clinical Exchange Drawer */}
+          <AnimatePresence>
+            {isChatOpen && (
+              <motion.div
+                initial={{ x: "100%", opacity: 0 }}
+                animate={{ x: 0, opacity: 1 }}
+                exit={{ x: "100%", opacity: 0 }}
+                transition={{ type: "tween", duration: 0.25 }}
+                className="fixed md:relative inset-y-0 right-0 z-30 w-full sm:w-96 bg-gray-900 border-l border-gray-800 flex flex-col h-full shadow-2xl"
               >
-                <FiVideo size={16} /> <span>Start Live Video</span>
-              </button>
+                {/* Chat Header */}
+                <div className="p-4 border-b border-gray-800 flex items-center justify-between bg-gray-900/60">
+                  <div className="flex items-center gap-2">
+                    <FiMessageSquare className="text-indigo-400" />
+                    <h3 className="font-bold text-sm text-white">Live Consultation Chat</h3>
+                    <span
+                      className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold ${isSocketConnected
+                          ? "bg-emerald-500/20 text-emerald-300 border border-emerald-500/30"
+                          : "bg-amber-500/20 text-amber-300 border border-amber-500/30"
+                        }`}
+                      title={isSocketConnected ? "Real-time Socket.io Connected" : "Socket Offline (Local Mode)"}
+                    >
+                      <span
+                        className={`w-1.5 h-1.5 rounded-full ${isSocketConnected ? "bg-emerald-400 animate-pulse" : "bg-amber-400"
+                          }`}
+                      />
+                      {isSocketConnected ? "Live" : "Offline"}
+                    </span>
+                  </div>
+                  <button
+                    onClick={() => setIsChatOpen(false)}
+                    className="p-1 rounded-lg text-gray-400 hover:text-white"
+                  >
+                    <FiMinimize2 size={16} />
+                  </button>
+                </div>
+
+                {/* Chat History */}
+                <div className="flex-1 p-4 overflow-y-auto space-y-3">
+                  {messages.map((m, idx) => {
+                    const currentRole = isDoc ? "doctor" : "patient";
+                    const activeName = (user?.name || (isDoc ? "Dr. Rashi Shrivastava" : "Ananya Sharma")).toLowerCase();
+                    const isSelf = m.senderRole
+                      ? m.senderRole === currentRole
+                      : m.sender?.toLowerCase() === activeName;
+
+                    return <ChatMessage key={m._id || m.id || idx} msg={m} isSelf={isSelf} />;
+                  })}
+                  {typingUser && (
+                    <p className="text-[11px] italic text-indigo-300 px-1 animate-pulse">
+                      {typingUser} is typing...
+                    </p>
+                  )}
+                  <div ref={chatBottomRef} />
+                </div>
+
+                {/* Chat Input & File Sharing */}
+                <div className="p-3 border-t border-gray-800 bg-gray-900/80">
+                  {/* Doctor Quick Presets */}
+                  {isDoc && (
+                    <div className="flex items-center gap-1.5 overflow-x-auto pb-2 mb-2 text-[11px]">
+                      <button
+                        type="button"
+                        onClick={() => setInputMessage("Take Graphites 200CH 4 pills twice daily on empty tongue.")}
+                        className="px-2 py-1 rounded-lg bg-gray-800 text-indigo-300 hover:bg-gray-700 whitespace-nowrap"
+                      >
+                        + Graphites 200CH
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setInputMessage("Strictly avoid raw onion, raw garlic, and strong coffee.")}
+                        className="px-2 py-1 rounded-lg bg-gray-800 text-amber-300 hover:bg-gray-700 whitespace-nowrap"
+                      >
+                        + Dietary Warning
+                      </button>
+                    </div>
+                  )}
+
+                  <form onSubmit={handleSendMessage} className="flex items-center gap-2">
+                    <input
+                      ref={fileInputRef}
+                      type="file"
+                      accept="image/*,.pdf"
+                      onChange={handleFileAttachment}
+                      className="hidden"
+                    />
+                    <button
+                      type="button"
+                      disabled={isUploadingAttachment}
+                      onClick={() => fileInputRef.current?.click()}
+                      className="p-2 rounded-xl bg-gray-800 hover:bg-gray-700 text-gray-300 transition disabled:opacity-50"
+                      title="Upload Symptom Photo or Lab Report (Image/PDF)"
+                    >
+                      <FiPaperclip size={18} />
+                    </button>
+
+                    <input
+                      type="text"
+                      placeholder={isDoc ? "Type message to patient..." : "Type message to doctor..."}
+                      value={inputMessage}
+                      onChange={handleInputTyping}
+                      className="flex-1 px-3 py-2.5 rounded-xl bg-gray-800 border border-gray-700 text-xs text-white outline-none focus:ring-2 focus:ring-indigo-500"
+                    />
+
+                    <button
+                      type="submit"
+                      className="p-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white transition shadow"
+                    >
+                      <FiSend size={16} />
+                    </button>
+                  </form>
+                </div>
+              </motion.div>
             )}
-
-            {callStatus === "calling" && (
-              <span className="px-3.5 py-2 rounded-xl bg-amber-500/20 border border-amber-400/40 text-amber-300 text-xs font-bold animate-pulse">
-                Calling...
-              </span>
-            )}
-
-            <button
-              onClick={toggleMic}
-              className={`p-2.5 sm:p-4 rounded-xl sm:rounded-2xl transition shadow-lg ${isMicOn
-                  ? "bg-gray-800 hover:bg-gray-700 text-white"
-                  : "bg-rose-600 hover:bg-rose-700 text-white"
-                }`}
-              title={isMicOn ? "Mute Microphone" : "Unmute Microphone"}
-            >
-              {isMicOn ? <FiMic size={18} /> : <FiMicOff size={18} />}
-            </button>
-
-            <button
-              onClick={toggleVideo}
-              className={`p-2.5 sm:p-4 rounded-xl sm:rounded-2xl transition shadow-lg ${isVideoOn
-                  ? "bg-gray-800 hover:bg-gray-700 text-white"
-                  : "bg-rose-600 hover:bg-rose-700 text-white"
-                }`}
-              title={isVideoOn ? "Turn Camera Off" : "Turn Camera On"}
-            >
-              {isVideoOn ? <FiVideo size={18} /> : <FiVideoOff size={18} />}
-            </button>
-
-            <button
-              onClick={toggleScreenShare}
-              className={`p-2.5 sm:p-4 rounded-xl sm:rounded-2xl transition shadow-lg hidden sm:block ${isScreenSharing
-                  ? "bg-indigo-600 text-white"
-                  : "bg-gray-800 hover:bg-gray-700 text-white"
-                }`}
-              title="Share Screen / Reports"
-            >
-              <FiShare2 size={18} />
-            </button>
-
-            {/* Doctor In-Call Prescription Button */}
-            {isDoc && (
-              <button
-                onClick={() => setIsRxModalOpen(true)}
-                className="inline-flex items-center gap-1.5 px-3 sm:px-5 py-2.5 sm:py-3.5 rounded-xl sm:rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs sm:text-sm shadow-lg transition hover:scale-105"
-              >
-                <FaPills /> <span className="hidden sm:inline">Write</span> Rx Pad
-              </button>
-            )}
-
-            {/* Toggle Chat Drawer */}
-            <button
-              onClick={() => setIsChatOpen(!isChatOpen)}
-              className={`p-2.5 sm:p-4 rounded-xl sm:rounded-2xl transition shadow-lg ${isChatOpen
-                  ? "bg-indigo-600 text-white"
-                  : "bg-gray-800 hover:bg-gray-700 text-white"
-                }`}
-              title="Toggle In-Call Chat"
-            >
-              <FiMessageSquare size={18} />
-            </button>
-
-            {/* End Call */}
-            <button
-              onClick={handleEndCall}
-              className="p-2.5 sm:p-4 rounded-xl sm:rounded-2xl bg-rose-600 hover:bg-rose-700 text-white transition shadow-lg flex items-center gap-1.5 font-bold px-3 sm:px-6"
-            >
-              <FiPhoneOff size={18} />
-              <span className="hidden sm:inline">End Call</span>
-            </button>
-          </div>
+          </AnimatePresence>
         </div>
 
-        {/* Right: Live Chat & Clinical Exchange Drawer */}
-        <AnimatePresence>
-          {isChatOpen && (
-            <motion.div
-              initial={{ x: "100%", opacity: 0 }}
-              animate={{ x: 0, opacity: 1 }}
-              exit={{ x: "100%", opacity: 0 }}
-              transition={{ type: "tween", duration: 0.25 }}
-              className="fixed md:relative inset-y-0 right-0 z-30 w-full sm:w-96 bg-gray-900 border-l border-gray-800 flex flex-col h-full shadow-2xl"
-            >
-              {/* Chat Header */}
-              <div className="p-4 border-b border-gray-800 flex items-center justify-between bg-gray-900/60">
-                <div className="flex items-center gap-2">
-                  <FiMessageSquare className="text-indigo-400" />
-                  <h3 className="font-bold text-sm text-white">Live Consultation Chat</h3>
-                  <span
-                    className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold ${
-                      isSocketConnected
-                        ? "bg-emerald-500/20 text-emerald-300 border border-emerald-500/30"
-                        : "bg-amber-500/20 text-amber-300 border border-amber-500/30"
-                    }`}
-                    title={isSocketConnected ? "Real-time Socket.io Connected" : "Socket Offline (Local Mode)"}
-                  >
-                    <span
-                      className={`w-1.5 h-1.5 rounded-full ${
-                        isSocketConnected ? "bg-emerald-400 animate-pulse" : "bg-amber-400"
-                      }`}
-                    />
-                    {isSocketConnected ? "Live" : "Offline"}
-                  </span>
-                </div>
-                <button
-                  onClick={() => setIsChatOpen(false)}
-                  className="p-1 rounded-lg text-gray-400 hover:text-white"
-                >
-                  <FiMinimize2 size={16} />
-                </button>
-              </div>
-
-              {/* Chat History */}
-              <div className="flex-1 p-4 overflow-y-auto space-y-3">
-                {messages.map((m, idx) => {
-                  const currentRole = isDoc ? "doctor" : "patient";
-                  const activeName = (user?.name || (isDoc ? "Dr. Rashi Shrivastava" : "Ananya Sharma")).toLowerCase();
-                  const isSelf = m.senderRole
-                    ? m.senderRole === currentRole
-                    : m.sender?.toLowerCase() === activeName;
-
-                  return <ChatMessage key={m._id || m.id || idx} msg={m} isSelf={isSelf} />;
-                })}
-                {typingUser && (
-                  <p className="text-[11px] italic text-indigo-300 px-1 animate-pulse">
-                    {typingUser} is typing...
-                  </p>
-                )}
-                <div ref={chatBottomRef} />
-              </div>
-
-              {/* Chat Input & File Sharing */}
-              <div className="p-3 border-t border-gray-800 bg-gray-900/80">
-                {/* Doctor Quick Presets */}
-                {isDoc && (
-                  <div className="flex items-center gap-1.5 overflow-x-auto pb-2 mb-2 text-[11px]">
-                    <button
-                      type="button"
-                      onClick={() => setInputMessage("Take Graphites 200CH 4 pills twice daily on empty tongue.")}
-                      className="px-2 py-1 rounded-lg bg-gray-800 text-indigo-300 hover:bg-gray-700 whitespace-nowrap"
-                    >
-                      + Graphites 200CH
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setInputMessage("Strictly avoid raw onion, raw garlic, and strong coffee.")}
-                      className="px-2 py-1 rounded-lg bg-gray-800 text-amber-300 hover:bg-gray-700 whitespace-nowrap"
-                    >
-                      + Dietary Warning
-                    </button>
-                  </div>
-                )}
-
-                <form onSubmit={handleSendMessage} className="flex items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={handleSimulateAttachment}
-                    className="p-2 rounded-xl bg-gray-800 hover:bg-gray-700 text-gray-300 transition"
-                    title="Share Symptom Photo / Lab Report"
-                  >
-                    <FiPaperclip size={18} />
-                  </button>
-
-                  <input
-                    type="text"
-                    placeholder={isDoc ? "Type message to patient..." : "Type message to doctor..."}
-                    value={inputMessage}
-                    onChange={handleInputTyping}
-                    className="flex-1 px-3 py-2.5 rounded-xl bg-gray-800 border border-gray-700 text-xs text-white outline-none focus:ring-2 focus:ring-indigo-500"
-                  />
-
-                  <button
-                    type="submit"
-                    className="p-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white transition shadow"
-                  >
-                    <FiSend size={16} />
-                  </button>
-                </form>
-              </div>
-            </motion.div>
-          )}
-        </AnimatePresence>
+        {/* In-Call Prescription Pad Modal (Dr. Rashi) */}
+        <PrescriptionPadModal
+          isOpen={isRxModalOpen}
+          onClose={() => setIsRxModalOpen(false)}
+          appointment={appointment}
+        />
       </div>
+    );
+  };
 
-      {/* In-Call Prescription Pad Modal (Dr. Rashi) */}
-      <PrescriptionPadModal
-        isOpen={isRxModalOpen}
-        onClose={() => setIsRxModalOpen(false)}
-        appointment={appointment}
-      />
-    </div>
-  );
-};
-
-export default ConsultationRoom;
+  export default ConsultationRoom;
 

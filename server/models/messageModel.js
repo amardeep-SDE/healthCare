@@ -8,6 +8,7 @@ const messageSchema = new mongoose.Schema(
     senderRole: { type: String, enum: ["patient", "doctor"], default: "patient" },
     text: { type: String, required: true },
     attachment: { type: String },
+    attachmentUrl: { type: String },
     time: { type: String },
   },
   { timestamps: true }

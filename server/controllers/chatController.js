@@ -20,7 +20,7 @@ export const getMessagesByAppointment = async (req, res) => {
 // @access  Public
 export const saveMessage = async (req, res) => {
   try {
-    const { appointmentCode, sender, senderRole, text, attachment } = req.body;
+    const { appointmentCode, sender, senderRole, text, attachment, attachmentUrl } = req.body;
 
     const message = new Message({
       appointmentCode,
@@ -28,6 +28,7 @@ export const saveMessage = async (req, res) => {
       senderRole: senderRole || "patient",
       text,
       attachment,
+      attachmentUrl,
       time: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
     });
 
