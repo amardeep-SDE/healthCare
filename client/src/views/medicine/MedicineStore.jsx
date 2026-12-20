@@ -1,6 +1,7 @@
 // src/views/medicine/MedicineStore.jsx
 import React, { useState, useMemo, useCallback, memo } from "react";
 import { Link } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import {
   FiSearch,
   FiShoppingCart,
@@ -72,6 +73,8 @@ const ProductCard = memo(({ product, onAddToCart }) => {
 ProductCard.displayName = "ProductCard";
 
 export const MedicineStore = () => {
+  const { i18n } = useTranslation();
+  const isHi = i18n.language?.startsWith("hi");
   const { data: medicines = [], isLoading } = useMedicinesQuery();
   const { addToCart, setIsCartOpen, getCartCount } = useCartStore();
 
@@ -116,13 +119,15 @@ export const MedicineStore = () => {
         <div className="bg-gradient-to-r from-indigo-700 via-indigo-600 to-purple-600 text-white rounded-3xl p-6 sm:p-10 shadow-xl relative overflow-hidden flex flex-col md:flex-row items-center justify-between gap-6">
           <div>
             <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/20 backdrop-blur-md text-xs font-semibold mb-3">
-              <FaPills /> Dr. Rashi's Authentic Homeopathy Dispensary
+              <FaPills /> {isHi ? "डॉ. राशी का प्रामाणिक होम्योपैथी दवा स्टोर" : "Dr. Rashi's Authentic Homeopathy Dispensary"}
             </span>
             <h1 className="text-2xl sm:text-4xl font-extrabold">
-              Pure Remedies & Doctor-Formulated Care Kits
+              {isHi ? "शुद्ध होम्योपैथिक दवाएं और केयर किट्स" : "Pure Remedies & Doctor-Formulated Care Kits"}
             </h1>
             <p className="text-xs sm:text-sm text-indigo-100 mt-2 max-w-xl">
-              Pharmaceutical grade dilutions, biocombinations, and customized remedies shipped directly from our clinic dispensary to your doorstep.
+              {isHi
+                ? "उच्च गुणवत्ता वाली डाइल्यूशन और विशेष रूप से तैयार किट्स सीधे हमारे क्लिनिक से आपके घर तक।"
+                : "Pharmaceutical grade dilutions, biocombinations, and customized remedies shipped directly from our clinic dispensary to your doorstep."}
             </p>
           </div>
 
@@ -132,7 +137,7 @@ export const MedicineStore = () => {
               className="w-full sm:w-auto justify-center relative inline-flex items-center gap-2 px-6 py-3 rounded-full bg-white text-indigo-700 hover:bg-indigo-50 font-bold text-sm shadow-xl transition hover:scale-105"
             >
               <FiShoppingCart className="text-lg" />
-              <span>View Cart ({cartCount})</span>
+              <span>{isHi ? `कार्ट देखें (${cartCount})` : `View Cart (${cartCount})`}</span>
               {cartCount > 0 && (
                 <span className="w-5 h-5 rounded-full bg-rose-500 text-white text-[10px] flex items-center justify-center font-black">
                   {cartCount}
@@ -143,7 +148,7 @@ export const MedicineStore = () => {
               to="/orders"
               className="w-full sm:w-auto text-center px-5 py-3 rounded-full bg-white/20 hover:bg-white/30 backdrop-blur-md text-white text-sm font-semibold border border-white/30 transition"
             >
-              Track Orders
+              {isHi ? "ऑर्डर ट्रैक करें" : "Track Orders"}
             </Link>
           </div>
         </div>

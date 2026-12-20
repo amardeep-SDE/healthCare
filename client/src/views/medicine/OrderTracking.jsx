@@ -1,6 +1,7 @@
 // src/views/medicine/OrderTracking.jsx
 import React from "react";
 import { Link } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import {
   FiPackage,
   FiTruck,
@@ -17,6 +18,8 @@ import { downloadPaymentReceipt } from "../../utils/receiptDownload";
 import { Badge } from "../../components/common/Badge";
 
 export const OrderTracking = () => {
+  const { i18n } = useTranslation();
+  const isHi = i18n.language?.startsWith("hi");
   const { orders } = useCartStore();
 
   const steps = [
@@ -47,10 +50,12 @@ export const OrderTracking = () => {
         <div className="flex flex-col sm:flex-row justify-between sm:items-center gap-4">
           <div>
             <h1 className="text-2xl sm:text-3xl font-extrabold text-gray-900 dark:text-white">
-              Dispensary Orders & Tracking
+              {isHi ? "दवा ऑर्डर व कूरियर ट्रैकिंग" : "Dispensary Orders & Tracking"}
             </h1>
             <p className="text-xs sm:text-sm text-gray-500 dark:text-gray-400 mt-0.5">
-              Track the dispatch and delivery status of your prescribed medicines.
+              {isHi
+                ? "अपनी दवाओं की पैकिंग और डिलीवरी स्थिति ट्रैक करें।"
+                : "Track the dispatch and delivery status of your prescribed medicines."}
             </p>
           </div>
 
@@ -58,7 +63,7 @@ export const OrderTracking = () => {
             to="/medicines"
             className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-semibold shadow-md shadow-indigo-600/30 transition hover:scale-105"
           >
-            <FiShoppingCart /> Browse Dispensary
+            <FiShoppingCart /> {isHi ? "दवा स्टोर देखें" : "Browse Dispensary"}
           </Link>
         </div>
 

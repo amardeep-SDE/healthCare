@@ -1,6 +1,7 @@
 // src/views/doctor/DoctorDashboard.jsx
 import React, { useState, useMemo, useCallback, memo } from "react";
 import { Link } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import {
   FiUsers,
   FiCalendar,
@@ -100,6 +101,8 @@ const PatientQueueRow = memo(({ app, onOpenPrescription, onStatusChange }) => {
 PatientQueueRow.displayName = "PatientQueueRow";
 
 export const DoctorDashboard = () => {
+  const { i18n } = useTranslation();
+  const isHi = i18n.language?.startsWith("hi");
   const { data: appointments = [], isLoading } = useAppointmentsQuery();
   const updateMutation = useUpdateAppointmentMutation();
 
@@ -176,21 +179,21 @@ export const DoctorDashboard = () => {
             </div>
 
             <div className="flex flex-wrap items-center gap-2.5 sm:gap-3 w-full md:w-auto">
-              <Link
+                <Link
                 to="/doctor/patients"
                 className="px-4 sm:px-5 py-2 sm:py-2.5 rounded-full bg-white text-indigo-900 hover:bg-indigo-50 font-bold text-xs sm:text-sm shadow-md transition hover:scale-105 flex items-center justify-center gap-1.5 flex-1 sm:flex-initial text-center"
               >
-                <FiUsers /> Patients Directory
+                <FiUsers /> {isHi ? "मरीज़ डायरेक्टरी" : "Patients Directory"}
               </Link>
               <Link
                 to="/doctor/orders"
                 className="px-4 sm:px-5 py-2 sm:py-2.5 rounded-full bg-white/20 hover:bg-white/30 backdrop-blur-md text-white font-semibold text-xs sm:text-sm border border-white/30 transition flex items-center justify-center gap-1.5 flex-1 sm:flex-initial text-center"
               >
-                <FaPills /> Orders
+                <FaPills /> {isHi ? "ऑर्डर्स" : "Orders"}
               </Link>
               <span className="px-3.5 py-1.5 sm:px-4 sm:py-2 rounded-xl bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 text-xs font-bold flex items-center gap-2">
                 <span className="w-2 h-2 rounded-full bg-emerald-400 animate-ping" />
-                Clinic Live
+                {isHi ? "क्लिनिक लाइव" : "Clinic Live"}
               </span>
             </div>
           </div>
@@ -247,10 +250,12 @@ export const DoctorDashboard = () => {
           <div className="flex flex-col sm:flex-row justify-between sm:items-center gap-4">
             <div>
               <h2 className="text-xl sm:text-2xl font-extrabold text-gray-900 dark:text-white">
-                Patient Consultation Queue
+                {isHi ? "मरीज़ परामर्श कतार" : "Patient Consultation Queue"}
               </h2>
               <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
-                Review scheduled patients, initiate instant video consultations, and issue digital prescriptions.
+                {isHi
+                  ? "निर्धारित मरीज़ देखें, वीडियो परामर्श शुरू करें और डिजिटल पर्चा जारी करें।"
+                  : "Review scheduled patients, initiate instant video consultations, and issue digital prescriptions."}
               </p>
             </div>
 

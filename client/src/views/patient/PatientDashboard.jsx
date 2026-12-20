@@ -11,6 +11,7 @@ import {
   FiVideo,
 } from "react-icons/fi";
 import { FaHeartbeat, FaNotesMedical, FaPills } from "react-icons/fa";
+import { useTranslation } from "react-i18next";
 import { useAuthStore } from "../../store/useAuthStore";
 import { useAppointmentsQuery, usePatientTracingQuery, usePrescriptionsQuery } from "../../hooks/useAppointmentsQuery";
 import { useCartStore } from "../../store/useCartStore";
@@ -20,6 +21,8 @@ import MyAppointments from "./MyAppointments";
 import DoseStreakWidget from "./widgets/DoseStreakWidget";
 
 export const PatientDashboard = () => {
+  const { i18n } = useTranslation();
+  const isHi = i18n.language?.startsWith("hi");
   const { user } = useAuthStore();
   const [activeTab, setActiveTab] = useState("overview"); // "overview" | "tracker" | "prescriptions" | "appointments"
 
@@ -49,13 +52,13 @@ export const PatientDashboard = () => {
               />
               <div>
                 <span className="px-3 py-1 rounded-full bg-white/20 backdrop-blur-md text-xs font-semibold">
-                  Patient Health Portal
+                  {isHi ? "पेशेंट हेल्थ पोर्टल" : "Patient Health Portal"}
                 </span>
                 <h1 className="text-xl sm:text-3xl md:text-4xl font-extrabold mt-1">
-                  Welcome back, {user?.name || "Patient"} 👋
+                  {isHi ? `स्वागत है, ${user?.name || "मरीज़"} 👋` : `Welcome back, ${user?.name || "Patient"} 👋`}
                 </h1>
                 <p className="text-xs sm:text-sm text-indigo-100 mt-1">
-                  Dr. Rashi Shrivastava • Holistic Homeopathic Care
+                  {isHi ? "डॉ. राशी श्रीवास्तव • समग्र होम्योपैथिक देखभाल" : "Dr. Rashi Shrivastava • Holistic Homeopathic Care"}
                 </p>
               </div>
             </div>
@@ -65,19 +68,19 @@ export const PatientDashboard = () => {
                 to="/patient/profile"
                 className="px-4 sm:px-5 py-2 sm:py-2.5 rounded-full bg-white/20 hover:bg-white/30 backdrop-blur-md text-white text-xs sm:text-sm font-semibold border border-white/30 transition hover:scale-105 text-center flex-1 sm:flex-initial"
               >
-                My Profile
+                {isHi ? "मेरी प्रोफ़ाइल" : "My Profile"}
               </Link>
               <Link
                 to="/appointment"
                 className="px-4 sm:px-5 py-2 sm:py-2.5 rounded-full bg-white text-indigo-700 hover:bg-indigo-50 text-xs sm:text-sm font-bold shadow-md transition hover:scale-105 text-center flex-1 sm:flex-initial"
               >
-                + Book Consult
+                {isHi ? "+ परामर्श बुक करें" : "+ Book Consult"}
               </Link>
               <Link
                 to="/medicines"
                 className="px-4 sm:px-5 py-2 sm:py-2.5 rounded-full bg-white/20 hover:bg-white/30 backdrop-blur-md text-white text-xs sm:text-sm font-semibold border border-white/30 transition text-center flex-1 sm:flex-initial"
               >
-                Dispensary
+                {isHi ? "दवा स्टोर" : "Dispensary"}
               </Link>
             </div>
           </div>
@@ -141,10 +144,10 @@ export const PatientDashboard = () => {
         {/* Navigation Tabs */}
         <div className="flex items-center gap-2 border-b border-gray-200 dark:border-gray-700 pb-2 overflow-x-auto scrollbar-none">
           {[
-            { id: "overview", label: "Dashboard Overview", icon: <FaHeartbeat /> },
-            { id: "tracker", label: "Health & Symptom Tracker", icon: <FiActivity /> },
-            { id: "prescriptions", label: "Digital Prescriptions", icon: <FiFileText /> },
-            { id: "appointments", label: "My Appointments", icon: <FiCalendar /> },
+            { id: "overview", label: isHi ? "डैशबोर्ड ओवरव्यू" : "Dashboard Overview", icon: <FaHeartbeat /> },
+            { id: "tracker", label: isHi ? "हेल्थ व लक्षण मीटर" : "Health & Symptom Tracker", icon: <FiActivity /> },
+            { id: "prescriptions", label: isHi ? "डिजिटल पर्चे" : "Digital Prescriptions", icon: <FiFileText /> },
+            { id: "appointments", label: isHi ? "मेरी अपॉइंटमेंट्स" : "My Appointments", icon: <FiCalendar /> },
           ].map((tab) => (
             <button
               key={tab.id}

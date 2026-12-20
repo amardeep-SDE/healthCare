@@ -1,6 +1,7 @@
 // src/views/patient/MyAppointments.jsx
 import React, { useState, useMemo, useCallback, memo } from "react";
 import { Link } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import {
 FiCalendar,
   FiClock,
@@ -117,6 +118,8 @@ import { formatCurrency } from "../../utils/formatters";
       AppointmentCard.displayName = "AppointmentCard";
 
       export const MyAppointments = () => {
+        const { i18n } = useTranslation();
+        const isHi = i18n.language?.startsWith("hi");
         const { data: appointments = [], isLoading } = useAppointmentsQuery();
         const updateMutation = useUpdateAppointmentMutation();
 
@@ -158,10 +161,12 @@ return (
         <div className="flex flex-col sm:flex-row justify-between sm:items-center gap-4">
           <div>
             <h1 className="text-2xl sm:text-3xl font-extrabold text-gray-900 dark:text-white">
-              My Consultations & Appointments
+              {isHi ? "मेरे परामर्श व अपॉइंटमेंट्स" : "My Consultations & Appointments"}
             </h1>
             <p className="text-xs sm:text-sm text-gray-500 dark:text-gray-400 mt-1">
-              Track your scheduled visits, join online video sessions, and manage your bookings.
+              {isHi
+                ? "निर्धारित विज़िट्स देखें, वीडियो रूम में जुड़ें और रसीद डाउनलोड करें।"
+                : "Track your scheduled visits, join online video sessions, and manage your bookings."}
             </p>
           </div>
 
@@ -169,7 +174,7 @@ return (
             to="/appointment"
             className="inline-flex items-center gap-2 px-6 py-3 rounded-full bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-semibold shadow-lg shadow-indigo-600/30 transition hover:scale-105"
           >
-            <FiPlusCircle /> Book New Consultation
+            <FiPlusCircle /> {isHi ? "नया परामर्श बुक करें" : "Book New Consultation"}
           </Link>
         </div>
 
