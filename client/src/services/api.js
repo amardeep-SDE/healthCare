@@ -16,7 +16,7 @@ const getStoredData = (key, fallback) => {
   if (data) {
     try {
       return JSON.parse(data);
-    } catch (e) {
+    } catch {
       // fallback
     }
   }

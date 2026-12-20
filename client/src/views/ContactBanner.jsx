@@ -16,11 +16,10 @@ import { FaWhatsapp } from "react-icons/fa";
 import toast from "react-hot-toast";
 
 const Contact = () => {
-  const { t, i18n } = useTranslation();
+  const { i18n } = useTranslation();
   const isHi = i18n.language?.startsWith("hi");
 
   const [form, setForm] = useState({ name: "", phone: "", message: "" });
-  const [submitted, setSubmitted] = useState(false);
 
   const handleSubmit = (e) => {
     e.preventDefault();
@@ -28,7 +27,6 @@ const Contact = () => {
       toast.error(isHi ? "कृपया अपना नाम और फ़ोन नंबर दर्ज करें" : "Please enter your name and phone number");
       return;
     }
-    setSubmitted(true);
     toast.success(
       isHi
         ? "धन्यवाद! डॉ. राशी का क्लिनिक रिसेप्शन आपसे शीघ्र संपर्क करेगा।"

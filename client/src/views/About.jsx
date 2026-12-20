@@ -15,7 +15,7 @@ import {
 import { FaUserMd, FaLeaf, FaHandsHelping, FaBalanceScale } from "react-icons/fa";
 
 const AboutSection = () => {
-  const { t, i18n } = useTranslation();
+  const { i18n } = useTranslation();
   const isHi = i18n.language?.startsWith("hi");
 
   const classicalPillars = [

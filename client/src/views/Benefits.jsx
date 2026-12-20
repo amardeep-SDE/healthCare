@@ -84,7 +84,7 @@ const getPatientTransformations = (isHi) => [
 ];
 
 const Benefits = () => {
-  const { t, i18n } = useTranslation();
+  const { i18n } = useTranslation();
   const isHi = i18n.language?.startsWith("hi");
   const treatmentSteps = getTreatmentSteps(isHi);
   const patientTransformations = getPatientTransformations(isHi);

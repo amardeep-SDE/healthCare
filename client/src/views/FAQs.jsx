@@ -39,7 +39,7 @@ const getClinicalFAQs = (isHi) => [
 
 const FAQs = () => {
   const [openIndex, setOpenIndex] = useState(0);
-  const { t, i18n } = useTranslation();
+  const { i18n } = useTranslation();
   const isHi = i18n.language?.startsWith("hi");
   const clinicalFAQs = getClinicalFAQs(isHi);
 

@@ -137,7 +137,9 @@ export const Header = () => {
     i18n.changeLanguage(lang);
     try {
       localStorage.setItem("i18nextLng", lang);
-    } catch (e) {}
+    } catch {
+      // Ignore storage errors
+    }
   };
 
   const activeAvatar = isDoc

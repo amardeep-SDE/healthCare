@@ -22,7 +22,6 @@ import { FaUserMd, FaNotesMedical, FaHeartbeat, FaAllergies, FaPills } from "rea
 import { usePatientsDirectoryQuery, useUpdatePatientNoteMutation } from "../../hooks/useAppointmentsQuery";
 import { useDebounce } from "../../hooks/useDebounce";
 import { PrescriptionPadModal } from "./PrescriptionPadModal";
-import toast from "react-hot-toast";
 
 // 360° Comprehensive Patient Case File Modal
 const PatientEMRModal = memo(({ patient, isOpen, onClose, onOpenPrescription }) => {
@@ -258,7 +257,6 @@ export const DoctorPatientsDirectory = () => {
   const [searchQuery, setSearchQuery] = useState("");
   const debouncedSearch = useDebounce(searchQuery, 300);
   const [filterStatus, setFilterStatus] = useState("All");
-  const [selectedCondition, setSelectedCondition] = useState("All");
 
   // Selected patient for 360° modal
   const [selectedPatient, setSelectedPatient] = useState(null);
@@ -288,10 +286,6 @@ export const DoctorPatientsDirectory = () => {
       const matchesStatus =
         filterStatus === "All" || p.treatmentStatus === filterStatus;
 
-      const matchesCondition =
-        selectedCondition === "All" ||
-        p.condition.toLowerCase().includes(selectedCondition.toLowerCase());
-
       const query = debouncedSearch.toLowerCase();
       const matchesSearch =
         !debouncedSearch ||
@@ -301,9 +295,9 @@ export const DoctorPatientsDirectory = () => {
         p.condition.toLowerCase().includes(query) ||
         p.city.toLowerCase().includes(query);
 
-      return matchesStatus && matchesCondition && matchesSearch;
+      return matchesStatus && matchesSearch;
     });
-  }, [patients, filterStatus, selectedCondition, debouncedSearch]);
+  }, [patients, filterStatus, debouncedSearch]);
 
   return (
     <div className="min-h-screen bg-gray-50/70 dark:bg-gray-950 py-10 px-4 sm:px-6 lg:px-8">

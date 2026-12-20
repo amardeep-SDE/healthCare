@@ -18,7 +18,7 @@ export const formatDate = (dateStr) => {
       month: "short",
       year: "numeric",
     });
-  } catch (e) {
+  } catch {
     return dateStr;
   }
 };

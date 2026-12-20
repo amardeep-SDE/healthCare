@@ -1,5 +1,5 @@
 // src/views/Services.jsx
-import React, { useState } from "react";
+import React from "react";
 import { Link } from "react-router-dom";
 import { motion } from "framer-motion";
 import { useTranslation } from "react-i18next";
@@ -110,8 +110,7 @@ const getClinicalTreatments = (isHi) => [
 ];
 
 const Services = () => {
-  const [selectedCategory, setSelectedCategory] = useState("all");
-  const { t, i18n } = useTranslation();
+  const { i18n } = useTranslation();
   const isHi = i18n.language?.startsWith("hi");
 
   return (

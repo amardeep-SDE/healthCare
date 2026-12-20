@@ -1,6 +1,7 @@
 // src/views/appointment/AppointmentBooking.jsx
 import React, { useState, useMemo, useCallback, memo } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   FiCalendar,
@@ -45,6 +46,8 @@ SlotButton.displayName = "SlotButton";
 export const AppointmentBooking = () => {
   const navigate = useNavigate();
   const location = useLocation();
+  const { i18n } = useTranslation();
+  const isHi = i18n.language?.startsWith("hi");
   const prefillState = location.state || {};
   const { user } = useAuthStore();
   const bookMutation = useBookAppointmentMutation();
@@ -220,12 +223,14 @@ export const AppointmentBooking = () => {
             </p>
           </div>
           <div className="text-center sm:text-right bg-indigo-50 dark:bg-gray-700/50 p-4 rounded-2xl border border-indigo-100 dark:border-gray-600">
-            <span className="text-xs text-gray-500 dark:text-gray-400 block">Consultation Fee</span>
+            <span className="text-xs text-gray-500 dark:text-gray-400 block">
+              {isHi ? "परामर्श शुल्क" : "Consultation Fee"}
+            </span>
             <span className="text-2xl font-black text-indigo-600 dark:text-indigo-400">
               {formatCurrency(DOCTOR_INFO.consultationFee)}
             </span>
             <span className="text-[11px] text-emerald-600 dark:text-emerald-400 block mt-0.5">
-              ✓ Free Follow-up in 7 days
+              {isHi ? "✓ 7 दिनों में मुफ्त फॉलो-अप" : "✓ Free Follow-up in 7 days"}
             </span>
           </div>
         </div>
@@ -241,9 +246,9 @@ export const AppointmentBooking = () => {
               />
 
               {[
-                { s: 1, label: "Mode & Time" },
-                { s: 2, label: "Patient Case" },
-                { s: 3, label: "Payment & Confirm" },
+                { s: 1, label: isHi ? "माध्यम व समय" : "Mode & Time" },
+                { s: 2, label: isHi ? "मरीज़ विवरण" : "Patient Case" },
+                { s: 3, label: isHi ? "भुगतान व पुष्टि" : "Payment & Confirm" },
               ].map(({ s, label }) => (
                 <div key={s} className="relative z-10 flex flex-col items-center">
                   <div
