@@ -1,8 +1,8 @@
 // controllers/orderController.js
-import mongoose from "mongoose";
 import Order from "../models/orderModel.js";
 import { resolveVerifiedPaymentData } from "../utils/razorpayHelper.js";
 import { buildPaymentReceiptPdf } from "../utils/generateReceiptPdf.js";
+import { findDocByIdOrCode, updateDocByIdOrCode } from "../utils/mongoLookup.js";
 
 // @desc    Place a new dispensary order
 // @route   POST /api/orders
@@ -78,20 +78,10 @@ export const getAllOrdersForDoctor = async (req, res) => {
 export const updateOrderStatus = async (req, res) => {
   try {
     const { status } = req.body;
-    const order = await Order.findByIdAndUpdate(
-      req.params.id,
-      { status },
-      { new: true }
-    );
+    const order = await updateDocByIdOrCode(Order, req.params.id, "orderCode", { status });
 
     if (!order) {
-      const byCode = await Order.findOneAndUpdate(
-        { orderCode: req.params.id },
-        { status },
-        { new: true }
-      );
-      if (!byCode) return res.status(404).json({ message: "Order not found" });
-      return res.json(byCode);
+      return res.status(404).json({ message: "Order not found" });
     }
 
     res.json(order);
@@ -106,10 +96,7 @@ export const updateOrderStatus = async (req, res) => {
 export const downloadOrderReceipt = async (req, res) => {
   try {
     const { id } = req.params;
-    let order = mongoose.Types.ObjectId.isValid(id) ? await Order.findById(id) : null;
-    if (!order) {
-      order = await Order.findOne({ orderCode: id });
-    }
+    const order = await findDocByIdOrCode(Order, id, "orderCode");
 
     const invoiceData = order || {
       orderCode: id,

@@ -1,8 +1,8 @@
 // controllers/appointmentController.js
-import mongoose from "mongoose";
 import Appointment from "../models/appointmentModel.js";
 import { resolveVerifiedPaymentData } from "../utils/razorpayHelper.js";
 import { buildPaymentReceiptPdf } from "../utils/generateReceiptPdf.js";
+import { findDocByIdOrCode, updateDocByIdOrCode } from "../utils/mongoLookup.js";
 
 // @desc    Book a new consultation (Online or In-Clinic)
 // @route   POST /api/appointments
@@ -86,21 +86,9 @@ export const updateAppointmentStatus = async (req, res) => {
     const { id } = req.params;
     const { status } = req.body;
 
-    const appointment = await Appointment.findByIdAndUpdate(
-      id,
-      { status },
-      { new: true }
-    );
-
+    const appointment = await updateDocByIdOrCode(Appointment, id, "appointmentCode", { status });
     if (!appointment) {
-      // Also support lookup by appointmentCode
-      const byCode = await Appointment.findOneAndUpdate(
-        { appointmentCode: id },
-        { status },
-        { new: true }
-      );
-      if (!byCode) return res.status(404).json({ message: "Appointment not found" });
-      return res.json(byCode);
+      return res.status(404).json({ message: "Appointment not found" });
     }
 
     res.json(appointment);
@@ -115,20 +103,12 @@ export const updateAppointmentStatus = async (req, res) => {
 export const cancelAppointment = async (req, res) => {
   try {
     const { id } = req.params;
-    const appointment = await Appointment.findByIdAndUpdate(
-      id,
-      { status: "Cancelled" },
-      { new: true }
-    );
+    const appointment = await updateDocByIdOrCode(Appointment, id, "appointmentCode", {
+      status: "Cancelled",
+    });
 
     if (!appointment) {
-      const byCode = await Appointment.findOneAndUpdate(
-        { appointmentCode: id },
-        { status: "Cancelled" },
-        { new: true }
-      );
-      if (!byCode) return res.status(404).json({ message: "Appointment not found" });
-      return res.json(byCode);
+      return res.status(404).json({ message: "Appointment not found" });
     }
 
     res.json({ message: "Appointment cancelled successfully", appointment });
@@ -143,12 +123,7 @@ export const cancelAppointment = async (req, res) => {
 export const downloadAppointmentReceipt = async (req, res) => {
   try {
     const { id } = req.params;
-    let appointment = mongoose.Types.ObjectId.isValid(id)
-      ? await Appointment.findById(id)
-      : null;
-    if (!appointment) {
-      appointment = await Appointment.findOne({ appointmentCode: id });
-    }
+    const appointment = await findDocByIdOrCode(Appointment, id, "appointmentCode");
 
     const receiptData = appointment || {
       appointmentCode: id,

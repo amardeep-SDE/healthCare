@@ -33,11 +33,18 @@ const __dirname = path.dirname(__filename);
 const app = express();
 const server = http.createServer(app);
 
-// Initialize Socket.io with CORS for Tele-Consultation Room
-const clientUrl = process.env.CLIENT_URL || "http://localhost:5173";
+// Initialize Socket.io & Express CORS (supports comma-separated CLIENT_URLs cleanly)
+const rawOrigins = (process.env.CLIENT_URL || "")
+  .split(",")
+  .map((url) => url.trim().replace(/\/+$/, ""))
+  .filter(Boolean);
+const allowedOrigins = Array.from(
+  new Set([...rawOrigins, "http://localhost:5173", "http://127.0.0.1:5173"])
+);
+
 const io = new Server(server, {
   cors: {
-    origin: [clientUrl, "http://localhost:5173", "http://127.0.0.1:5173"],
+    origin: allowedOrigins,
     methods: ["GET", "POST", "PUT", "PATCH", "DELETE"],
     credentials: true,
   },
@@ -49,7 +56,7 @@ setupConsultationSocket(io);
 // Middleware
 app.use(
   cors({
-    origin: [clientUrl, "http://localhost:5173", "http://127.0.0.1:5173"],
+    origin: allowedOrigins,
     credentials: true,
   })
 );

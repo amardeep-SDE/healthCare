@@ -1,8 +1,8 @@
 // controllers/prescriptionController.js
-import mongoose from "mongoose";
 import Prescription from "../models/prescriptionModel.js";
 import Appointment from "../models/appointmentModel.js";
 import { buildPrescriptionPdf } from "../utils/generatePrescriptionPdf.js";
+import { findDocByIdOrCode, updateDocByIdOrCode } from "../utils/mongoLookup.js";
 
 // @desc    Issue a digital prescription
 // @route   POST /api/prescriptions
@@ -34,8 +34,9 @@ export const issuePrescription = async (req, res) => {
 
     // Mark appointment as prescription given
     if (appointmentId) {
-      await Appointment.findByIdAndUpdate(appointmentId, { prescriptionGiven: true });
-      await Appointment.findOneAndUpdate({ appointmentCode: appointmentId }, { prescriptionGiven: true });
+      await updateDocByIdOrCode(Appointment, appointmentId, "appointmentCode", {
+        prescriptionGiven: true,
+      });
     }
 
     res.status(201).json(saved);
@@ -61,12 +62,8 @@ export const getAllPrescriptions = async (req, res) => {
 // @access  Public
 export const getPrescriptionById = async (req, res) => {
   try {
-    const rx = await Prescription.findById(req.params.id);
-    if (!rx) {
-      const byCode = await Prescription.findOne({ rxCode: req.params.id });
-      if (!byCode) return res.status(404).json({ message: "Prescription not found" });
-      return res.json(byCode);
-    }
+    const rx = await findDocByIdOrCode(Prescription, req.params.id, "rxCode");
+    if (!rx) return res.status(404).json({ message: "Prescription not found" });
     res.json(rx);
   } catch (error) {
     res.status(500).json({ message: error.message });
@@ -78,12 +75,7 @@ export const getPrescriptionById = async (req, res) => {
 // @access  Public / Patient / Doctor
 export const downloadPrescriptionPdf = async (req, res) => {
   try {
-    let rx = mongoose.Types.ObjectId.isValid(req.params.id)
-      ? await Prescription.findById(req.params.id)
-      : null;
-    if (!rx) {
-      rx = await Prescription.findOne({ rxCode: req.params.id });
-    }
+    let rx = await findDocByIdOrCode(Prescription, req.params.id, "rxCode");
 
     if (!rx) {
       // Create a fallback sample prescription so it renders nicely even with sample ids

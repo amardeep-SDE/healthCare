@@ -1,5 +1,6 @@
 // controllers/patientCaseController.js
 import PatientCase from "../models/patientCaseModel.js";
+import { findDocByIdOrCode, updateDocByIdOrCode } from "../utils/mongoLookup.js";
 
 // @desc    Get all patients in directory (Supports 1000s of records with search & filter)
 // @route   GET /api/patients
@@ -44,7 +45,7 @@ export const getPatientsDirectory = async (req, res) => {
 // @access  Public / Doctor
 export const getPatientCase = async (req, res) => {
   try {
-    const patientCase = await PatientCase.findById(req.params.id);
+    const patientCase = await findDocByIdOrCode(PatientCase, req.params.id);
     if (!patientCase) {
       return res.status(404).json({ message: "Patient case file not found" });
     }
@@ -60,11 +61,9 @@ export const getPatientCase = async (req, res) => {
 export const updateDoctorNote = async (req, res) => {
   try {
     const { doctorNotes } = req.body;
-    const patientCase = await PatientCase.findByIdAndUpdate(
-      req.params.id,
-      { doctorNotes },
-      { new: true }
-    );
+    const patientCase = await updateDocByIdOrCode(PatientCase, req.params.id, null, {
+      doctorNotes,
+    });
     if (!patientCase) {
       return res.status(404).json({ message: "Patient case file not found" });
     }
@@ -80,7 +79,7 @@ export const updateDoctorNote = async (req, res) => {
 export const updateSymptomSeverity = async (req, res) => {
   try {
     const { symptomIndex, severity } = req.body;
-    const patientCase = await PatientCase.findById(req.params.id);
+    const patientCase = await findDocByIdOrCode(PatientCase, req.params.id);
 
     if (!patientCase) {
       return res.status(404).json({ message: "Patient case file not found" });
@@ -110,7 +109,7 @@ export const updateSymptomSeverity = async (req, res) => {
 export const uploadDocument = async (req, res) => {
   try {
     const { title, type, fileUrl, doctorNotes } = req.body;
-    const patientCase = await PatientCase.findById(req.params.id);
+    const patientCase = await findDocByIdOrCode(PatientCase, req.params.id);
 
     if (!patientCase) {
       return res.status(404).json({ message: "Patient case file not found" });
