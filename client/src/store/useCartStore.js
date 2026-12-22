@@ -1,13 +1,12 @@
 // src/store/useCartStore.js
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
-import { INITIAL_ORDERS } from "../data/homeopathyData";
 
 export const useCartStore = create(
   persist(
     (set, get) => ({
       cart: [],
-      orders: INITIAL_ORDERS,
+      orders: [],
       isCartOpen: false,
 
       setIsCartOpen: (open) => set({ isCartOpen: open }),

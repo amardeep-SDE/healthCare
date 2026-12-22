@@ -116,27 +116,8 @@ export const ConsultationRoom = () => {
   const [isRxModalOpen, setIsRxModalOpen] = useState(false);
   const [callDuration, setCallDuration] = useState(0);
 
-  // In-Call Chat Messages State
-  const [messages, setMessages] = useState([
-    {
-      id: 1,
-      sender: "Dr. Rashi Shrivastava",
-      time: "11:30 AM",
-      text: "Namaste Ananya! Can you hear and see me clearly? How is the skin itching on your hands and neck today?",
-    },
-    {
-      id: 2,
-      sender: "Ananya Sharma",
-      time: "11:31 AM",
-      text: "Hello Doctor! Yes, audio and video are crystal clear. The itching is about 60% better, but yesterday after eating sour curd I had mild redness.",
-    },
-    {
-      id: 3,
-      sender: "Dr. Rashi Shrivastava",
-      time: "11:32 AM",
-      text: "Remember, in Homeopathy sour foods like curd and pickles can act as antidotes to Graphites. Please avoid them for the next 7 days.",
-    },
-  ]);
+  // In-Call Chat Messages State (hydrated from DB/Socket)
+  const [messages, setMessages] = useState([]);
 
   const [inputMessage, setInputMessage] = useState("");
   const [isSocketConnected, setIsSocketConnected] = useState(socket.connected);
@@ -222,10 +203,19 @@ export const ConsultationRoom = () => {
     s.on("user_typing", handleUserTyping);
     s.on("user_stop_typing", handleUserStopTyping);
 
-    // Fetch initial chat messages from backend if available
+    // Fetch initial chat messages from backend DB (null when offline)
     api.fetchChatMessages(currentRoom).then((backendMsgs) => {
-      if (Array.isArray(backendMsgs) && backendMsgs.length > 0) {
+      if (Array.isArray(backendMsgs)) {
         setMessages(backendMsgs);
+      } else {
+        setMessages([
+          {
+            id: "welcome-offline",
+            sender: "Dr. Rashi Shrivastava",
+            time: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
+            text: `Namaste! Welcome to consultation room ${currentRoom}. Share your symptoms or reports here.`,
+          },
+        ]);
       }
     });
 

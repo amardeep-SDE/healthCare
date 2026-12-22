@@ -12,7 +12,7 @@ import {
   FiShoppingCart,
   FiDownload,
 } from "react-icons/fi";
-import { useCartStore } from "../../store/useCartStore";
+import { useMyOrdersQuery } from "../../hooks/useAppointmentsQuery";
 import { formatCurrency } from "../../utils/formatters";
 import { downloadPaymentReceipt } from "../../utils/receiptDownload";
 import { Badge } from "../../components/common/Badge";
@@ -20,7 +20,7 @@ import { Badge } from "../../components/common/Badge";
 export const OrderTracking = () => {
   const { i18n } = useTranslation();
   const isHi = i18n.language?.startsWith("hi");
-  const { orders } = useCartStore();
+  const { data: orders = [], isLoading } = useMyOrdersQuery();
 
   const steps = [
     { title: "Order Placed", desc: "Payment received & verified" },
@@ -67,7 +67,11 @@ export const OrderTracking = () => {
           </Link>
         </div>
 
-        {orders.length === 0 ? (
+        {isLoading ? (
+          <div className="min-h-[250px] flex items-center justify-center">
+            <div className="animate-spin rounded-full h-10 w-10 border-b-2 border-indigo-600" />
+          </div>
+        ) : orders.length === 0 ? (
           <div className="bg-white dark:bg-gray-800 rounded-3xl p-12 text-center border border-gray-100 dark:border-gray-700">
             <FiPackage className="text-4xl text-gray-300 dark:text-gray-600 mx-auto mb-3" />
             <h3 className="text-base font-bold text-gray-800 dark:text-gray-200">

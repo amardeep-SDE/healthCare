@@ -49,11 +49,15 @@ export const placeOrder = async (req, res) => {
 };
 
 // @desc    Get patient orders
-// @route   GET /api/orders/my-orders
+// @route   GET /api/orders
 // @access  Private / Patient
 export const getMyOrders = async (req, res) => {
   try {
-    const orders = await Order.find().sort({ createdAt: -1 });
+    const query =
+      req.user?._id && req.user.role === "patient"
+        ? { $or: [{ patient: req.user._id }, { patient: null }] }
+        : {};
+    const orders = await Order.find(query).sort({ createdAt: -1 });
     res.json(orders);
   } catch (error) {
     res.status(500).json({ message: error.message });

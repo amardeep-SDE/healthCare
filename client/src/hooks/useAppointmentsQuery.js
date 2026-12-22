@@ -10,6 +10,7 @@ export const QUERY_KEYS = {
   MEDICINES: ["medicines"],
   PATIENTS_DIRECTORY: ["patients_directory"],
   DOCTOR_ORDERS: ["doctor_orders"],
+  MY_ORDERS: ["my_orders"],
 };
 
 // 1. Appointments Query
@@ -152,6 +153,14 @@ export const useDoctorOrdersQuery = () => {
   });
 };
 
+// 11b. Patient Orders Query (Live DB Sync)
+export const useMyOrdersQuery = () => {
+  return useQuery({
+    queryKey: QUERY_KEYS.MY_ORDERS,
+    queryFn: api.fetchMyOrders,
+  });
+};
+
 // 12. Doctor Update Order Status
 export const useUpdateOrderStatusMutation = () => {
   const queryClient = useQueryClient();
@@ -160,6 +169,7 @@ export const useUpdateOrderStatusMutation = () => {
     mutationFn: api.updateOrderStatus,
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: QUERY_KEYS.DOCTOR_ORDERS });
+      queryClient.invalidateQueries({ queryKey: QUERY_KEYS.MY_ORDERS });
       toast.success("Order status updated successfully!");
     },
   });

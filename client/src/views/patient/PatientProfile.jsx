@@ -47,6 +47,7 @@ export const PatientProfile = () => {
   const [isEditing, setIsEditing] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [patientCaseId, setPatientCaseId] = useState(null);
+  const [registeredSince, setRegisteredSince] = useState("Active Clinic Member");
 
   // Profile Form State
   const [profileData, setProfileData] = useState({
@@ -54,13 +55,13 @@ export const PatientProfile = () => {
     email: user?.email || "ananya.sharma@example.com",
     phone: user?.phone || "+91 98765 11223",
     age: user?.age || 26,
-    dob: "1999-04-14",
+    dob: user?.dob || "1999-04-14",
     gender: user?.gender || "Female",
     bloodGroup: user?.bloodGroup || "O+",
     height: user?.height || 165, // cm
     weight: user?.weight || 58, // kg
-    address: user?.address || "Flat 402, Green Valley Apts, Kolar Road, Bhopal, MP - 462042",
-    emergencyContact: user?.emergencyContact || "+91 98222 33445 (Father - Rajesh Sharma)",
+    address: user?.address || "",
+    emergencyContact: user?.emergencyContact || "",
     // Homeopathic Specific Constitutional Data
     thermalPreference: "Chilly (Sensitive to cold wind & water)",
     allergies: ["Dust Mites", "Synthetic Detergents", "Sour curd"],
@@ -70,33 +71,8 @@ export const PatientProfile = () => {
     sleepQuality: "Troubled during skin itch flare-ups, usually 7 hours",
   });
 
-  // Health Locker Uploaded Documents
-  const [documents, setDocuments] = useState([
-    {
-      id: "DOC-101",
-      title: "Complete Blood Count (CBC) & ESR",
-      type: "Lab Report (PDF)",
-      date: "2026-10-14",
-      size: "2.4 MB",
-      doctorNotes: "Elevated Eosinophil count indicative of allergic diathesis.",
-    },
-    {
-      id: "DOC-102",
-      title: "Skin Flare-up Photo (Neck & Forearms)",
-      type: "Clinical Photo (JPG)",
-      date: "2026-10-15",
-      size: "1.2 MB",
-      doctorNotes: "Initial visit baseline image. Erythematous dry scaly patch.",
-    },
-    {
-      id: "DOC-103",
-      title: "Serum IgE Allergy Profile Report",
-      type: "Lab Report (PDF)",
-      date: "2026-10-28",
-      size: "3.1 MB",
-      doctorNotes: "High IgE levels (340 IU/ml). Confirms atopic tendency.",
-    },
-  ]);
+  // Health Locker Uploaded Documents (hydrated dynamically from DB)
+  const [documents, setDocuments] = useState([]);
 
   // Hydrate profile & Health Locker documents from backend DB / local cache
   useEffect(() => {
@@ -112,6 +88,19 @@ export const PatientProfile = () => {
 
       if (patientCase?._id) {
         setPatientCaseId(patientCase._id);
+      }
+
+      const regDateRaw = remoteUser?.createdAt || patientCase?.createdAt;
+      if (regDateRaw) {
+        const parsedReg = new Date(regDateRaw);
+        if (!Number.isNaN(parsedReg.getTime())) {
+          setRegisteredSince(
+            `Registered Since ${parsedReg.toLocaleDateString("en-US", {
+              month: "short",
+              year: "numeric",
+            })}`
+          );
+        }
       }
 
       setProfileData((prev) => ({
@@ -151,7 +140,7 @@ export const PatientProfile = () => {
           : {}),
       }));
 
-      if (Array.isArray(patientCase?.documents) && patientCase.documents.length > 0) {
+      if (Array.isArray(patientCase?.documents)) {
         setDocuments(
           patientCase.documents.map((doc) => ({
             ...doc,
@@ -161,11 +150,11 @@ export const PatientProfile = () => {
       } else {
         try {
           const cachedDocs = JSON.parse(localStorage.getItem("hp_patient_documents") || "[]");
-          if (Array.isArray(cachedDocs) && cachedDocs.length > 0) {
+          if (Array.isArray(cachedDocs)) {
             setDocuments(cachedDocs);
           }
         } catch {
-          // keep default documents
+          setDocuments([]);
         }
       }
     };
@@ -356,7 +345,7 @@ export const PatientProfile = () => {
             <div>
               <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2 mb-1">
                 <span className="font-mono text-xs font-bold text-indigo-600 dark:text-indigo-400 bg-indigo-50 dark:bg-indigo-950/50 px-2.5 py-0.5 rounded-lg border border-indigo-100 dark:border-indigo-900">
-                  Patient ID: HP-PAT-8841
+                  Patient ID: HP-{String(patientCaseId || user?._id || "CLINIC").slice(-6).toUpperCase()}
                 </span>
                 <span className="text-xs px-2.5 py-0.5 rounded-lg bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 font-semibold">
                   Blood Group: {profileData.bloodGroup}
@@ -368,7 +357,7 @@ export const PatientProfile = () => {
               </h1>
 
               <p className="text-xs sm:text-sm text-gray-500 dark:text-gray-400 mt-1">
-                Primary Doctor: <strong className="text-indigo-600 dark:text-indigo-400">Dr. Rashi Shrivastava (BHMS)</strong> • Registered Since Oct 2026
+                Primary Doctor: <strong className="text-indigo-600 dark:text-indigo-400">Dr. Rashi Shrivastava (BHMS)</strong> • {registeredSince}
               </p>
 
               <div className="flex flex-wrap items-center gap-4 text-xs text-gray-500 dark:text-gray-400 mt-3">

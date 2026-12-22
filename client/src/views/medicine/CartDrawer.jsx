@@ -2,8 +2,10 @@
 import React, { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { FiX, FiTrash2, FiPlus, FiMinus, FiShoppingBag, FiCheckCircle } from "react-icons/fi";
+import { useQueryClient } from "@tanstack/react-query";
 import { useCartStore } from "../../store/useCartStore";
 import { useAuthStore } from "../../store/useAuthStore";
+import { QUERY_KEYS } from "../../hooks/useAppointmentsQuery";
 import { formatCurrency } from "../../utils/formatters";
 import { initiateRazorpayPayment } from "../../utils/razorpayCheckout";
 import { api } from "../../services/api";
@@ -11,6 +13,7 @@ import { CouponBox } from "../../components/common/CouponBox";
 import toast from "react-hot-toast";
 
 export const CartDrawer = () => {
+  const queryClient = useQueryClient();
   const {
     cart,
     isCartOpen,
@@ -22,11 +25,15 @@ export const CartDrawer = () => {
   } = useCartStore();
 
   const { user } = useAuthStore();
-  const [address, setAddress] = useState(
-    "Flat 402, Green Valley Apts, Kolar Road, Bhopal, MP - 462042"
-  );
+  const [address, setAddress] = useState(user?.address || "");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [appliedCoupon, setAppliedCoupon] = useState(null);
+
+  useEffect(() => {
+    if (!address && user?.address) {
+      setAddress(user.address);
+    }
+  }, [address, user?.address]);
 
   const total = getCartTotal();
   const payableTotal = appliedCoupon
@@ -108,6 +115,9 @@ export const CartDrawer = () => {
         ...orderPayload,
         id: savedRemote?.id || savedRemote?.orderCode,
       });
+
+      queryClient.invalidateQueries({ queryKey: QUERY_KEYS.MY_ORDERS });
+      queryClient.invalidateQueries({ queryKey: QUERY_KEYS.DOCTOR_ORDERS });
 
       const paymentMsg = order.razorpayPaymentId ? ` (Ref: ${order.razorpayPaymentId})` : "";
       toast.success(`Order Placed! Order ID: ${order.id}${paymentMsg}`, { icon: "📦" });

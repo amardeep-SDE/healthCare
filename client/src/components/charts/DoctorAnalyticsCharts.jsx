@@ -3,35 +3,57 @@ import React, { useMemo, useState } from "react";
 import { FiBarChart2, FiPieChart } from "react-icons/fi";
 import { formatCurrency } from "../../utils/formatters";
 
-const WEEK_DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Today"];
-const BASE_COUNTS = [3, 4, 3, 5, 4, 6];
+const DAY_FORMATTER = new Intl.DateTimeFormat("en-US", { weekday: "short" });
+
+const toLocalIsoDate = (dateInput) => {
+  if (!dateInput) return null;
+  if (typeof dateInput === "string" && /^\d{4}-\d{2}-\d{2}$/.test(dateInput.trim())) {
+    return dateInput.trim();
+  }
+  const parsed = new Date(dateInput);
+  if (Number.isNaN(parsed.getTime())) return null;
+  const year = parsed.getFullYear();
+  const month = String(parsed.getMonth() + 1).padStart(2, "0");
+  const day = String(parsed.getDate()).padStart(2, "0");
+  return `${year}-${month}-${day}`;
+};
 
 /**
  * Clinic revenue & booking breakdown charts rendered on the Doctor Admin Dashboard.
  */
 export const DoctorAnalyticsCharts = ({ appointments = [] }) => {
-  const [activeBarIdx, setActiveBarIdx] = useState(WEEK_DAYS.length - 1);
+  const [activeBarIdx, setActiveBarIdx] = useState(6);
 
   const weeklyStats = useMemo(() => {
-    const todayCount = Math.max(1, appointments.length);
-    const avgFee =
-      appointments.length > 0
-        ? Math.round(
-            appointments.reduce((s, a) => s + Number(a.fee || 200), 0) / appointments.length
-          )
-        : 200;
+    const today = new Date();
+    const bucketMap = new Map();
+    const days = [];
 
-    const bars = WEEK_DAYS.map((day, idx) => {
-      const consults = idx === WEEK_DAYS.length - 1 ? todayCount : BASE_COUNTS[idx];
-      const revenue =
-        idx === WEEK_DAYS.length - 1
-          ? appointments.reduce((s, a) => s + Number(a.fee || 200), 0) || consults * 200
-          : consults * avgFee;
-      return { day, consults, revenue };
-    });
+    for (let offset = -6; offset <= 0; offset += 1) {
+      const d = new Date(today);
+      d.setDate(today.getDate() + offset);
+      const iso = toLocalIsoDate(d);
+      const entry = {
+        iso,
+        day: offset === 0 ? "Today" : DAY_FORMATTER.format(d),
+        consults: 0,
+        revenue: 0,
+      };
+      bucketMap.set(iso, entry);
+      days.push(entry);
+    }
 
-    const maxConsults = Math.max(...bars.map((b) => b.consults), 1);
-    return { bars, maxConsults };
+    for (const app of appointments) {
+      const key = toLocalIsoDate(app.date || app.createdAt);
+      if (key && bucketMap.has(key)) {
+        const bucket = bucketMap.get(key);
+        bucket.consults += 1;
+        bucket.revenue += Number(app.fee || 200);
+      }
+    }
+
+    const maxConsults = Math.max(...days.map((b) => b.consults), 1);
+    return { bars: days, maxConsults };
   }, [appointments]);
 
   const breakdown = useMemo(() => {

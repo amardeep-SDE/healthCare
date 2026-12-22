@@ -13,8 +13,12 @@ import {
 import { FaHeartbeat, FaNotesMedical, FaPills } from "react-icons/fa";
 import { useTranslation } from "react-i18next";
 import { useAuthStore } from "../../store/useAuthStore";
-import { useAppointmentsQuery, usePatientTracingQuery, usePrescriptionsQuery } from "../../hooks/useAppointmentsQuery";
-import { useCartStore } from "../../store/useCartStore";
+import {
+  useAppointmentsQuery,
+  usePatientTracingQuery,
+  usePrescriptionsQuery,
+  useMyOrdersQuery,
+} from "../../hooks/useAppointmentsQuery";
 import HealthTracker from "./HealthTracker";
 import PrescriptionVault from "./PrescriptionVault";
 import MyAppointments from "./MyAppointments";
@@ -29,7 +33,7 @@ export const PatientDashboard = () => {
   const { data: appointments = [] } = useAppointmentsQuery();
   const { data: tracing } = usePatientTracingQuery();
   const { data: prescriptions = [] } = usePrescriptionsQuery();
-  const { orders } = useCartStore();
+  const { data: orders = [] } = useMyOrdersQuery();
 
   // Next Upcoming Appointment - Memoized
   const nextAppointment = useMemo(() => {
@@ -110,7 +114,7 @@ export const PatientDashboard = () => {
             </div>
             <span className="text-xs text-gray-500 dark:text-gray-400 font-medium">Symptom Recovery</span>
             <div className="text-2xl font-black text-emerald-600 dark:text-emerald-400 mt-1">
-              {tracing?.overallImprovement || 70}%
+              {tracing?.overallImprovement ?? 0}%
             </div>
           </div>
 

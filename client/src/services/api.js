@@ -41,7 +41,7 @@ export const api = {
       });
       if (!res.ok) throw new Error("Server response not ok");
       const data = await res.json();
-      if (Array.isArray(data) && data.length > 0) {
+      if (Array.isArray(data)) {
         // Map _id and appointmentCode to id for frontend compatibility
         const formatted = data.map((a) => ({
           ...a,
@@ -139,7 +139,7 @@ export const api = {
       });
       if (!res.ok) throw new Error("Server response not ok");
       const data = await res.json();
-      if (Array.isArray(data) && data.length > 0) {
+      if (Array.isArray(data)) {
         const formatted = data.map((rx) => ({
           ...rx,
           id: rx.rxCode || rx._id,
@@ -201,11 +201,11 @@ export const api = {
       });
       if (res.ok) {
         const data = await res.json();
-        const patientCase = Array.isArray(data.patients) ? data.patients[0] : null;
+        const patientCase = Array.isArray(data.patients) ? data.patients[0] || null : null;
         if (patientCase) {
           setStoredData("hp_patient_tracing_api", patientCase);
-          return patientCase;
         }
+        return patientCase;
       }
     } catch (err) {
       console.warn("⚠️ Patient tracing offline fallback:", err.message);
@@ -331,7 +331,7 @@ export const api = {
       const res = await fetch(query, { headers, signal: AbortSignal.timeout(3000) });
       if (res.ok) {
         const data = await res.json();
-        if (Array.isArray(data.patients) && data.patients.length > 0) {
+        if (Array.isArray(data.patients)) {
           const formatted = data.patients.map((p) => ({
             ...p,
             id: p._id || p.id,
@@ -388,10 +388,11 @@ export const api = {
       });
       if (res.ok) {
         const data = await res.json();
-        if (Array.isArray(data) && data.length > 0) {
+        if (Array.isArray(data)) {
           const formatted = data.map((o) => ({
             ...o,
             id: o.orderCode || o._id,
+            date: o.date || o.createdAt?.split("T")[0] || "",
           }));
           setStoredData("hp_orders", formatted);
           return formatted;
@@ -399,6 +400,31 @@ export const api = {
       }
     } catch (err) {
       console.warn("⚠️ Doctor orders offline fallback:", err.message);
+    }
+    return getStoredData("hp_orders", INITIAL_ORDERS);
+  },
+
+  async fetchMyOrders() {
+    try {
+      const headers = await getAuthHeaders();
+      const res = await fetch(`${API_BASE_URL}/orders`, {
+        headers,
+        signal: AbortSignal.timeout(4000),
+      });
+      if (res.ok) {
+        const data = await res.json();
+        if (Array.isArray(data)) {
+          const formatted = data.map((o) => ({
+            ...o,
+            id: o.orderCode || o._id,
+            date: o.date || o.createdAt?.split("T")[0] || "",
+          }));
+          setStoredData("hp_orders", formatted);
+          return formatted;
+        }
+      }
+    } catch (err) {
+      console.warn("⚠️ Patient orders offline fallback:", err.message);
     }
     return getStoredData("hp_orders", INITIAL_ORDERS);
   },
@@ -443,12 +469,12 @@ export const api = {
       });
       if (res.ok) {
         const messages = await res.json();
-        return messages;
+        return Array.isArray(messages) ? messages : [];
       }
     } catch (err) {
       console.warn("⚠️ Chat fetch offline fallback:", err.message);
     }
-    return [];
+    return null;
   },
 
   async sendChatMessage(msgData) {

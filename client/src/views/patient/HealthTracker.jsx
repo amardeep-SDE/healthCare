@@ -65,15 +65,35 @@ export const HealthTracker = () => {
 
   const handleSymptomChange = useCallback(
     (index, severity) => {
-      updateMutation.mutate({ index, severity });
+      updateMutation.mutate({ index, severity, patientId: tracing?._id });
     },
-    [updateMutation]
+    [updateMutation, tracing?._id]
   );
 
-  if (isLoading || !tracing) {
+  if (isLoading) {
     return (
       <div className="min-h-[400px] flex items-center justify-center">
         <div className="animate-spin rounded-full h-10 w-10 border-b-2 border-indigo-600"></div>
+      </div>
+    );
+  }
+
+  if (!tracing) {
+    return (
+      <div className="bg-white dark:bg-gray-800 rounded-3xl p-10 text-center border border-gray-100 dark:border-gray-700 space-y-3">
+        <FaNotesMedical className="text-4xl text-indigo-400 mx-auto" />
+        <h3 className="text-lg font-bold text-gray-900 dark:text-white">
+          No Active Clinical Case Record Yet
+        </h3>
+        <p className="text-xs sm:text-sm text-gray-500 dark:text-gray-400 max-w-md mx-auto">
+          Once you complete a consultation with Dr. Rashi Shrivastava, your constitutional case sheet and live symptom severity tracker will appear here.
+        </p>
+        <Link
+          to="/appointment"
+          className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow"
+        >
+          <FiPlusCircle /> Book Consultation
+        </Link>
       </div>
     );
   }
