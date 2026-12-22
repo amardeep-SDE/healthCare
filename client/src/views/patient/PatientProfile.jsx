@@ -49,13 +49,13 @@ export const PatientProfile = () => {
   const [patientCaseId, setPatientCaseId] = useState(null);
   const [registeredSince, setRegisteredSince] = useState("Active Clinic Member");
 
-  // Profile Form State
+  // Profile Form State (hydrated from API; empty cleanly when unrecorded)
   const [profileData, setProfileData] = useState({
-    name: user?.name || "Ananya Sharma",
-    email: user?.email || "ananya.sharma@example.com",
-    phone: user?.phone || "+91 98765 11223",
-    age: user?.age || 26,
-    dob: user?.dob || "1999-04-14",
+    name: user?.name || "",
+    email: user?.email || "",
+    phone: user?.phone || "",
+    age: user?.age || "",
+    dob: user?.dob || "",
     gender: user?.gender || "Female",
     bloodGroup: user?.bloodGroup || "O+",
     height: user?.height || 165, // cm
@@ -63,12 +63,12 @@ export const PatientProfile = () => {
     address: user?.address || "",
     emergencyContact: user?.emergencyContact || "",
     // Homeopathic Specific Constitutional Data
-    thermalPreference: "Chilly (Sensitive to cold wind & water)",
-    allergies: ["Dust Mites", "Synthetic Detergents", "Sour curd"],
-    chronicConditions: ["Atopic Dermatitis (Eczema)", "Mild Sinusitis"],
-    familyHistory: "Mother has Psoriasis; Grandfather had Bronchial Asthma",
-    dietHabits: "Vegetarian, Prefers sweet & salty foods, Appetite moderate",
-    sleepQuality: "Troubled during skin itch flare-ups, usually 7 hours",
+    thermalPreference: "",
+    allergies: [],
+    chronicConditions: [],
+    familyHistory: "",
+    dietHabits: "",
+    sleepQuality: "",
   });
 
   // Health Locker Uploaded Documents (hydrated dynamically from DB)
@@ -614,7 +614,7 @@ export const PatientProfile = () => {
                   🌡️ Thermal Reaction (Hot / Chilly Patient)
                 </span>
                 <p className="text-gray-600 dark:text-gray-300">
-                  {profileData.thermalPreference}
+                  {profileData.thermalPreference || "Not recorded yet"}
                 </p>
                 <span className="text-[11px] text-indigo-600 dark:text-indigo-400 font-semibold block mt-2">
                   Helps doctor differentiate between remedies like Hepar Sulph (Chilly) vs Sulphur (Hot).
@@ -627,14 +627,20 @@ export const PatientProfile = () => {
                   <FaAllergies /> Known Allergies & Sensitivities
                 </span>
                 <div className="flex flex-wrap gap-2 mt-2">
-                  {profileData.allergies.map((alg, i) => (
-                    <span
-                      key={i}
-                      className="px-3 py-1 rounded-full bg-white dark:bg-gray-800 text-rose-700 dark:text-rose-300 text-xs font-semibold shadow-sm border border-rose-200 dark:border-rose-800"
-                    >
-                      {alg}
+                  {profileData.allergies.length > 0 ? (
+                    profileData.allergies.map((alg, i) => (
+                      <span
+                        key={i}
+                        className="px-3 py-1 rounded-full bg-white dark:bg-gray-800 text-rose-700 dark:text-rose-300 text-xs font-semibold shadow-sm border border-rose-200 dark:border-rose-800"
+                      >
+                        {alg}
+                      </span>
+                    ))
+                  ) : (
+                    <span className="text-xs text-gray-500 dark:text-gray-400">
+                      No allergies recorded in case file yet.
                     </span>
-                  ))}
+                  )}
                 </div>
               </div>
 
@@ -644,14 +650,20 @@ export const PatientProfile = () => {
                   🩺 Chronic & Past Conditions
                 </span>
                 <div className="flex flex-wrap gap-2 mt-2">
-                  {profileData.chronicConditions.map((cond, i) => (
-                    <span
-                      key={i}
-                      className="px-3 py-1 rounded-full bg-white dark:bg-gray-800 text-purple-700 dark:text-purple-300 text-xs font-semibold shadow-sm border border-purple-200 dark:border-purple-800"
-                    >
-                      {cond}
+                  {profileData.chronicConditions.length > 0 ? (
+                    profileData.chronicConditions.map((cond, i) => (
+                      <span
+                        key={i}
+                        className="px-3 py-1 rounded-full bg-white dark:bg-gray-800 text-purple-700 dark:text-purple-300 text-xs font-semibold shadow-sm border border-purple-200 dark:border-purple-800"
+                      >
+                        {cond}
+                      </span>
+                    ))
+                  ) : (
+                    <span className="text-xs text-gray-500 dark:text-gray-400">
+                      No chronic conditions recorded yet.
                     </span>
-                  ))}
+                  )}
                 </div>
               </div>
 
@@ -661,7 +673,7 @@ export const PatientProfile = () => {
                   🧬 Family Health History (Miasmatic Background)
                 </span>
                 <p className="text-gray-700 dark:text-gray-300">
-                  {profileData.familyHistory}
+                  {profileData.familyHistory || "Not recorded yet"}
                 </p>
               </div>
             </div>
@@ -672,14 +684,18 @@ export const PatientProfile = () => {
                 <span className="font-bold text-gray-700 dark:text-gray-300 block mb-1">
                   🥗 Diet & Cravings
                 </span>
-                <p className="text-gray-600 dark:text-gray-400">{profileData.dietHabits}</p>
+                <p className="text-gray-600 dark:text-gray-400">
+                  {profileData.dietHabits || "Not recorded yet"}
+                </p>
               </div>
 
               <div className="p-4 rounded-xl bg-gray-50 dark:bg-gray-900">
                 <span className="font-bold text-gray-700 dark:text-gray-300 block mb-1">
                   🌙 Sleep & Rest Patterns
                 </span>
-                <p className="text-gray-600 dark:text-gray-400">{profileData.sleepQuality}</p>
+                <p className="text-gray-600 dark:text-gray-400">
+                  {profileData.sleepQuality || "Not recorded yet"}
+                </p>
               </div>
             </div>
           </div>

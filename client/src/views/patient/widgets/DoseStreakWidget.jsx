@@ -5,15 +5,9 @@ import { FiCheckCircle, FiCircle, FiClock, FiShield, FiCalendar } from "react-ic
 import { FaFire, FaPills } from "react-icons/fa";
 import toast from "react-hot-toast";
 
-const STORAGE_KEY = "hp_dose_tracker_v1";
+const STORAGE_KEY = "hp_dose_tracker_v2";
 
 const getTodayKey = () => new Date().toISOString().split("T")[0];
-
-const DEFAULT_DOSES = [
-  { id: "morning-1", slot: "Morning (Empty Stomach)", time: "08:00 AM", remedy: "Graphites 200CH • 4 Pills" },
-  { id: "afternoon-1", slot: "Afternoon (30m Before Meal)", time: "01:30 PM", remedy: "Calendula Mother Tincture • External" },
-  { id: "night-1", slot: "Night (Before Sleep)", time: "09:30 PM", remedy: "Graphites 200CH • 4 Pills" },
-];
 
 const PRECAUTIONS = [
   "Keep 30 min gap before/after food",
@@ -29,7 +23,7 @@ export const DoseStreakWidget = ({ medicines = [] }) => {
 
   const dailyDoses = useMemo(() => {
     if (!Array.isArray(medicines) || medicines.length === 0) {
-      return DEFAULT_DOSES;
+      return [];
     }
 
     const slots = ["Morning (Empty Stomach)", "Afternoon", "Night (Before Sleep)"];
@@ -51,11 +45,11 @@ export const DoseStreakWidget = ({ medicines = [] }) => {
       return {
         date: todayKey,
         completedIds: [],
-        baseStreak: saved?.baseStreak || 6,
+        baseStreak: saved?.baseStreak || 0,
         rewardedToday: false,
       };
     } catch {
-      return { date: todayKey, completedIds: [], baseStreak: 6, rewardedToday: false };
+      return { date: todayKey, completedIds: [], baseStreak: 0, rewardedToday: false };
     }
   });
 
@@ -70,7 +64,8 @@ export const DoseStreakWidget = ({ medicines = [] }) => {
   const completedCount = dailyDoses.filter((d) => trackerState.completedIds.includes(d.id)).length;
   const allCompleted = dailyDoses.length > 0 && completedCount === dailyDoses.length;
   const currentStreak = trackerState.baseStreak + (allCompleted ? 1 : 0);
-  const progressPct = Math.round((completedCount / dailyDoses.length) * 100);
+  const progressPct =
+    dailyDoses.length > 0 ? Math.round((completedCount / dailyDoses.length) * 100) : 0;
 
   const toggleDose = (doseId) => {
     setTrackerState((prev) => {
@@ -134,53 +129,64 @@ export const DoseStreakWidget = ({ medicines = [] }) => {
 
       {/* Dose Checklist */}
       <div className="space-y-2.5">
-        {dailyDoses.map((dose) => {
-          const done = trackerState.completedIds.includes(dose.id);
-          return (
-            <button
-              key={dose.id}
-              type="button"
-              onClick={() => toggleDose(dose.id)}
-              className={`w-full text-left p-3 rounded-2xl border transition flex items-center justify-between gap-3 ${
-                done
-                  ? "bg-emerald-50/70 dark:bg-emerald-950/30 border-emerald-200 dark:border-emerald-800/60"
-                  : "bg-gray-50/80 dark:bg-gray-700/40 border-gray-200/80 dark:border-gray-600 hover:border-indigo-400"
-              }`}
-            >
-              <div className="flex items-center gap-3 min-w-0">
-                <span className="text-lg shrink-0">
-                  {done ? (
-                    <FiCheckCircle className="text-emerald-600 dark:text-emerald-400" />
-                  ) : (
-                    <FiCircle className="text-gray-400" />
-                  )}
-                </span>
-                <div className="min-w-0">
-                  <span
-                    className={`block text-xs font-bold truncate ${
-                      done ? "line-through text-gray-500 dark:text-gray-400" : "text-gray-900 dark:text-white"
-                    }`}
-                  >
-                    {dose.remedy}
-                  </span>
-                  <span className="text-[11px] text-gray-500 dark:text-gray-400 flex items-center gap-1 mt-0.5">
-                    <FiClock className="text-[10px]" /> {dose.slot} • {dose.time}
-                  </span>
-                </div>
-              </div>
-
-              <span
-                className={`text-[10px] font-bold px-2 py-0.5 rounded-full shrink-0 ${
+        {dailyDoses.length === 0 ? (
+          <div className="p-4 rounded-2xl bg-gray-50 dark:bg-gray-700/40 border border-dashed border-gray-200 dark:border-gray-600 text-center space-y-1">
+            <p className="text-xs font-bold text-gray-700 dark:text-gray-200">
+              No active prescription doses yet
+            </p>
+            <p className="text-[11px] text-gray-500 dark:text-gray-400">
+              Your daily dose checklist activates automatically once Dr. Rashi issues your digital Rx.
+            </p>
+          </div>
+        ) : (
+          dailyDoses.map((dose) => {
+            const done = trackerState.completedIds.includes(dose.id);
+            return (
+              <button
+                key={dose.id}
+                type="button"
+                onClick={() => toggleDose(dose.id)}
+                className={`w-full text-left p-3 rounded-2xl border transition flex items-center justify-between gap-3 ${
                   done
-                    ? "bg-emerald-100 text-emerald-700 dark:bg-emerald-900/60 dark:text-emerald-300"
-                    : "bg-indigo-100 text-indigo-700 dark:bg-indigo-900/60 dark:text-indigo-300"
+                    ? "bg-emerald-50/70 dark:bg-emerald-950/30 border-emerald-200 dark:border-emerald-800/60"
+                    : "bg-gray-50/80 dark:bg-gray-700/40 border-gray-200/80 dark:border-gray-600 hover:border-indigo-400"
                 }`}
               >
-                {done ? "Taken" : "Mark"}
-              </span>
-            </button>
-          );
-        })}
+                <div className="flex items-center gap-3 min-w-0">
+                  <span className="text-lg shrink-0">
+                    {done ? (
+                      <FiCheckCircle className="text-emerald-600 dark:text-emerald-400" />
+                    ) : (
+                      <FiCircle className="text-gray-400" />
+                    )}
+                  </span>
+                  <div className="min-w-0">
+                    <span
+                      className={`block text-xs font-bold truncate ${
+                        done ? "line-through text-gray-500 dark:text-gray-400" : "text-gray-900 dark:text-white"
+                      }`}
+                    >
+                      {dose.remedy}
+                    </span>
+                    <span className="text-[11px] text-gray-500 dark:text-gray-400 flex items-center gap-1 mt-0.5">
+                      <FiClock className="text-[10px]" /> {dose.slot} • {dose.time}
+                    </span>
+                  </div>
+                </div>
+
+                <span
+                  className={`text-[10px] font-bold px-2 py-0.5 rounded-full shrink-0 ${
+                    done
+                      ? "bg-emerald-100 text-emerald-700 dark:bg-emerald-900/60 dark:text-emerald-300"
+                      : "bg-indigo-100 text-indigo-700 dark:bg-indigo-900/60 dark:text-indigo-300"
+                  }`}
+                >
+                  {done ? "Taken" : "Mark"}
+                </span>
+              </button>
+            );
+          })
+        )}
       </div>
 
       {/* Precaution Guard */}

@@ -65,7 +65,7 @@ const seedData = async () => {
         reviews: 142,
         price: 850,
         originalPrice: 1150,
-        image: "https://images.unsplash.com/photo-1608248597359-254e287a2754?auto=format&fit=crop&w=400&q=80",
+        image: "https://images.unsplash.com/photo-1587854692152-cbe660dbde88?auto=format&fit=crop&w=400&q=80",
         description: "Holistic 3-in-1 pack: Arnica & Jaborandi Hair Tonic, Bio-combination 28, and Constitutional Root Pills.",
         stock: 25,
       },

@@ -1,12 +1,4 @@
 // src/services/api.js
-import {
-  INITIAL_APPOINTMENTS,
-  INITIAL_PRESCRIPTIONS,
-  INITIAL_PATIENT_TRACING,
-  MEDICINE_STORE_ITEMS,
-  ALL_PATIENTS_DIRECTORY,
-  INITIAL_ORDERS,
-} from "../data/homeopathyData";
 import { getAuthHeaders, isPlaceholderToken } from "../store/useAuthStore";
 
 const API_BASE_URL = import.meta.env.VITE_API_URL || "http://localhost:5000/api";
@@ -37,7 +29,7 @@ export const api = {
       const headers = await getAuthHeaders();
       const res = await fetch(`${API_BASE_URL}/appointments`, {
         headers,
-        signal: AbortSignal.timeout(3000),
+        signal: AbortSignal.timeout(8000),
       });
       if (!res.ok) throw new Error("Server response not ok");
       const data = await res.json();
@@ -51,9 +43,9 @@ export const api = {
         return formatted;
       }
     } catch (err) {
-      console.warn("⚠️ API offline or unreachable, using local storage fallback:", err.message);
+      console.warn("⚠️ API offline or unreachable, using local cache fallback:", err.message);
     }
-    return getStoredData("hp_appointments_api", INITIAL_APPOINTMENTS);
+    return getStoredData("hp_appointments_api", []);
   },
 
   async bookAppointment(newApp) {
@@ -71,7 +63,7 @@ export const api = {
           ...saved,
           id: saved.appointmentCode || saved._id,
         };
-        const existing = getStoredData("hp_appointments_api", INITIAL_APPOINTMENTS);
+        const existing = getStoredData("hp_appointments_api", []);
         setStoredData("hp_appointments_api", [created, ...existing]);
         return created;
       }
@@ -80,7 +72,7 @@ export const api = {
     }
 
     // Local fallback
-    const existing = getStoredData("hp_appointments_api", INITIAL_APPOINTMENTS);
+    const existing = getStoredData("hp_appointments_api", []);
     const created = {
       id: `DRR-${Math.floor(1000 + Math.random() * 9000)}`,
       createdAt: new Date().toISOString(),
@@ -108,7 +100,7 @@ export const api = {
       });
       if (res.ok) {
         const updatedDoc = await res.json();
-        const existing = getStoredData("hp_appointments_api", INITIAL_APPOINTMENTS);
+        const existing = getStoredData("hp_appointments_api", []);
         const updated = existing.map((app) =>
           app.id === id || app._id === id ? { ...app, status } : app
         );
@@ -119,7 +111,7 @@ export const api = {
       console.warn("⚠️ Status update via local fallback:", err.message);
     }
 
-    const existing = getStoredData("hp_appointments_api", INITIAL_APPOINTMENTS);
+    const existing = getStoredData("hp_appointments_api", []);
     const updated = existing.map((app) =>
       app.id === id ? { ...app, status } : app
     );
@@ -135,7 +127,7 @@ export const api = {
       const headers = await getAuthHeaders();
       const res = await fetch(`${API_BASE_URL}/prescriptions`, {
         headers,
-        signal: AbortSignal.timeout(3000),
+        signal: AbortSignal.timeout(8000),
       });
       if (!res.ok) throw new Error("Server response not ok");
       const data = await res.json();
@@ -150,7 +142,7 @@ export const api = {
     } catch (err) {
       console.warn("⚠️ Prescriptions offline fallback:", err.message);
     }
-    return getStoredData("hp_prescriptions_api", INITIAL_PRESCRIPTIONS);
+    return getStoredData("hp_prescriptions_api", []);
   },
 
   async addPrescription(prescription) {
@@ -169,7 +161,7 @@ export const api = {
           id: saved.rxCode || saved._id,
           date: saved.createdAt ? saved.createdAt.split("T")[0] : new Date().toISOString().split("T")[0],
         };
-        const existing = getStoredData("hp_prescriptions_api", INITIAL_PRESCRIPTIONS);
+        const existing = getStoredData("hp_prescriptions_api", []);
         setStoredData("hp_prescriptions_api", [created, ...existing]);
         return created;
       }
@@ -177,7 +169,7 @@ export const api = {
       console.warn("⚠️ Prescription creation via local fallback:", err.message);
     }
 
-    const existing = getStoredData("hp_prescriptions_api", INITIAL_PRESCRIPTIONS);
+    const existing = getStoredData("hp_prescriptions_api", []);
     const created = {
       id: `RX-${new Date().getFullYear()}-${Math.floor(100 + Math.random() * 900)}`,
       date: new Date().toISOString().split("T")[0],
@@ -197,7 +189,7 @@ export const api = {
       const headers = await getAuthHeaders();
       const res = await fetch(`${API_BASE_URL}/patients`, {
         headers,
-        signal: AbortSignal.timeout(3000),
+        signal: AbortSignal.timeout(8000),
       });
       if (res.ok) {
         const data = await res.json();
@@ -210,7 +202,7 @@ export const api = {
     } catch (err) {
       console.warn("⚠️ Patient tracing offline fallback:", err.message);
     }
-    return getStoredData("hp_patient_tracing_api", INITIAL_PATIENT_TRACING);
+    return getStoredData("hp_patient_tracing_api", null);
   },
 
   async updateSymptomSeverity({ index, severity, patientId }) {
@@ -233,7 +225,8 @@ export const api = {
       console.warn("⚠️ Update symptom via local fallback:", err.message);
     }
 
-    const tracing = getStoredData("hp_patient_tracing_api", INITIAL_PATIENT_TRACING);
+    const tracing = getStoredData("hp_patient_tracing_api", null);
+    if (!tracing || !Array.isArray(tracing.symptomTracker)) return tracing;
     const updatedSymptoms = [...tracing.symptomTracker];
     if (updatedSymptoms[index]) {
       updatedSymptoms[index].currentSeverity = severity;
@@ -258,11 +251,11 @@ export const api = {
   async fetchMedicines() {
     try {
       const res = await fetch(`${API_BASE_URL}/medicines`, {
-        signal: AbortSignal.timeout(4000),
+        signal: AbortSignal.timeout(8000),
       });
       if (res.ok) {
         const data = await res.json();
-        if (Array.isArray(data) && data.length > 0) {
+        if (Array.isArray(data)) {
           const mapped = data.map((m) => ({
             ...m,
             id: m._id || m.id,
@@ -274,7 +267,7 @@ export const api = {
     } catch (err) {
       console.warn("⚠️ Medicines offline fallback:", err.message);
     }
-    return getStoredData("hp_medicines_api", MEDICINE_STORE_ITEMS);
+    return getStoredData("hp_medicines_api", []);
   },
 
   async addMedicine(medicineData) {
@@ -289,7 +282,7 @@ export const api = {
       const data = await res.json().catch(() => ({}));
       if (res.ok) {
         const created = { ...data, id: data._id || data.id };
-        const existing = getStoredData("hp_medicines_api", MEDICINE_STORE_ITEMS);
+        const existing = getStoredData("hp_medicines_api", []);
         setStoredData("hp_medicines_api", [created, ...existing]);
         return created;
       }
@@ -303,7 +296,7 @@ export const api = {
       console.warn("⚠️ Add medicine offline fallback:", err.message);
     }
 
-    const existing = getStoredData("hp_medicines_api", MEDICINE_STORE_ITEMS);
+    const existing = getStoredData("hp_medicines_api", []);
     const created = {
       id: `MED-${Math.floor(100 + Math.random() * 900)}`,
       rating: 4.9,
@@ -318,6 +311,41 @@ export const api = {
     return created;
   },
 
+  async deleteMedicine(id) {
+    try {
+      const headers = await getAuthHeaders();
+      const res = await fetch(`${API_BASE_URL}/medicines/${id}`, {
+        method: "DELETE",
+        headers,
+        signal: AbortSignal.timeout(5000),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (res.ok) {
+        const existing = getStoredData("hp_medicines_api", []);
+        setStoredData(
+          "hp_medicines_api",
+          existing.filter((m) => (m._id || m.id) !== id)
+        );
+        return data;
+      }
+      if (res.status === 401 || res.status === 403 || res.status === 404) {
+        throw new Error(data.message || "Unable to remove remedy");
+      }
+    } catch (err) {
+      if (err.message?.includes("Doctor") || err.message?.includes("authorized") || err.message?.includes("not found")) {
+        throw err;
+      }
+      console.warn("⚠️ Delete medicine offline fallback:", err.message);
+    }
+
+    const existing = getStoredData("hp_medicines_api", []);
+    setStoredData(
+      "hp_medicines_api",
+      existing.filter((m) => (m._id || m.id) !== id)
+    );
+    return { id };
+  },
+
   // ==========================================
   // 5. Patients Directory (For Dr. Rashi's EMR / 1000+ Patients)
   // ==========================================
@@ -328,7 +356,7 @@ export const api = {
       if (status && status !== "All") query += `&status=${encodeURIComponent(status)}`;
 
       const headers = await getAuthHeaders();
-      const res = await fetch(query, { headers, signal: AbortSignal.timeout(3000) });
+      const res = await fetch(query, { headers, signal: AbortSignal.timeout(8000) });
       if (res.ok) {
         const data = await res.json();
         if (Array.isArray(data.patients)) {
@@ -343,7 +371,7 @@ export const api = {
     } catch (err) {
       console.warn("⚠️ Patients directory offline fallback:", err.message);
     }
-    return getStoredData("hp_patients_directory_api", ALL_PATIENTS_DIRECTORY);
+    return getStoredData("hp_patients_directory_api", []);
   },
 
   async updatePatientNote({ id, doctorNote }) {
@@ -353,11 +381,11 @@ export const api = {
         method: "PATCH",
         headers,
         body: JSON.stringify({ doctorNotes: doctorNote }),
-        signal: AbortSignal.timeout(3000),
+        signal: AbortSignal.timeout(5000),
       });
       if (res.ok) {
         const updated = await res.json();
-        const patients = getStoredData("hp_patients_directory_api", ALL_PATIENTS_DIRECTORY);
+        const patients = getStoredData("hp_patients_directory_api", []);
         const mapped = patients.map((p) =>
           p.id === id || p._id === id ? { ...p, doctorNotes: doctorNote } : p
         );
@@ -368,7 +396,7 @@ export const api = {
       console.warn("⚠️ Note update via local fallback:", err.message);
     }
 
-    const patients = getStoredData("hp_patients_directory_api", ALL_PATIENTS_DIRECTORY);
+    const patients = getStoredData("hp_patients_directory_api", []);
     const updated = patients.map((p) =>
       p.id === id ? { ...p, doctorNotes: doctorNote } : p
     );
@@ -384,7 +412,7 @@ export const api = {
       const headers = await getAuthHeaders();
       const res = await fetch(`${API_BASE_URL}/orders/all`, {
         headers,
-        signal: AbortSignal.timeout(3000),
+        signal: AbortSignal.timeout(8000),
       });
       if (res.ok) {
         const data = await res.json();
@@ -401,7 +429,7 @@ export const api = {
     } catch (err) {
       console.warn("⚠️ Doctor orders offline fallback:", err.message);
     }
-    return getStoredData("hp_orders", INITIAL_ORDERS);
+    return getStoredData("hp_orders", []);
   },
 
   async fetchMyOrders() {
@@ -409,7 +437,7 @@ export const api = {
       const headers = await getAuthHeaders();
       const res = await fetch(`${API_BASE_URL}/orders`, {
         headers,
-        signal: AbortSignal.timeout(4000),
+        signal: AbortSignal.timeout(8000),
       });
       if (res.ok) {
         const data = await res.json();
@@ -426,7 +454,7 @@ export const api = {
     } catch (err) {
       console.warn("⚠️ Patient orders offline fallback:", err.message);
     }
-    return getStoredData("hp_orders", INITIAL_ORDERS);
+    return getStoredData("hp_orders", []);
   },
 
   async updateOrderStatus({ id, status }) {
@@ -436,11 +464,11 @@ export const api = {
         method: "PATCH",
         headers,
         body: JSON.stringify({ status }),
-        signal: AbortSignal.timeout(3000),
+        signal: AbortSignal.timeout(5000),
       });
       if (res.ok) {
         const updatedDoc = await res.json();
-        const orders = getStoredData("hp_orders", INITIAL_ORDERS);
+        const orders = getStoredData("hp_orders", []);
         const mapped = orders.map((o) =>
           o.id === id || o._id === id || o.orderCode === id ? { ...o, status } : o
         );
@@ -451,7 +479,7 @@ export const api = {
       console.warn("⚠️ Order status update via local fallback:", err.message);
     }
 
-    const orders = getStoredData("hp_orders", INITIAL_ORDERS);
+    const orders = getStoredData("hp_orders", []);
     const updated = orders.map((o) => (o.id === id ? { ...o, status } : o));
     setStoredData("hp_orders", updated);
     return { id, status };

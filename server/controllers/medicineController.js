@@ -1,5 +1,6 @@
 // controllers/medicineController.js
 import Medicine from "../models/medicineModel.js";
+import { findDocByIdOrCode } from "../utils/mongoLookup.js";
 
 // @desc    Get all remedies & care kits
 // @route   GET /api/medicines
@@ -60,6 +61,22 @@ export const addMedicine = async (req, res) => {
 
     const saved = await newMedicine.save();
     res.status(201).json(saved);
+  } catch (error) {
+    res.status(500).json({ message: error.message });
+  }
+};
+
+// @desc    Delete a remedy from dispensary
+// @route   DELETE /api/medicines/:id
+// @access  Doctor
+export const deleteMedicine = async (req, res) => {
+  try {
+    const medicine = await findDocByIdOrCode(Medicine, req.params.id);
+    if (!medicine) {
+      return res.status(404).json({ message: "Remedy not found" });
+    }
+    await medicine.deleteOne();
+    res.json({ message: "Remedy removed from dispensary", id: req.params.id });
   } catch (error) {
     res.status(500).json({ message: error.message });
   }

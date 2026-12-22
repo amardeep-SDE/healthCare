@@ -124,6 +124,22 @@ export const useAddMedicineMutation = () => {
   });
 };
 
+// 8c. Delete Remedy from Dispensary (Doctor Admin)
+export const useDeleteMedicineMutation = () => {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: api.deleteMedicine,
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: QUERY_KEYS.MEDICINES });
+      toast.success("Remedy removed from Dispensary.");
+    },
+    onError: (err) => {
+      toast.error(err?.message || "Failed to remove remedy");
+    },
+  });
+};
+
 // 9. Patients Directory Query (1000+ Patient Management for Dr. Rashi)
 export const usePatientsDirectoryQuery = () => {
   return useQuery({

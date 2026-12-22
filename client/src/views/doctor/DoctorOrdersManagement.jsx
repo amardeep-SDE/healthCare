@@ -11,6 +11,7 @@ import {
   FiArrowRight,
   FiPlus,
   FiX,
+  FiTrash2,
 } from "react-icons/fi";
 import { FaPills, FaShippingFast } from "react-icons/fa";
 import {
@@ -18,6 +19,7 @@ import {
   useUpdateOrderStatusMutation,
   useMedicinesQuery,
   useAddMedicineMutation,
+  useDeleteMedicineMutation,
 } from "../../hooks/useAppointmentsQuery";
 import { useDebounce } from "../../hooks/useDebounce";
 import { Badge } from "../../components/common/Badge";
@@ -48,6 +50,7 @@ export const DoctorOrdersManagement = () => {
   const { data: medicines = [] } = useMedicinesQuery();
   const updateStatusMutation = useUpdateOrderStatusMutation();
   const addMedicineMutation = useAddMedicineMutation();
+  const deleteMedicineMutation = useDeleteMedicineMutation();
 
   const [searchQuery, setSearchQuery] = useState("");
   const debouncedSearch = useDebounce(searchQuery, 300);
@@ -286,6 +289,47 @@ export const DoctorOrdersManagement = () => {
               </button>
             </div>
           </form>
+        )}
+
+        {/* Active Dispensary Inventory List (Admin Manage / Delete) */}
+        {medicines.length > 0 && (
+          <div className="bg-white dark:bg-gray-800 p-5 rounded-3xl border border-gray-100 dark:border-gray-700 shadow-sm space-y-3">
+            <div className="flex items-center justify-between">
+              <h3 className="text-sm font-extrabold text-gray-900 dark:text-white flex items-center gap-2">
+                <FaPills className="text-indigo-600" /> Published Dispensary Catalog ({medicines.length})
+              </h3>
+              <span className="text-[11px] text-gray-400">Admin managed inventory</span>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+              {medicines.map((med) => (
+                <div
+                  key={med.id}
+                  className="p-3 rounded-2xl bg-gray-50 dark:bg-gray-900/70 border border-gray-100 dark:border-gray-700 flex items-center justify-between gap-3"
+                >
+                  <div className="min-w-0">
+                    <p className="text-xs font-bold text-gray-900 dark:text-white truncate">
+                      {med.name}
+                    </p>
+                    <span className="text-[11px] text-gray-500 dark:text-gray-400 block">
+                      {med.category} • {formatCurrency(med.price)} • Stock: {med.stock ?? 30}
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (window.confirm(`Delete "${med.name}" from Dispensary?`)) {
+                        deleteMedicineMutation.mutate(med.id);
+                      }
+                    }}
+                    className="p-2 rounded-xl text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition shrink-0"
+                    title="Delete remedy"
+                  >
+                    <FiTrash2 size={15} />
+                  </button>
+                </div>
+              ))}
+            </div>
+          </div>
         )}
 
         {/* Filter & Search Toolbar */}

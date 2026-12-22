@@ -165,6 +165,7 @@ test("protected routes register auth and doctorOnly middleware layers", () => {
   assert.ok(getMiddlewareNames(orderRoutes, "/all", "get").includes("doctorOnly"));
   assert.ok(getMiddlewareNames(orderRoutes, "/:id/status", "patch").includes("doctorOnly"));
   assert.ok(getMiddlewareNames(medicineRoutes, "/", "post").includes("doctorOnly"));
+  assert.ok(getMiddlewareNames(medicineRoutes, "/:id", "delete").includes("doctorOnly"));
   assert.ok(getMiddlewareNames(prescriptionRoutes, "/", "post").includes("doctorOnly"));
   assert.ok(getMiddlewareNames(patientRoutes, "/:id/notes", "patch").includes("doctorOnly"));
   assert.ok(getMiddlewareNames(appointmentRoutes, "/:id/status", "patch").includes("doctorOnly"));

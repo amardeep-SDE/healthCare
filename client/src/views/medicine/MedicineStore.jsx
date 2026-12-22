@@ -19,6 +19,9 @@ import { CartDrawer } from "./CartDrawer";
 import { formatCurrency } from "../../utils/formatters";
 import toast from "react-hot-toast";
 
+const FALLBACK_REMEDY_IMAGE =
+  "https://images.unsplash.com/photo-1584308666744-24d5c474f2ae?auto=format&fit=crop&w=400&q=80";
+
 // Memoized Product Card
 const ProductCard = memo(({ product, onAddToCart }) => {
   return (
@@ -26,8 +29,12 @@ const ProductCard = memo(({ product, onAddToCart }) => {
       <div>
         <div className="relative overflow-hidden rounded-2xl mb-4 bg-gray-50 dark:bg-gray-700/50 aspect-video flex items-center justify-center">
           <img
-            src={product.image}
+            src={product.image || FALLBACK_REMEDY_IMAGE}
             alt={product.name}
+            onError={(e) => {
+              e.currentTarget.onerror = null;
+              e.currentTarget.src = FALLBACK_REMEDY_IMAGE;
+            }}
             className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
           />
           <span className="absolute top-2.5 left-2.5 px-2.5 py-1 rounded-full text-[10px] font-bold bg-white/90 dark:bg-gray-900/90 text-indigo-700 dark:text-indigo-300 shadow-sm">
@@ -102,9 +109,9 @@ export const MedicineStore = () => {
 
       const matchesSearch =
         !debouncedSearch ||
-        med.name.toLowerCase().includes(debouncedSearch.toLowerCase()) ||
-        med.description.toLowerCase().includes(debouncedSearch.toLowerCase()) ||
-        med.tag.toLowerCase().includes(debouncedSearch.toLowerCase());
+        med.name?.toLowerCase().includes(debouncedSearch.toLowerCase()) ||
+        med.description?.toLowerCase().includes(debouncedSearch.toLowerCase()) ||
+        med.tag?.toLowerCase().includes(debouncedSearch.toLowerCase());
 
       return matchesCategory && matchesSearch;
     });
@@ -189,8 +196,22 @@ export const MedicineStore = () => {
             <div className="animate-spin rounded-full h-10 w-10 border-b-2 border-indigo-600"></div>
           </div>
         ) : filteredProducts.length === 0 ? (
-          <div className="bg-white dark:bg-gray-800 rounded-3xl p-12 text-center border border-gray-100 dark:border-gray-700">
-            <p className="text-gray-500">No remedies found matching your search.</p>
+          <div className="bg-white dark:bg-gray-800 rounded-3xl p-12 text-center border border-gray-100 dark:border-gray-700 space-y-2">
+            <FaPills className="text-3xl text-indigo-400 mx-auto" />
+            <p className="text-gray-700 dark:text-gray-200 font-bold text-sm">
+              {medicines.length === 0
+                ? isHi
+                  ? "डिस्पेंसरी में अभी कोई दवा प्रकाशित नहीं है।"
+                  : "Dispensary catalog is currently empty."
+                : "No remedies found matching your search."}
+            </p>
+            {medicines.length === 0 && (
+              <p className="text-xs text-gray-500 dark:text-gray-400">
+                {isHi
+                  ? "डॉक्टर एडमिन पैनल (/doctor/orders) से नई दवाएं जोड़ें।"
+                  : "Doctor Admin can publish remedies from /doctor/orders → Add Remedy to Dispensary."}
+              </p>
+            )}
           </div>
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
