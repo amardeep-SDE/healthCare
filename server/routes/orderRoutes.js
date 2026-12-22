@@ -7,12 +7,13 @@ import {
   updateOrderStatus,
   downloadOrderReceipt,
 } from "../controllers/orderController.js";
+import { protect, doctorOnly } from "../middleware/authMiddleware.js";
 
 const router = express.Router();
 
-router.route("/").post(placeOrder).get(getMyOrders);
-router.get("/all", getAllOrdersForDoctor);
-router.get("/:id/receipt", downloadOrderReceipt);
-router.patch("/:id/status", updateOrderStatus);
+router.route("/").post(protect, placeOrder).get(protect, getMyOrders);
+router.get("/all", protect, doctorOnly, getAllOrdersForDoctor);
+router.get("/:id/receipt", protect, downloadOrderReceipt);
+router.patch("/:id/status", protect, doctorOnly, updateOrderStatus);
 
 export default router;

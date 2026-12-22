@@ -7,6 +7,7 @@ import {
   ALL_PATIENTS_DIRECTORY,
   INITIAL_ORDERS,
 } from "../data/homeopathyData";
+import { getAuthHeaders, isPlaceholderToken } from "../store/useAuthStore";
 
 const API_BASE_URL = import.meta.env.VITE_API_URL || "http://localhost:5000/api";
 
@@ -33,7 +34,9 @@ export const api = {
   // ==========================================
   async fetchAppointments() {
     try {
+      const headers = await getAuthHeaders();
       const res = await fetch(`${API_BASE_URL}/appointments`, {
+        headers,
         signal: AbortSignal.timeout(3000),
       });
       if (!res.ok) throw new Error("Server response not ok");
@@ -55,9 +58,10 @@ export const api = {
 
   async bookAppointment(newApp) {
     try {
+      const headers = await getAuthHeaders({ "Content-Type": "application/json" });
       const res = await fetch(`${API_BASE_URL}/appointments`, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers,
         body: JSON.stringify(newApp),
         signal: AbortSignal.timeout(4000),
       });
@@ -95,9 +99,10 @@ export const api = {
 
   async updateAppointmentStatus({ id, status }) {
     try {
+      const headers = await getAuthHeaders({ "Content-Type": "application/json" });
       const res = await fetch(`${API_BASE_URL}/appointments/${id}/status`, {
         method: "PATCH",
-        headers: { "Content-Type": "application/json" },
+        headers,
         body: JSON.stringify({ status }),
         signal: AbortSignal.timeout(3000),
       });
@@ -127,7 +132,9 @@ export const api = {
   // ==========================================
   async fetchPrescriptions() {
     try {
+      const headers = await getAuthHeaders();
       const res = await fetch(`${API_BASE_URL}/prescriptions`, {
+        headers,
         signal: AbortSignal.timeout(3000),
       });
       if (!res.ok) throw new Error("Server response not ok");
@@ -148,9 +155,10 @@ export const api = {
 
   async addPrescription(prescription) {
     try {
+      const headers = await getAuthHeaders({ "Content-Type": "application/json" });
       const res = await fetch(`${API_BASE_URL}/prescriptions`, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers,
         body: JSON.stringify(prescription),
         signal: AbortSignal.timeout(4000),
       });
@@ -186,7 +194,9 @@ export const api = {
   // ==========================================
   async fetchPatientTracing() {
     try {
+      const headers = await getAuthHeaders();
       const res = await fetch(`${API_BASE_URL}/patients`, {
+        headers,
         signal: AbortSignal.timeout(3000),
       });
       if (res.ok) {
@@ -206,9 +216,10 @@ export const api = {
   async updateSymptomSeverity({ index, severity, patientId }) {
     try {
       if (patientId) {
+        const headers = await getAuthHeaders({ "Content-Type": "application/json" });
         const res = await fetch(`${API_BASE_URL}/patients/${patientId}/symptoms`, {
           method: "PATCH",
-          headers: { "Content-Type": "application/json" },
+          headers,
           body: JSON.stringify({ symptomIndex: index, severity }),
           signal: AbortSignal.timeout(3000),
         });
@@ -274,7 +285,8 @@ export const api = {
       if (search) query += `&search=${encodeURIComponent(search)}`;
       if (status && status !== "All") query += `&status=${encodeURIComponent(status)}`;
 
-      const res = await fetch(query, { signal: AbortSignal.timeout(3000) });
+      const headers = await getAuthHeaders();
+      const res = await fetch(query, { headers, signal: AbortSignal.timeout(3000) });
       if (res.ok) {
         const data = await res.json();
         if (Array.isArray(data.patients) && data.patients.length > 0) {
@@ -294,9 +306,10 @@ export const api = {
 
   async updatePatientNote({ id, doctorNote }) {
     try {
+      const headers = await getAuthHeaders({ "Content-Type": "application/json" });
       const res = await fetch(`${API_BASE_URL}/patients/${id}/notes`, {
         method: "PATCH",
-        headers: { "Content-Type": "application/json" },
+        headers,
         body: JSON.stringify({ doctorNotes: doctorNote }),
         signal: AbortSignal.timeout(3000),
       });
@@ -326,7 +339,9 @@ export const api = {
   // ==========================================
   async fetchDoctorOrders() {
     try {
+      const headers = await getAuthHeaders();
       const res = await fetch(`${API_BASE_URL}/orders/all`, {
+        headers,
         signal: AbortSignal.timeout(3000),
       });
       if (res.ok) {
@@ -348,9 +363,10 @@ export const api = {
 
   async updateOrderStatus({ id, status }) {
     try {
+      const headers = await getAuthHeaders({ "Content-Type": "application/json" });
       const res = await fetch(`${API_BASE_URL}/orders/${id}/status`, {
         method: "PATCH",
-        headers: { "Content-Type": "application/json" },
+        headers,
         body: JSON.stringify({ status }),
         signal: AbortSignal.timeout(3000),
       });
@@ -378,7 +394,9 @@ export const api = {
   // ==========================================
   async fetchChatMessages(appointmentCode) {
     try {
+      const headers = await getAuthHeaders();
       const res = await fetch(`${API_BASE_URL}/chat/${appointmentCode}`, {
+        headers,
         signal: AbortSignal.timeout(3000),
       });
       if (res.ok) {
@@ -393,9 +411,10 @@ export const api = {
 
   async sendChatMessage(msgData) {
     try {
+      const headers = await getAuthHeaders({ "Content-Type": "application/json" });
       const res = await fetch(`${API_BASE_URL}/chat`, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers,
         body: JSON.stringify(msgData),
         signal: AbortSignal.timeout(3000),
       });
@@ -491,9 +510,10 @@ export const api = {
 
   async placeOrder(orderPayload) {
     try {
+      const headers = await getAuthHeaders({ "Content-Type": "application/json" });
       const res = await fetch(`${API_BASE_URL}/orders`, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers,
         body: JSON.stringify(orderPayload),
         signal: AbortSignal.timeout(5000),
       });
@@ -633,8 +653,10 @@ export const api = {
     try {
       const formData = new FormData();
       formData.append("file", file);
+      const headers = await getAuthHeaders();
       const res = await fetch(`${API_BASE_URL}/upload`, {
         method: "POST",
+        headers,
         body: formData,
         signal: AbortSignal.timeout(8000),
       });
@@ -663,20 +685,17 @@ export const api = {
   async savePatientProfile({ profileData, patientCaseId = null, token = null }) {
     setStoredData("hp_patient_profile", profileData);
 
-    const hasRealJwt = Boolean(
-      token && !["active-session-token", "demo-offline-token"].includes(token)
-    );
+    const headers = !isPlaceholderToken(token)
+      ? { "Content-Type": "application/json", Authorization: `Bearer ${token}` }
+      : await getAuthHeaders({ "Content-Type": "application/json" });
 
     let syncedWithServer = false;
 
-    if (hasRealJwt) {
+    if (headers.Authorization) {
       try {
         const res = await fetch(`${API_BASE_URL}/auth/profile`, {
           method: "PUT",
-          headers: {
-            "Content-Type": "application/json",
-            Authorization: `Bearer ${token}`,
-          },
+          headers,
           body: JSON.stringify({
             name: profileData.name,
             phone: profileData.phone,
@@ -700,7 +719,7 @@ export const api = {
       try {
         const res = await fetch(`${API_BASE_URL}/patients/${patientCaseId}/profile`, {
           method: "PATCH",
-          headers: { "Content-Type": "application/json" },
+          headers,
           body: JSON.stringify({
             name: profileData.name,
             phone: profileData.phone,
@@ -724,14 +743,14 @@ export const api = {
 
   async fetchUserProfile(token = null) {
     const cached = getStoredData("hp_patient_profile", null);
-    const hasRealJwt = Boolean(
-      token && !["active-session-token", "demo-offline-token"].includes(token)
-    );
+    const headers = !isPlaceholderToken(token)
+      ? { Authorization: `Bearer ${token}` }
+      : await getAuthHeaders();
 
-    if (hasRealJwt) {
+    if (headers.Authorization) {
       try {
         const res = await fetch(`${API_BASE_URL}/auth/profile`, {
-          headers: { Authorization: `Bearer ${token}` },
+          headers,
           signal: AbortSignal.timeout(5000),
         });
         if (res.ok) {
@@ -751,9 +770,10 @@ export const api = {
   async addPatientDocument({ patientCaseId = null, document }) {
     if (patientCaseId) {
       try {
+        const headers = await getAuthHeaders({ "Content-Type": "application/json" });
         const res = await fetch(`${API_BASE_URL}/patients/${patientCaseId}/documents`, {
           method: "POST",
-          headers: { "Content-Type": "application/json" },
+          headers,
           body: JSON.stringify(document),
           signal: AbortSignal.timeout(6000),
         });
@@ -784,8 +804,10 @@ export const api = {
   async deletePatientDocument({ patientCaseId = null, docId }) {
     if (patientCaseId && docId) {
       try {
+        const headers = await getAuthHeaders();
         const res = await fetch(`${API_BASE_URL}/patients/${patientCaseId}/documents/${docId}`, {
           method: "DELETE",
+          headers,
           signal: AbortSignal.timeout(5000),
         });
         if (res.ok) {

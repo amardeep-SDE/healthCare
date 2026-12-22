@@ -1,13 +1,14 @@
 // routes/uploadRoutes.js
 import express from "express";
 import { upload } from "../middleware/uploadMiddleware.js";
+import { protect } from "../middleware/authMiddleware.js";
 
 const router = express.Router();
 
 // @desc    Upload single medical report or skin photo
 // @route   POST /api/upload
-// @access  Public / Patient / Doctor
-router.post("/", upload.single("file"), (req, res) => {
+// @access  Private (Patient / Doctor)
+router.post("/", protect, upload.single("file"), (req, res) => {
   try {
     if (!req.file) {
       return res.status(400).json({ message: "No file was uploaded." });
@@ -30,8 +31,8 @@ router.post("/", upload.single("file"), (req, res) => {
 
 // @desc    Upload multiple reports (up to 5)
 // @route   POST /api/upload/multiple
-// @access  Public / Patient
-router.post("/multiple", upload.array("files", 5), (req, res) => {
+// @access  Private (Patient / Doctor)
+router.post("/multiple", protect, upload.array("files", 5), (req, res) => {
   try {
     if (!req.files || req.files.length === 0) {
       return res.status(400).json({ message: "No files were uploaded." });

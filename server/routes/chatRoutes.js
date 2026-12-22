@@ -4,10 +4,11 @@ import {
   getMessagesByAppointment,
   saveMessage,
 } from "../controllers/chatController.js";
+import { protect } from "../middleware/authMiddleware.js";
 
 const router = express.Router();
 
-router.get("/:appointmentCode", getMessagesByAppointment);
-router.post("/", saveMessage);
+router.get("/:appointmentCode", protect, getMessagesByAppointment);
+router.post("/", protect, saveMessage);
 
 export default router;

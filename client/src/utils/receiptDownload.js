@@ -1,5 +1,6 @@
 // src/utils/receiptDownload.js
 import toast from "react-hot-toast";
+import { getAuthHeaders } from "../store/useAuthStore";
 
 const API_BASE_URL = import.meta.env.VITE_API_URL || "http://localhost:5000/api";
 
@@ -73,12 +74,30 @@ const openPrintableReceiptFallback = (record, type) => {
 };
 
 /**
- * Open an official Prescription PDF using the active API base URL.
+ * Open an official Prescription PDF using the active API base URL with auth headers.
  */
-export const openPrescriptionPdf = (rx) => {
+export const openPrescriptionPdf = async (rx) => {
   const rxId = rx?.id || rx?._id || rx?.rxCode || "RX-101";
-  window.open(`${API_BASE_URL}/prescriptions/${encodeURIComponent(rxId)}/pdf`, "_blank");
-  toast.success("Opening official Doctor Prescription PDF...");
+  const url = `${API_BASE_URL}/prescriptions/${encodeURIComponent(rxId)}/pdf`;
+
+  try {
+    const headers = await getAuthHeaders();
+    const res = await fetch(url, {
+      headers,
+      signal: AbortSignal.timeout(5000),
+    });
+    if (!res.ok) throw new Error("Prescription PDF generation failed");
+
+    const blob = await res.blob();
+    const blobUrl = URL.createObjectURL(blob);
+    const opened = window.open(blobUrl, "_blank");
+    if (!opened) {
+      triggerBlobDownload(blob, `Prescription-${rxId}.pdf`);
+    }
+    toast.success("Opening official Doctor Prescription PDF...");
+  } catch {
+    toast.error("Prescription PDF unavailable while backend is offline.");
+  }
 };
 
 /**
@@ -111,7 +130,9 @@ export const downloadPaymentReceipt = async (record, type = "appointment") => {
     : `${API_BASE_URL}/orders/${encodeURIComponent(recordId)}/receipt`;
 
   try {
+    const headers = await getAuthHeaders();
     const res = await fetch(`${endpoint}?${params.toString()}`, {
+      headers,
       signal: AbortSignal.timeout(5000),
     });
     if (!res.ok) throw new Error("Receipt generation failed");

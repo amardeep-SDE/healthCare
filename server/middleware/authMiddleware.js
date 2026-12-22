@@ -31,6 +31,23 @@ export const protect = async (req, res, next) => {
   }
 };
 
+// Optional auth: attaches req.user when valid Bearer token is present, otherwise continues
+export const optionalProtect = async (req, res, next) => {
+  if (
+    req.headers.authorization &&
+    req.headers.authorization.startsWith("Bearer")
+  ) {
+    try {
+      const token = req.headers.authorization.split(" ")[1];
+      const decoded = jwt.verify(token, process.env.JWT_SECRET || "fallback_secret");
+      req.user = await User.findById(decoded.id).select("-password");
+    } catch {
+      req.user = null;
+    }
+  }
+  next();
+};
+
 // Enforces that only Dr. Rashi (Doctor Super Admin) can access
 export const doctorOnly = (req, res, next) => {
   if (req.user && req.user.role === "doctor") {

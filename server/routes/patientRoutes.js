@@ -9,15 +9,16 @@ import {
   deleteDocument,
   updatePatientCaseProfile,
 } from "../controllers/patientCaseController.js";
+import { protect, doctorOnly } from "../middleware/authMiddleware.js";
 
 const router = express.Router();
 
-router.get("/", getPatientsDirectory);
-router.get("/:id", getPatientCase);
-router.patch("/:id/notes", updateDoctorNote);
-router.patch("/:id/profile", updatePatientCaseProfile);
-router.patch("/:id/symptoms", updateSymptomSeverity);
-router.post("/:id/documents", uploadDocument);
-router.delete("/:id/documents/:docId", deleteDocument);
+router.get("/", protect, getPatientsDirectory);
+router.get("/:id", protect, getPatientCase);
+router.patch("/:id/notes", protect, doctorOnly, updateDoctorNote);
+router.patch("/:id/profile", protect, updatePatientCaseProfile);
+router.patch("/:id/symptoms", protect, updateSymptomSeverity);
+router.post("/:id/documents", protect, uploadDocument);
+router.delete("/:id/documents/:docId", protect, deleteDocument);
 
 export default router;
