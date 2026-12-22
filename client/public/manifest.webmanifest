@@ -1,0 +1,53 @@
+{
+  "id": "/",
+  "name": "Dr. Rashi's Homeopathy Tele-Clinic",
+  "short_name": "Dr. Rashi Clinic",
+  "description": "Book ₹200 online video consultations, live doctor chat, digital Rx PDFs & homeopathic dispensary orders.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0f172a",
+  "theme_color": "#4f46e5",
+  "categories": ["medical", "health"],
+  "icons": [
+    {
+      "src": "/pwa-192x192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/pwa-512x512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/pwa-512x512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Book ₹200 Consult",
+      "short_name": "Book Consult",
+      "url": "/appointment",
+      "icons": [{ "src": "/pwa-192x192.png", "sizes": "192x192" }]
+    },
+    {
+      "name": "Medicine Dispensary",
+      "short_name": "Dispensary",
+      "url": "/medicines",
+      "icons": [{ "src": "/pwa-192x192.png", "sizes": "192x192" }]
+    },
+    {
+      "name": "Patient Portal",
+      "short_name": "Patient Portal",
+      "url": "/patient/dashboard",
+      "icons": [{ "src": "/pwa-192x192.png", "sizes": "192x192" }]
+    }
+  ]
+}
