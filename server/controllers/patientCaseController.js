@@ -108,7 +108,7 @@ export const updateSymptomSeverity = async (req, res) => {
 // @access  Patient / Doctor
 export const uploadDocument = async (req, res) => {
   try {
-    const { title, type, fileUrl, doctorNotes } = req.body;
+    const { title, type, fileUrl, size, doctorNotes } = req.body;
     const patientCase = await findDocByIdOrCode(PatientCase, req.params.id);
 
     if (!patientCase) {
@@ -119,12 +119,68 @@ export const uploadDocument = async (req, res) => {
       title,
       type: type || "Lab Report (PDF)",
       fileUrl,
+      size: size || "1.5 MB",
       doctorNotes,
       date: new Date().toISOString().split("T")[0],
     });
 
     await patientCase.save();
     res.status(201).json(patientCase);
+  } catch (error) {
+    res.status(500).json({ message: error.message });
+  }
+};
+
+// @desc    Delete document from Health Locker
+// @route   DELETE /api/patients/:id/documents/:docId
+// @access  Patient / Doctor
+export const deleteDocument = async (req, res) => {
+  try {
+    const { id, docId } = req.params;
+    const patientCase = await findDocByIdOrCode(PatientCase, id);
+
+    if (!patientCase) {
+      return res.status(404).json({ message: "Patient case file not found" });
+    }
+
+    const beforeCount = patientCase.documents.length;
+    patientCase.documents = patientCase.documents.filter(
+      (doc) => String(doc._id) !== docId && doc.docCode !== docId
+    );
+
+    if (patientCase.documents.length === beforeCount) {
+      return res.status(404).json({ message: "Document not found" });
+    }
+
+    await patientCase.save();
+    res.json(patientCase);
+  } catch (error) {
+    res.status(500).json({ message: error.message });
+  }
+};
+
+// @desc    Sync basic patient details on PatientCase
+// @route   PATCH /api/patients/:id/profile
+// @access  Patient / Doctor
+export const updatePatientCaseProfile = async (req, res) => {
+  try {
+    const { name, phone, thermalPreference, allergies, chronicConditions, familyHistory, dietHabits, sleepQuality } =
+      req.body;
+    const payload = {};
+    if (name) payload.patientName = name;
+    if (phone) payload.patientPhone = phone;
+    if (thermalPreference) payload.thermalPreference = thermalPreference;
+    if (Array.isArray(allergies)) payload.allergies = allergies;
+    if (Array.isArray(chronicConditions)) payload.chronicConditions = chronicConditions;
+    if (familyHistory !== undefined) payload.familyHistory = familyHistory;
+    if (dietHabits !== undefined) payload.dietHabits = dietHabits;
+    if (sleepQuality !== undefined) payload.sleepQuality = sleepQuality;
+
+    const patientCase = await updateDocByIdOrCode(PatientCase, req.params.id, null, payload);
+    if (!patientCase) {
+      return res.status(404).json({ message: "Patient case file not found" });
+    }
+    res.json(patientCase);
   } catch (error) {
     res.status(500).json({ message: error.message });
   }

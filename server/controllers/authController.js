@@ -94,14 +94,18 @@ export const updateUserProfile = async (req, res) => {
     if (user) {
       user.name = req.body.name || user.name;
       user.phone = req.body.phone || user.phone;
+      if (req.body.age !== undefined) user.age = Number(req.body.age) || user.age;
+      user.gender = req.body.gender || user.gender;
       user.bloodGroup = req.body.bloodGroup || user.bloodGroup;
-      user.height = req.body.height || user.height;
-      user.weight = req.body.weight || user.weight;
-      user.address = req.body.address || user.address;
-      user.emergencyContact = req.body.emergencyContact || user.emergencyContact;
+      if (req.body.height !== undefined) user.height = Number(req.body.height) || user.height;
+      if (req.body.weight !== undefined) user.weight = Number(req.body.weight) || user.weight;
+      if (req.body.address !== undefined) user.address = req.body.address;
+      if (req.body.emergencyContact !== undefined) user.emergencyContact = req.body.emergencyContact;
 
       const updatedUser = await user.save();
-      res.json(updatedUser);
+      const userObj = updatedUser.toObject();
+      delete userObj.password;
+      res.json(userObj);
     } else {
       res.status(404).json({ message: "User not found" });
     }
