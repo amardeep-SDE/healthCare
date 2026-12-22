@@ -659,4 +659,151 @@ export const api = {
       label: `${file.name} (${(file.size / (1024 * 1024)).toFixed(2)} MB)`,
     };
   },
+
+  async savePatientProfile({ profileData, patientCaseId = null, token = null }) {
+    setStoredData("hp_patient_profile", profileData);
+
+    const hasRealJwt = Boolean(
+      token && !["active-session-token", "demo-offline-token"].includes(token)
+    );
+
+    let syncedWithServer = false;
+
+    if (hasRealJwt) {
+      try {
+        const res = await fetch(`${API_BASE_URL}/auth/profile`, {
+          method: "PUT",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${token}`,
+          },
+          body: JSON.stringify({
+            name: profileData.name,
+            phone: profileData.phone,
+            age: profileData.age,
+            gender: profileData.gender,
+            bloodGroup: profileData.bloodGroup,
+            height: profileData.height,
+            weight: profileData.weight,
+            address: profileData.address,
+            emergencyContact: profileData.emergencyContact,
+          }),
+          signal: AbortSignal.timeout(5000),
+        });
+        if (res.ok) syncedWithServer = true;
+      } catch (err) {
+        console.warn("⚠️ Auth profile sync skipped:", err.message);
+      }
+    }
+
+    if (patientCaseId) {
+      try {
+        const res = await fetch(`${API_BASE_URL}/patients/${patientCaseId}/profile`, {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            name: profileData.name,
+            phone: profileData.phone,
+            thermalPreference: profileData.thermalPreference,
+            allergies: profileData.allergies,
+            chronicConditions: profileData.chronicConditions,
+            familyHistory: profileData.familyHistory,
+            dietHabits: profileData.dietHabits,
+            sleepQuality: profileData.sleepQuality,
+          }),
+          signal: AbortSignal.timeout(5000),
+        });
+        if (res.ok) syncedWithServer = true;
+      } catch (err) {
+        console.warn("⚠️ Patient case profile sync skipped:", err.message);
+      }
+    }
+
+    return { profileData, syncedWithServer };
+  },
+
+  async fetchUserProfile(token = null) {
+    const cached = getStoredData("hp_patient_profile", null);
+    const hasRealJwt = Boolean(
+      token && !["active-session-token", "demo-offline-token"].includes(token)
+    );
+
+    if (hasRealJwt) {
+      try {
+        const res = await fetch(`${API_BASE_URL}/auth/profile`, {
+          headers: { Authorization: `Bearer ${token}` },
+          signal: AbortSignal.timeout(5000),
+        });
+        if (res.ok) {
+          const data = await res.json();
+          const merged = { ...(cached || {}), ...data };
+          setStoredData("hp_patient_profile", merged);
+          return merged;
+        }
+      } catch (err) {
+        console.warn("⚠️ Auth profile fetch fallback:", err.message);
+      }
+    }
+
+    return cached;
+  },
+
+  async addPatientDocument({ patientCaseId = null, document }) {
+    if (patientCaseId) {
+      try {
+        const res = await fetch(`${API_BASE_URL}/patients/${patientCaseId}/documents`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(document),
+          signal: AbortSignal.timeout(6000),
+        });
+        if (res.ok) {
+          const updatedCase = await res.json();
+          setStoredData("hp_patient_tracing_api", updatedCase);
+          return {
+            synced: true,
+            documents: updatedCase.documents || [],
+          };
+        }
+      } catch (err) {
+        console.warn("⚠️ Add document DB fallback:", err.message);
+      }
+    }
+
+    const existing = getStoredData("hp_patient_documents", []);
+    const fallbackDoc = {
+      id: `DOC-${Math.floor(100 + Math.random() * 900)}`,
+      date: new Date().toISOString().split("T")[0],
+      ...document,
+    };
+    const nextDocs = [fallbackDoc, ...existing];
+    setStoredData("hp_patient_documents", nextDocs);
+    return { synced: false, documents: nextDocs };
+  },
+
+  async deletePatientDocument({ patientCaseId = null, docId }) {
+    if (patientCaseId && docId) {
+      try {
+        const res = await fetch(`${API_BASE_URL}/patients/${patientCaseId}/documents/${docId}`, {
+          method: "DELETE",
+          signal: AbortSignal.timeout(5000),
+        });
+        if (res.ok) {
+          const updatedCase = await res.json();
+          setStoredData("hp_patient_tracing_api", updatedCase);
+          return {
+            synced: true,
+            documents: updatedCase.documents || [],
+          };
+        }
+      } catch (err) {
+        console.warn("⚠️ Delete document DB fallback:", err.message);
+      }
+    }
+
+    const existing = getStoredData("hp_patient_documents", []);
+    const nextDocs = existing.filter((d) => (d._id || d.docCode || d.id) !== docId);
+    setStoredData("hp_patient_documents", nextDocs);
+    return { synced: false, documents: nextDocs };
+  },
 };

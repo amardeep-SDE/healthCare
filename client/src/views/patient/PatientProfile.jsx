@@ -1,5 +1,5 @@
 // src/views/patient/PatientProfile.jsx
-import React, { useState, useMemo, useCallback, memo } from "react";
+import React, { useState, useMemo, useCallback, useEffect, memo } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   FiUser,
@@ -20,6 +20,7 @@ import {
 } from "react-icons/fi";
 import { FaHeartbeat, FaNotesMedical, FaAllergies, FaVenusMars } from "react-icons/fa";
 import { useAuthStore } from "../../store/useAuthStore";
+import { api } from "../../services/api";
 import toast from "react-hot-toast";
 
 const API_BASE_URL = import.meta.env.VITE_API_URL || "http://localhost:5000/api";
@@ -41,23 +42,25 @@ const VitalBadge = memo(({ label, value, unit, icon, statusColor = "text-indigo-
 VitalBadge.displayName = "VitalBadge";
 
 export const PatientProfile = () => {
-  const { user } = useAuthStore();
+  const { user, token, login } = useAuthStore();
   const [activeTab, setActiveTab] = useState("vitals"); // "vitals" | "homeopathy" | "reports"
   const [isEditing, setIsEditing] = useState(false);
+  const [isSaving, setIsSaving] = useState(false);
+  const [patientCaseId, setPatientCaseId] = useState(null);
 
   // Profile Form State
   const [profileData, setProfileData] = useState({
     name: user?.name || "Ananya Sharma",
     email: user?.email || "ananya.sharma@example.com",
     phone: user?.phone || "+91 98765 11223",
-    age: 26,
+    age: user?.age || 26,
     dob: "1999-04-14",
-    gender: "Female",
-    bloodGroup: "O+",
-    height: 165, // cm
-    weight: 58, // kg
-    address: "Flat 402, Green Valley Apts, Kolar Road, Bhopal, MP - 462042",
-    emergencyContact: "+91 98222 33445 (Father - Rajesh Sharma)",
+    gender: user?.gender || "Female",
+    bloodGroup: user?.bloodGroup || "O+",
+    height: user?.height || 165, // cm
+    weight: user?.weight || 58, // kg
+    address: user?.address || "Flat 402, Green Valley Apts, Kolar Road, Bhopal, MP - 462042",
+    emergencyContact: user?.emergencyContact || "+91 98222 33445 (Father - Rajesh Sharma)",
     // Homeopathic Specific Constitutional Data
     thermalPreference: "Chilly (Sensitive to cold wind & water)",
     allergies: ["Dust Mites", "Synthetic Detergents", "Sour curd"],
@@ -94,6 +97,84 @@ export const PatientProfile = () => {
       doctorNotes: "High IgE levels (340 IU/ml). Confirms atopic tendency.",
     },
   ]);
+
+  // Hydrate profile & Health Locker documents from backend DB / local cache
+  useEffect(() => {
+    let active = true;
+
+    const loadProfileAndLocker = async () => {
+      const [remoteUser, patientCase] = await Promise.all([
+        api.fetchUserProfile(token),
+        api.fetchPatientTracing(),
+      ]);
+
+      if (!active) return;
+
+      if (patientCase?._id) {
+        setPatientCaseId(patientCase._id);
+      }
+
+      setProfileData((prev) => ({
+        ...prev,
+        ...(remoteUser
+          ? {
+              name: remoteUser.name || prev.name,
+              email: remoteUser.email || prev.email,
+              phone: remoteUser.phone || prev.phone,
+              age: remoteUser.age || prev.age,
+              dob: remoteUser.dob || prev.dob,
+              gender: remoteUser.gender || prev.gender,
+              bloodGroup: remoteUser.bloodGroup || prev.bloodGroup,
+              height: remoteUser.height || prev.height,
+              weight: remoteUser.weight || prev.weight,
+              address: remoteUser.address ?? prev.address,
+              emergencyContact: remoteUser.emergencyContact ?? prev.emergencyContact,
+            }
+          : {}),
+        ...(patientCase
+          ? {
+              name: remoteUser?.name || patientCase.patientName || prev.name,
+              phone: remoteUser?.phone || patientCase.patientPhone || prev.phone,
+              thermalPreference: patientCase.thermalPreference || prev.thermalPreference,
+              allergies:
+                Array.isArray(patientCase.allergies) && patientCase.allergies.length > 0
+                  ? patientCase.allergies
+                  : prev.allergies,
+              chronicConditions:
+                Array.isArray(patientCase.chronicConditions) && patientCase.chronicConditions.length > 0
+                  ? patientCase.chronicConditions
+                  : prev.chronicConditions,
+              familyHistory: patientCase.familyHistory || prev.familyHistory,
+              dietHabits: patientCase.dietHabits || prev.dietHabits,
+              sleepQuality: patientCase.sleepQuality || prev.sleepQuality,
+            }
+          : {}),
+      }));
+
+      if (Array.isArray(patientCase?.documents) && patientCase.documents.length > 0) {
+        setDocuments(
+          patientCase.documents.map((doc) => ({
+            ...doc,
+            id: doc._id || doc.docCode || doc.id,
+          }))
+        );
+      } else {
+        try {
+          const cachedDocs = JSON.parse(localStorage.getItem("hp_patient_documents") || "[]");
+          if (Array.isArray(cachedDocs) && cachedDocs.length > 0) {
+            setDocuments(cachedDocs);
+          }
+        } catch {
+          // keep default documents
+        }
+      }
+    };
+
+    loadProfileAndLocker();
+    return () => {
+      active = false;
+    };
+  }, [token]);
 
   // Upload modal state
   const [uploadTitle, setUploadTitle] = useState("");
@@ -136,12 +217,38 @@ export const PatientProfile = () => {
   }, []);
 
   const handleSaveProfile = useCallback(
-    (e) => {
+    async (e) => {
       e.preventDefault();
-      setIsEditing(false);
-      toast.success("Medical profile updated successfully!");
+      setIsSaving(true);
+      try {
+        const result = await api.savePatientProfile({
+          profileData,
+          patientCaseId,
+          token,
+        });
+
+        if (user) {
+          login(
+            {
+              ...user,
+              name: profileData.name,
+              phone: profileData.phone,
+            },
+            token
+          );
+        }
+
+        setIsEditing(false);
+        toast.success(
+          result.syncedWithServer
+            ? "Medical profile saved & synced with clinic database!"
+            : "Medical profile saved locally!"
+        );
+      } finally {
+        setIsSaving(false);
+      }
     },
-    []
+    [profileData, patientCaseId, token, user, login]
   );
 
   const handleAddDocument = useCallback(
@@ -150,55 +257,84 @@ export const PatientProfile = () => {
       if (!uploadTitle.trim()) return;
 
       setIsUploading(true);
-      let fileUrl = null;
-      let calculatedSize = selectedFile ? `${(selectedFile.size / (1024 * 1024)).toFixed(1)} MB` : "1.5 MB";
+      try {
+        let fileUrl = null;
+        const calculatedSize = selectedFile
+          ? `${(selectedFile.size / (1024 * 1024)).toFixed(1)} MB`
+          : "1.5 MB";
 
-      if (selectedFile) {
-        try {
-          const formData = new FormData();
-          formData.append("file", selectedFile);
-
-          const res = await fetch(`${API_BASE_URL}/upload`, {
-            method: "POST",
-            body: formData,
-            signal: AbortSignal.timeout(6000),
-          });
-
-          if (res.ok) {
-            const data = await res.json();
-            fileUrl = data.fileUrl;
+        if (selectedFile) {
+          const uploadResult = await api.uploadClinicalFile(selectedFile);
+          if (uploadResult.uploaded && uploadResult.fileUrl) {
+            fileUrl = uploadResult.fileUrl;
             toast.success("File stored safely on clinic server!");
           }
-        } catch (err) {
-          console.warn("Upload fallback to local preview:", err.message);
         }
+
+        const docPayload = {
+          title: uploadTitle.trim(),
+          type: uploadType,
+          size: calculatedSize,
+          fileUrl,
+          doctorNotes: "Uploaded by patient for case evaluation.",
+        };
+
+        const result = await api.addPatientDocument({
+          patientCaseId,
+          document: docPayload,
+        });
+
+        if (result.synced && Array.isArray(result.documents)) {
+          setDocuments(
+            result.documents.map((doc) => ({
+              ...doc,
+              id: doc._id || doc.docCode || doc.id,
+            }))
+          );
+        } else {
+          setDocuments((prev) => [
+            {
+              id: `DOC-${Math.floor(100 + Math.random() * 900)}`,
+              date: new Date().toISOString().split("T")[0],
+              ...docPayload,
+            },
+            ...prev,
+          ]);
+        }
+
+        setUploadTitle("");
+        setSelectedFile(null);
+        toast.success(
+          result.synced
+            ? "Medical record saved to Health Locker database!"
+            : "Medical record saved to your Health Locker!"
+        );
+      } finally {
+        setIsUploading(false);
       }
-
-      const newDoc = {
-        id: `DOC-${Math.floor(100 + Math.random() * 900)}`,
-        title: uploadTitle,
-        type: uploadType,
-        date: new Date().toISOString().split("T")[0],
-        size: calculatedSize,
-        fileUrl,
-        doctorNotes: "Uploaded by patient for case evaluation.",
-      };
-
-      setDocuments((prev) => [newDoc, ...prev]);
-      setUploadTitle("");
-      setSelectedFile(null);
-      setIsUploading(false);
-      toast.success("Medical record saved to your Health Locker!");
     },
-    [uploadTitle, uploadType, selectedFile]
+    [uploadTitle, uploadType, selectedFile, patientCaseId]
   );
 
-  const handleDeleteDocument = useCallback((id) => {
-    if (window.confirm("Delete this document from your Health Locker?")) {
-      setDocuments((prev) => prev.filter((d) => d.id !== id));
-      toast.success("Document removed.");
-    }
-  }, []);
+  const handleDeleteDocument = useCallback(
+    async (id) => {
+      if (window.confirm("Delete this document from your Health Locker?")) {
+        const result = await api.deletePatientDocument({ patientCaseId, docId: id });
+        if (result.synced && Array.isArray(result.documents)) {
+          setDocuments(
+            result.documents.map((doc) => ({
+              ...doc,
+              id: doc._id || doc.docCode || doc.id,
+            }))
+          );
+        } else {
+          setDocuments((prev) => prev.filter((d) => (d._id || d.docCode || d.id) !== id));
+        }
+        toast.success("Document removed.");
+      }
+    },
+    [patientCaseId]
+  );
 
   return (
     <div className="min-h-screen bg-gray-50/70 dark:bg-gray-950 py-10 px-4 sm:px-6 lg:px-8">
@@ -460,9 +596,10 @@ export const PatientProfile = () => {
               <div className="flex justify-end pt-4 border-t border-gray-100 dark:border-gray-700">
                 <button
                   type="submit"
-                  className="inline-flex items-center gap-2 px-8 py-3 rounded-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs sm:text-sm shadow-lg shadow-indigo-600/30 transition hover:scale-105"
+                  disabled={isSaving}
+                  className="inline-flex items-center gap-2 px-8 py-3 rounded-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs sm:text-sm shadow-lg shadow-indigo-600/30 transition hover:scale-105 disabled:opacity-50"
                 >
-                  <FiCheck /> Save Changes
+                  <FiCheck /> {isSaving ? "Saving..." : "Save Changes"}
                 </button>
               </div>
             )}
