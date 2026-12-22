@@ -1,6 +1,6 @@
 // src/hooks/useAppointmentsQuery.js
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { api } from "../services/apiMock";
+import { api } from "../services/api";
 import toast from "react-hot-toast";
 
 export const QUERY_KEYS = {
@@ -102,6 +102,24 @@ export const useMedicinesQuery = () => {
   return useQuery({
     queryKey: QUERY_KEYS.MEDICINES,
     queryFn: api.fetchMedicines,
+  });
+};
+
+// 8b. Add New Remedy to Dispensary (Doctor Admin)
+export const useAddMedicineMutation = () => {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: api.addMedicine,
+    onSuccess: (created) => {
+      queryClient.invalidateQueries({ queryKey: QUERY_KEYS.MEDICINES });
+      toast.success(`${created?.name || "Remedy"} added to Clinic Dispensary!`, {
+        icon: "🌿",
+      });
+    },
+    onError: (err) => {
+      toast.error(err?.message || "Failed to add medicine");
+    },
   });
 };
 

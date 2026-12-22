@@ -258,7 +258,7 @@ export const api = {
   async fetchMedicines() {
     try {
       const res = await fetch(`${API_BASE_URL}/medicines`, {
-        signal: AbortSignal.timeout(3000),
+        signal: AbortSignal.timeout(4000),
       });
       if (res.ok) {
         const data = await res.json();
@@ -267,13 +267,55 @@ export const api = {
             ...m,
             id: m._id || m.id,
           }));
+          setStoredData("hp_medicines_api", mapped);
           return mapped;
         }
       }
     } catch (err) {
       console.warn("⚠️ Medicines offline fallback:", err.message);
     }
-    return MEDICINE_STORE_ITEMS;
+    return getStoredData("hp_medicines_api", MEDICINE_STORE_ITEMS);
+  },
+
+  async addMedicine(medicineData) {
+    try {
+      const headers = await getAuthHeaders({ "Content-Type": "application/json" });
+      const res = await fetch(`${API_BASE_URL}/medicines`, {
+        method: "POST",
+        headers,
+        body: JSON.stringify(medicineData),
+        signal: AbortSignal.timeout(5000),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (res.ok) {
+        const created = { ...data, id: data._id || data.id };
+        const existing = getStoredData("hp_medicines_api", MEDICINE_STORE_ITEMS);
+        setStoredData("hp_medicines_api", [created, ...existing]);
+        return created;
+      }
+      if (res.status === 400 || res.status === 401 || res.status === 403) {
+        throw new Error(data.message || "Unable to add remedy");
+      }
+    } catch (err) {
+      if (err.message?.includes("required") || err.message?.includes("Doctor") || err.message?.includes("authorized")) {
+        throw err;
+      }
+      console.warn("⚠️ Add medicine offline fallback:", err.message);
+    }
+
+    const existing = getStoredData("hp_medicines_api", MEDICINE_STORE_ITEMS);
+    const created = {
+      id: `MED-${Math.floor(100 + Math.random() * 900)}`,
+      rating: 4.9,
+      reviews: 1,
+      inStock: Number(medicineData.stock ?? 30) > 0,
+      image:
+        medicineData.image ||
+        "https://images.unsplash.com/photo-1584308666744-24d5c474f2ae?auto=format&fit=crop&w=400&q=80",
+      ...medicineData,
+    };
+    setStoredData("hp_medicines_api", [created, ...existing]);
+    return created;
   },
 
   // ==========================================

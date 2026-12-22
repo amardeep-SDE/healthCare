@@ -9,20 +9,51 @@ import {
   FiSearch,
   FiMapPin,
   FiArrowRight,
+  FiPlus,
+  FiX,
 } from "react-icons/fi";
 import { FaPills, FaShippingFast } from "react-icons/fa";
-import { useDoctorOrdersQuery, useUpdateOrderStatusMutation } from "../../hooks/useAppointmentsQuery";
+import {
+  useDoctorOrdersQuery,
+  useUpdateOrderStatusMutation,
+  useMedicinesQuery,
+  useAddMedicineMutation,
+} from "../../hooks/useAppointmentsQuery";
 import { useDebounce } from "../../hooks/useDebounce";
 import { Badge } from "../../components/common/Badge";
 import { formatCurrency } from "../../utils/formatters";
 
+const MEDICINE_CATEGORIES = [
+  "Care Kits",
+  "Topical Creams",
+  "Dilutions",
+  "Syrups & Tonics",
+  "Clinic Supplies",
+  "Prescription Batch",
+];
+
+const INITIAL_MEDICINE_FORM = {
+  name: "",
+  category: "Care Kits",
+  price: "",
+  originalPrice: "",
+  stock: "25",
+  tag: "Dr. Rashi Special",
+  image: "",
+  description: "",
+};
+
 export const DoctorOrdersManagement = () => {
   const { data: orders = [], isLoading } = useDoctorOrdersQuery();
+  const { data: medicines = [] } = useMedicinesQuery();
   const updateStatusMutation = useUpdateOrderStatusMutation();
+  const addMedicineMutation = useAddMedicineMutation();
 
   const [searchQuery, setSearchQuery] = useState("");
   const debouncedSearch = useDebounce(searchQuery, 300);
   const [filterStatus, setFilterStatus] = useState("All");
+  const [isAddMedicineOpen, setIsAddMedicineOpen] = useState(false);
+  const [medicineForm, setMedicineForm] = useState(INITIAL_MEDICINE_FORM);
 
   const handleStatusChange = useCallback(
     (id, status) => {
@@ -30,6 +61,25 @@ export const DoctorOrdersManagement = () => {
     },
     [updateStatusMutation]
   );
+
+  const handleAddMedicineSubmit = async (e) => {
+    e.preventDefault();
+    if (!medicineForm.name.trim() || !medicineForm.price) return;
+
+    await addMedicineMutation.mutateAsync({
+      name: medicineForm.name.trim(),
+      category: medicineForm.category,
+      price: Number(medicineForm.price),
+      originalPrice: medicineForm.originalPrice ? Number(medicineForm.originalPrice) : undefined,
+      stock: Number(medicineForm.stock || 25),
+      tag: medicineForm.tag.trim() || "Clinic Remedy",
+      image: medicineForm.image.trim() || undefined,
+      description: medicineForm.description.trim() || undefined,
+    });
+
+    setMedicineForm(INITIAL_MEDICINE_FORM);
+    setIsAddMedicineOpen(false);
+  };
 
   const filteredOrders = useMemo(() => {
     return orders.filter((o) => {
@@ -64,12 +114,179 @@ export const DoctorOrdersManagement = () => {
             </p>
           </div>
 
-          <div className="bg-white/10 backdrop-blur-md p-4 rounded-2xl border border-white/20">
-            <span className="text-xs text-indigo-200 block font-semibold">Active Orders</span>
-            <span className="text-3xl font-black text-white">{orders.length}</span>
-            <span className="text-[11px] text-emerald-300 block">Fulfillment Queue</span>
+          <div className="flex flex-wrap items-center gap-3">
+            <div className="bg-white/10 backdrop-blur-md p-4 rounded-2xl border border-white/20">
+              <span className="text-xs text-indigo-200 block font-semibold">Active Orders</span>
+              <span className="text-3xl font-black text-white">{orders.length}</span>
+              <span className="text-[11px] text-emerald-300 block">
+                {medicines.length} Remedies in Stock
+              </span>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => setIsAddMedicineOpen((prev) => !prev)}
+              className="inline-flex items-center gap-2 px-5 py-3 rounded-2xl bg-emerald-500 hover:bg-emerald-600 text-white font-bold text-xs sm:text-sm shadow-lg shadow-emerald-600/30 transition hover:scale-105"
+            >
+              {isAddMedicineOpen ? <FiX /> : <FiPlus />}
+              {isAddMedicineOpen ? "Close Inventory Form" : "Add Remedy to Dispensary"}
+            </button>
           </div>
         </div>
+
+        {/* Doctor Dispensary Inventory Form (POST /api/medicines) */}
+        {isAddMedicineOpen && (
+          <form
+            onSubmit={handleAddMedicineSubmit}
+            className="bg-white dark:bg-gray-800 p-6 sm:p-7 rounded-3xl border border-indigo-100 dark:border-gray-700 shadow-lg space-y-4"
+          >
+            <div className="flex items-center justify-between">
+              <div>
+                <h2 className="text-lg font-extrabold text-gray-900 dark:text-white flex items-center gap-2">
+                  <FaPills className="text-indigo-600" /> Add New Homeopathic Remedy to Store
+                </h2>
+                <p className="text-xs text-gray-500 dark:text-gray-400">
+                  Added remedies appear immediately in the live Patient Dispensary catalog.
+                </p>
+              </div>
+              <span className="text-xs font-bold px-3 py-1 rounded-full bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300">
+                Catalog: {medicines.length} Items
+              </span>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 text-xs sm:text-sm">
+              <div className="sm:col-span-2">
+                <label className="block text-gray-600 dark:text-gray-300 font-semibold mb-1">
+                  Remedy / Kit Name *
+                </label>
+                <input
+                  type="text"
+                  required
+                  placeholder="e.g. Graphites 200CH Eczema Care Kit"
+                  value={medicineForm.name}
+                  onChange={(e) => setMedicineForm((p) => ({ ...p, name: e.target.value }))}
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900 dark:text-white outline-none focus:ring-2 focus:ring-indigo-500"
+                />
+              </div>
+
+              <div>
+                <label className="block text-gray-600 dark:text-gray-300 font-semibold mb-1">
+                  Category *
+                </label>
+                <select
+                  value={medicineForm.category}
+                  onChange={(e) => setMedicineForm((p) => ({ ...p, category: e.target.value }))}
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900 dark:text-white outline-none"
+                >
+                  {MEDICINE_CATEGORIES.map((cat) => (
+                    <option key={cat} value={cat}>
+                      {cat}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div>
+                <label className="block text-gray-600 dark:text-gray-300 font-semibold mb-1">
+                  Highlight Tag
+                </label>
+                <input
+                  type="text"
+                  placeholder="e.g. Bestseller"
+                  value={medicineForm.tag}
+                  onChange={(e) => setMedicineForm((p) => ({ ...p, tag: e.target.value }))}
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900 dark:text-white outline-none"
+                />
+              </div>
+
+              <div>
+                <label className="block text-gray-600 dark:text-gray-300 font-semibold mb-1">
+                  Selling Price (INR) *
+                </label>
+                <input
+                  type="number"
+                  min="1"
+                  required
+                  placeholder="350"
+                  value={medicineForm.price}
+                  onChange={(e) => setMedicineForm((p) => ({ ...p, price: e.target.value }))}
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900 dark:text-white outline-none"
+                />
+              </div>
+
+              <div>
+                <label className="block text-gray-600 dark:text-gray-300 font-semibold mb-1">
+                  MRP / Original Price (INR)
+                </label>
+                <input
+                  type="number"
+                  min="1"
+                  placeholder="420"
+                  value={medicineForm.originalPrice}
+                  onChange={(e) => setMedicineForm((p) => ({ ...p, originalPrice: e.target.value }))}
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900 dark:text-white outline-none"
+                />
+              </div>
+
+              <div>
+                <label className="block text-gray-600 dark:text-gray-300 font-semibold mb-1">
+                  Initial Stock Units
+                </label>
+                <input
+                  type="number"
+                  min="0"
+                  value={medicineForm.stock}
+                  onChange={(e) => setMedicineForm((p) => ({ ...p, stock: e.target.value }))}
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900 dark:text-white outline-none"
+                />
+              </div>
+
+              <div>
+                <label className="block text-gray-600 dark:text-gray-300 font-semibold mb-1">
+                  Image URL (Optional)
+                </label>
+                <input
+                  type="url"
+                  placeholder="https://..."
+                  value={medicineForm.image}
+                  onChange={(e) => setMedicineForm((p) => ({ ...p, image: e.target.value }))}
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900 dark:text-white outline-none"
+                />
+              </div>
+            </div>
+
+            <div>
+              <label className="block text-gray-600 dark:text-gray-300 font-semibold mb-1 text-xs sm:text-sm">
+                Clinical Indications & Dosage Notes
+              </label>
+              <textarea
+                rows={2}
+                placeholder="Safe constitutional dilution prepared with German/SBL mother tinctures..."
+                value={medicineForm.description}
+                onChange={(e) => setMedicineForm((p) => ({ ...p, description: e.target.value }))}
+                className="w-full p-3 rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900 text-xs sm:text-sm dark:text-white outline-none"
+              />
+            </div>
+
+            <div className="flex justify-end gap-3 pt-2">
+              <button
+                type="button"
+                onClick={() => setIsAddMedicineOpen(false)}
+                className="px-4 py-2 rounded-xl border border-gray-200 dark:border-gray-700 text-xs font-bold text-gray-600 dark:text-gray-300"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                disabled={addMedicineMutation.isPending}
+                className="inline-flex items-center gap-2 px-6 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-bold shadow-md disabled:opacity-50"
+              >
+                <FiPlus />
+                {addMedicineMutation.isPending ? "Adding Remedy..." : "Publish to Dispensary"}
+              </button>
+            </div>
+          </form>
+        )}
 
         {/* Filter & Search Toolbar */}
         <div className="bg-white dark:bg-gray-800 p-5 rounded-3xl border border-gray-100 dark:border-gray-700 shadow-sm flex flex-col md:flex-row justify-between items-center gap-4">
