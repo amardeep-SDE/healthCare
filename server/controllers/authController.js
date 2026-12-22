@@ -136,9 +136,24 @@ export const issueDemoSession = async (req, res) => {
     }
 
     if (!user) {
-      return res.status(404).json({
-        message: `No seeded ${targetRole} account found. Run backend seeder first.`,
-      });
+      const defaults =
+        targetRole === "doctor"
+          ? {
+              name: "Dr. Rashi Shrivastava",
+              email: "dr.rashi.homeopathy@gmail.com",
+              phone: "+91 98765 43210",
+              password: "password123",
+              role: "doctor",
+            }
+          : {
+              name: "Ananya Sharma",
+              email: "ananya.sharma@example.com",
+              phone: "+91 98765 11223",
+              password: "password123",
+              role: "patient",
+            };
+
+      user = await User.create(defaults);
     }
 
     res.json({

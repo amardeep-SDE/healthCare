@@ -9,6 +9,17 @@ export const isPlaceholderToken = (token) => !token || DEMO_PLACEHOLDER_TOKENS.h
 
 let inFlightDemoSession = null;
 let inFlightDemoRole = null;
+let lastDemoFailureAt = 0;
+let lastDemoFailureRole = null;
+let warnedMissingProdApiUrl = false;
+const DEMO_RETRY_COOLDOWN_MS = 30000;
+
+const isHostedPageCallingLocalhost = () => {
+  if (typeof window === "undefined") return false;
+  const host = window.location.hostname;
+  const isLocalHost = host === "localhost" || host === "127.0.0.1";
+  return !isLocalHost && API_BASE_URL.includes("localhost");
+};
 
 const DEMO_USERS = {
   doctor: {
@@ -57,6 +68,23 @@ export const useAuthStore = create(
         const currentUser = get().user;
         const role = targetRole || currentUser?.role || "patient";
 
+        if (isHostedPageCallingLocalhost()) {
+          if (!warnedMissingProdApiUrl) {
+            warnedMissingProdApiUrl = true;
+            console.warn(
+              "⚠️ VITE_API_URL is not set on this deployed frontend; running in local demo fallback mode."
+            );
+          }
+          return null;
+        }
+
+        if (
+          lastDemoFailureRole === role &&
+          Date.now() - lastDemoFailureAt < DEMO_RETRY_COOLDOWN_MS
+        ) {
+          return null;
+        }
+
         if (inFlightDemoSession && inFlightDemoRole === role) {
           return inFlightDemoSession;
         }
@@ -68,11 +96,17 @@ export const useAuthStore = create(
               method: "POST",
               headers: { "Content-Type": "application/json" },
               body: JSON.stringify({ role }),
-              signal: AbortSignal.timeout(5000),
+              signal: AbortSignal.timeout(15000),
             });
-            if (!res.ok) return null;
+            if (!res.ok) {
+              lastDemoFailureAt = Date.now();
+              lastDemoFailureRole = role;
+              return null;
+            }
             const data = await res.json();
             if (data?.token && get().user?.role === role) {
+              lastDemoFailureAt = 0;
+              lastDemoFailureRole = null;
               set((state) => ({
                 user: {
                   ...(state.user || DEMO_USERS[role]),
@@ -88,7 +122,9 @@ export const useAuthStore = create(
               return data.token;
             }
           } catch {
-            // Backend offline — remain in local fallback mode
+            // Backend offline — suppress rapid duplicate retries during cooldown
+            lastDemoFailureAt = Date.now();
+            lastDemoFailureRole = role;
           } finally {
             inFlightDemoSession = null;
             inFlightDemoRole = null;
