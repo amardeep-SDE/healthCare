@@ -2,6 +2,7 @@
 import React, { lazy, Suspense } from "react";
 import { createBrowserRouter, RouterProvider } from "react-router-dom";
 import Layout from "./layout/Layout";
+import ProtectedRoute from "./routes/ProtectedRoute";
 import ScrollToTopButton from "./components/ScrollToTopButton";
 import WhatsAppButton from "./components/WhatsAppButton";
 import { CartDrawer } from "./views/medicine/CartDrawer";
@@ -31,6 +32,20 @@ const PageLoader = () => (
   </div>
 );
 
+const withSuspense = (Component, requiredRole = undefined) => {
+  const page = (
+    <Suspense fallback={<PageLoader />}>
+      <Component />
+    </Suspense>
+  );
+
+  if (requiredRole === undefined) {
+    return page;
+  }
+
+  return <ProtectedRoute requiredRole={requiredRole}>{page}</ProtectedRoute>;
+};
+
 const appRouter = createBrowserRouter([
   {
     path: "/",
@@ -38,123 +53,63 @@ const appRouter = createBrowserRouter([
     children: [
       {
         path: "/",
-        element: (
-          <Suspense fallback={<PageLoader />}>
-            <Landing />
-          </Suspense>
-        ),
+        element: withSuspense(Landing),
       },
       {
         path: "/appointment",
-        element: (
-          <Suspense fallback={<PageLoader />}>
-            <AppointmentBooking />
-          </Suspense>
-        ),
+        element: withSuspense(AppointmentBooking),
       },
       {
         path: "/patient/dashboard",
-        element: (
-            <Suspense fallback={<PageLoader />}>
-              <PatientDashboard />
-          </Suspense >
-        ),
+        element: withSuspense(PatientDashboard, "patient"),
       },
       {
         path: "/my-appointments",
-        element: (
-          <Suspense fallback={<PageLoader />}>
-            <MyAppointments />
-          </Suspense>
-        ),
+        element: withSuspense(MyAppointments, "patient"),
       },
       {
         path: "/consultation/:id",
-        element: (
-          <Suspense fallback={<PageLoader />}>
-            <ConsultationRoom />
-          </Suspense>
-        ),
+        element: withSuspense(ConsultationRoom, null),
       },
       {
         path: "/doctor/dashboard",
-        element: (
-          <Suspense fallback={<PageLoader />}>
-            <DoctorDashboard />
-          </Suspense>
-        ),
+        element: withSuspense(DoctorDashboard, "doctor"),
       },
       {
         path: "/doctor/patients",
-        element: (
-          <Suspense fallback={<PageLoader />}>
-            <DoctorPatientsDirectory />
-          </Suspense>
-        ),
+        element: withSuspense(DoctorPatientsDirectory, "doctor"),
       },
       {
         path: "/doctor/orders",
-        element: (
-          <Suspense fallback={<PageLoader />}>
-            <DoctorOrdersManagement />
-          </Suspense>
-        ),
+        element: withSuspense(DoctorOrdersManagement, "doctor"),
       },
-{
-  path: "/medicines",
-    element: (
-      <Suspense fallback={<PageLoader />}>
-        <MedicineStore />
-      </Suspense>
-    ),
+      {
+        path: "/medicines",
+        element: withSuspense(MedicineStore),
       },
       {
         path: "/orders",
-        element: (
-          <Suspense fallback={<PageLoader />}>
-            <OrderTracking />
-          </Suspense>
-        ),
+        element: withSuspense(OrderTracking, "patient"),
       },
       {
         path: "/patient/profile",
-        element: (
-          <Suspense fallback={<PageLoader />}>
-            <PatientProfile />
-          </Suspense>
-        ),
+        element: withSuspense(PatientProfile, "patient"),
       },
       {
         path: "/profile",
-        element: (
-          <Suspense fallback={<PageLoader />}>
-            <PatientProfile />
-          </Suspense>
-        ),
+        element: withSuspense(PatientProfile, "patient"),
       },
-{
-  path: "/login",
-    element: (
-      <Suspense fallback={<PageLoader />}>
-        <Login />
-      </Suspense>
-    ),
+      {
+        path: "/login",
+        element: withSuspense(Login),
       },
-{
-  path: "/register",
-    element: (
-      <Suspense fallback={<PageLoader />}>
-        <Register />
-      </Suspense>
-    ),
+      {
+        path: "/register",
+        element: withSuspense(Register),
       },
       {
         path: "*",
-        element: (
-          <Suspense fallback={<PageLoader />}>
-            <NotFound />
-          </Suspense>
-        ),
+        element: withSuspense(NotFound),
       },
     ],
   },
