@@ -223,8 +223,12 @@ export const Header = () => {
 
             {/* A. Brand Logo */}
             <Link to="/" className="flex items-center gap-2 sm:gap-2.5 group shrink-0">
-              <div className="relative flex items-center justify-center w-9 h-9 sm:w-10 sm:h-10 rounded-xl sm:rounded-2xl bg-gradient-to-tr from-indigo-600 via-indigo-700 to-purple-600 text-white shadow-md shadow-indigo-500/25 group-hover:scale-105 transition-transform duration-300 shrink-0">
-                <FaLeaf className="text-base sm:text-lg" />
+              <div className="relative flex items-center justify-center w-9 h-9 sm:w-10 sm:h-10 rounded-xl sm:rounded-2xl bg-gradient-to-tr from-indigo-600 via-indigo-700 to-purple-600 text-white shadow-md shadow-indigo-500/25 group-hover:scale-105 transition-transform duration-300 shrink-0 ring-2 ring-indigo-500/30">
+                <img
+                  src="/pwa-192x192.png?v=2"
+                  alt="Dr. Rashi"
+                  className="w-full h-full object-cover rounded-xl sm:rounded-2xl"
+                />
                 <span className="absolute -bottom-1 -right-1 w-3.5 h-3.5 rounded-full bg-emerald-500 border-2 border-white dark:border-slate-900 flex items-center justify-center text-[7px] font-black text-white">
                   ✓
                 </span>

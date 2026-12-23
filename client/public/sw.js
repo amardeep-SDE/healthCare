@@ -1,11 +1,11 @@
-const CACHE_NAME = "dr-rashi-clinic-shell-v1";
+const CACHE_NAME = "dr-rashi-clinic-shell-v2";
 const APP_SHELL_URLS = [
   "/",
-  "/manifest.webmanifest",
-  "/clinic-favicon.svg",
-  "/pwa-192x192.png",
-  "/pwa-512x512.png",
-  "/apple-touch-icon.png",
+  "/manifest.webmanifest?v=2",
+  "/favicon.png?v=2",
+  "/pwa-192x192.png?v=2",
+  "/pwa-512x512.png?v=2",
+  "/apple-touch-icon.png?v=2",
 ];
 
 self.addEventListener("install", (event) => {

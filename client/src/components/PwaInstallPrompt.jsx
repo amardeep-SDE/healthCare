@@ -78,9 +78,9 @@ export const PwaInstallPrompt = () => {
     <div className="fixed bottom-[78px] sm:bottom-4 left-1/2 -translate-x-1/2 z-[45] w-[calc(100%-1.5rem)] max-w-md bg-white/95 dark:bg-slate-900/95 backdrop-blur-xl border border-indigo-200 dark:border-indigo-800/80 shadow-2xl rounded-2xl px-3 sm:px-4 py-2.5 sm:py-3 flex items-center justify-between gap-2.5 sm:gap-3">
       <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
         <img
-          src="/pwa-192x192.png"
+          src="/pwa-192x192.png?v=2"
           alt="Dr. Rashi Clinic App"
-          className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl shadow shrink-0"
+          className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl shadow shrink-0 object-cover"
         />
         <div className="min-w-0">
           <p className="text-xs font-extrabold text-gray-900 dark:text-white truncate flex items-center gap-1.5">

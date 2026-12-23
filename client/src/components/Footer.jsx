@@ -6,7 +6,6 @@ import {
   FaInstagram,
   FaLinkedinIn,
   FaWhatsapp,
-  FaLeaf,
   FaArrowRight,
   FaShieldAlt,
 } from "react-icons/fa";
@@ -90,8 +89,12 @@ export const Footer = () => {
           {/* Col 1: Brand Identity & Social */}
           <div className="lg:col-span-4 space-y-4">
             <Link to="/" className="inline-flex items-center gap-3 group">
-              <div className="w-11 h-11 rounded-2xl bg-gradient-to-tr from-indigo-600 via-indigo-700 to-purple-600 text-white flex items-center justify-center shadow-md shadow-indigo-500/25 group-hover:scale-105 transition">
-                <FaLeaf className="text-lg" />
+              <div className="w-11 h-11 rounded-2xl overflow-hidden bg-gradient-to-tr from-indigo-600 via-indigo-700 to-purple-600 text-white flex items-center justify-center shadow-md shadow-indigo-500/25 ring-2 ring-indigo-500/30 group-hover:scale-105 transition">
+                <img
+                  src="/pwa-192x192.png?v=2"
+                  alt="Dr. Rashi"
+                  className="w-full h-full object-cover"
+                />
               </div>
               <div>
                 <div className="flex items-center gap-1.5">
