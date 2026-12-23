@@ -1,4 +1,4 @@
-const CACHE_NAME = "dr-rashi-clinic-shell-v2";
+const CACHE_NAME = "dr-rashi-clinic-shell-v3";
 const APP_SHELL_URLS = [
   "/",
   "/manifest.webmanifest?v=2",
@@ -42,15 +42,27 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  // SPA navigation requests: Network-first so latest deploys load immediately, offline fallback to cached shell
-  if (request.mode === "navigate") {
+  // SPA navigation, manifest, and icons: Network-first so branding & deploys update immediately
+  if (
+    request.mode === "navigate" ||
+    url.pathname === "/manifest.webmanifest" ||
+    url.pathname.endsWith(".png")
+  ) {
     event.respondWith(
-      fetch(request).catch(() => caches.match("/"))
+      fetch(request)
+        .then((response) => {
+          if (response && response.status === 200 && response.type === "basic") {
+            const clone = response.clone();
+            caches.open(CACHE_NAME).then((cache) => cache.put(request, clone));
+          }
+          return response;
+        })
+        .catch(() => caches.match(request).then((cached) => cached || caches.match("/")))
     );
     return;
   }
 
-  // Static Vite build assets (/assets/*, icons, manifest): Cache-first with background refresh
+  // Hashed Vite build assets (/assets/*): Cache-first
   event.respondWith(
     caches.match(request).then((cached) => {
       if (cached) return cached;
