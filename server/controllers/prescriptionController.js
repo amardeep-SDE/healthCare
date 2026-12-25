@@ -72,41 +72,13 @@ export const getPrescriptionById = async (req, res) => {
 
 // @desc    Generate & download official Prescription PDF
 // @route   GET /api/prescriptions/:id/pdf
-// @access  Public / Patient / Doctor
+// @access  Private / Patient / Doctor
 export const downloadPrescriptionPdf = async (req, res) => {
   try {
-    let rx = await findDocByIdOrCode(Prescription, req.params.id, "rxCode");
+    const rx = await findDocByIdOrCode(Prescription, req.params.id, "rxCode");
 
     if (!rx) {
-      // Create a fallback sample prescription so it renders nicely even with sample ids
-      rx = {
-        rxCode: req.params.id || "RX-2026-101",
-        patientName: "Ananya Sharma",
-        diagnosis: "Atopic Eczema & Sensitive Skin",
-        followUpDate: "15 Days from consultation",
-        createdAt: new Date().toISOString(),
-        medicines: [
-          {
-            name: "Graphites",
-            potency: "200CH",
-            form: "Sugar Globules (Size 30)",
-            dosage: "4 pills twice daily on clean tongue",
-            duration: "15 Days",
-          },
-          {
-            name: "Calendula Officinalis",
-            potency: "Q (Mother Tincture)",
-            form: "Topical Ointment",
-            dosage: "Apply gently on dry patches night only",
-            duration: "15 Days",
-          },
-        ],
-        dietRestrictions: [
-          "Maintain clean mouth 20-30 minutes before and after taking medicinal globules.",
-          "Strictly avoid raw onions, raw garlic, sour curd, and spicy pickles.",
-          "Keep medicine containers away from strong camphor, perfumes, and direct harsh sunlight.",
-        ],
-      };
+      return res.status(404).json({ message: "Prescription not found" });
     }
 
     res.setHeader("Content-Type", "application/pdf");

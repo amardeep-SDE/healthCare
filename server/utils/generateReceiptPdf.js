@@ -77,7 +77,7 @@ export const buildPaymentReceiptPdf = (record, type, res) => {
 
   if (isAppointment) {
     doc
-      .text(`Patient: ${record.patientName || "Ananya Sharma"}`, 52, 148)
+      .text(`Patient: ${record.patientName || "Clinic Patient"}`, 52, 148)
       .text(`Concern: ${record.concern || "Constitutional Consultation"}`, 52, 162)
       .text(`Slot: ${record.date || "Scheduled"} • ${record.timeSlot || "11:30 AM"} (${record.mode || "Online Video"})`, 52, 176);
   } else {

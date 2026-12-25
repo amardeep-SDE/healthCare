@@ -127,7 +127,7 @@ export const downloadAppointmentReceipt = async (req, res) => {
 
     const receiptData = appointment || {
       appointmentCode: id,
-      patientName: req.query.patientName || "Ananya Sharma",
+      patientName: req.query.patientName || "Clinic Patient",
       concern: req.query.concern || "Constitutional Consultation",
       date: req.query.date || new Date().toISOString().split("T")[0],
       timeSlot: req.query.slot || "11:30 AM",
