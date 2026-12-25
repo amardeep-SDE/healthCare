@@ -66,14 +66,13 @@ export const AppointmentBooking = () => {
 
   // Form State
   const [patientDetails, setPatientDetails] = useState({
-    name: user?.name || "Ananya Sharma",
-    phone: user?.phone || "+91 98765 11223",
-    email: user?.email || "ananya.sharma@example.com",
-    age: "26",
-    gender: "Female",
-    symptoms:
-      prefillState.symptoms || "Dry red patches and nighttime itching on neck and hands.",
-    duration: prefillState.duration || "2 Months",
+    name: user?.name || "",
+    phone: user?.phone || "",
+    email: user?.email || "",
+    age: user?.age ? String(user.age) : "",
+    gender: user?.gender || "Female",
+    symptoms: prefillState.symptoms || "",
+    duration: prefillState.duration || "",
   });
 
   const [paymentMethod, setPaymentMethod] = useState("upi"); // "upi" | "card"

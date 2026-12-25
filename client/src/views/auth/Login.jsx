@@ -8,8 +8,8 @@ import { api } from "../../services/api";
 import toast from "react-hot-toast";
 
 const Login = () => {
-  const [email, setEmail] = useState("ananya.sharma@example.com");
-  const [password, setPassword] = useState("password123");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [errors, setErrors] = useState({});
@@ -57,7 +57,7 @@ const Login = () => {
       toast.success("Logged in as Dr. Rashi (Super Admin)");
       navigate("/doctor/dashboard");
     } else {
-      toast.success("Logged in as Patient (Ananya)");
+      toast.success("Logged in as Patient");
       navigate("/patient/dashboard");
     }
   };

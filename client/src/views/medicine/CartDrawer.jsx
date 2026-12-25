@@ -62,9 +62,9 @@ export const CartDrawer = () => {
         description: `Dispensary Order (${cart.length} ${cart.length === 1 ? "item" : "items"})`,
         receipt: `ord_${Date.now()}`,
         prefill: {
-          name: user?.name || "Ananya Sharma",
-          email: user?.email || "ananya.sharma@example.com",
-          contact: user?.phone || "+919876511223",
+          name: user?.name || "",
+          email: user?.email || "",
+          contact: user?.phone || "",
         },
         notes: {
           purpose: "dispensary_order",

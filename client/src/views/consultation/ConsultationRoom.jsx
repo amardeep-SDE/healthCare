@@ -77,17 +77,17 @@ export const ConsultationRoom = () => {
   const appointment = useMemo(() => {
     return (
       appointments.find((a) => a.id === id || a._id === id || a.appointmentCode === id) || {
-        id: id || "DRR-101",
-        patientName: "Ananya Sharma",
-        concern: "Atopic Eczema & Sensitive Skin",
-        symptoms: "Dry red patches on neck and elbows.",
+        id: id || "CONSULTATION",
+        patientName: "Patient",
+        concern: "Tele-Consultation",
+        symptoms: "",
       }
     );
   }, [appointments, id]);
 
   // Video & Audio Controls State via WebRTC Hook
-  const activeParticipantName = user?.name || (isDoc ? "Dr. Rashi Shrivastava" : "Ananya Sharma");
-  const currentRoom = appointment.id || "DRR-101";
+  const activeParticipantName = user?.name || (isDoc ? "Dr. Rashi Shrivastava" : "Patient");
+  const currentRoom = appointment.id || "CONSULTATION";
 
   const {
     localVideoRef,
@@ -149,8 +149,8 @@ export const ConsultationRoom = () => {
   // Real-time Socket Connection & In-Call Chat Synchronization
   useEffect(() => {
     const s = connectSocket();
-    const currentRoom = appointment.id || "DRR-101";
-    const activeName = user?.name || (isDoc ? "Dr. Rashi Shrivastava" : "Ananya Sharma");
+    const currentRoom = appointment.id || "CONSULTATION";
+    const activeName = user?.name || (isDoc ? "Dr. Rashi Shrivastava" : "Patient");
     const activeRole = isDoc ? "doctor" : "patient";
 
     const joinActiveRoom = () => {
@@ -233,8 +233,8 @@ export const ConsultationRoom = () => {
 
   const emitChatPayload = useCallback(
       ({ text, attachment = null, attachmentUrl = null }) => {
-        const currentRoom = appointment.id || "DRR-101";
-        const senderName = user?.name || (isDoc ? "Dr. Rashi Shrivastava" : "Ananya Sharma");
+        const currentRoom = appointment.id || "CONSULTATION";
+        const senderName = user?.name || (isDoc ? "Dr. Rashi Shrivastava" : "Patient");
         const senderRole = isDoc ? "doctor" : "patient";
         const newMsg = {
           id: `${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
@@ -270,8 +270,8 @@ export const ConsultationRoom = () => {
     (e) => {
       const value = e.target.value;
       setInputMessage(value);
-      const currentRoom = appointment.id || "DRR-101";
-      const senderName = user?.name || (isDoc ? "Dr. Rashi Shrivastava" : "Ananya Sharma");
+      const currentRoom = appointment.id || "CONSULTATION";
+      const senderName = user?.name || (isDoc ? "Dr. Rashi Shrivastava" : "Patient");
 
       socket.emit("typing", { room: currentRoom, sender: senderName });
       if (typingTimeoutRef.current) clearTimeout(typingTimeoutRef.current);
@@ -567,7 +567,7 @@ export const ConsultationRoom = () => {
                 <div className="flex-1 p-4 overflow-y-auto space-y-3">
                   {messages.map((m, idx) => {
                     const currentRole = isDoc ? "doctor" : "patient";
-                    const activeName = (user?.name || (isDoc ? "Dr. Rashi Shrivastava" : "Ananya Sharma")).toLowerCase();
+                    const activeName = (user?.name || (isDoc ? "Dr. Rashi Shrivastava" : "Patient")).toLowerCase();
                     const isSelf = m.senderRole
                       ? m.senderRole === currentRole
                       : m.sender?.toLowerCase() === activeName;

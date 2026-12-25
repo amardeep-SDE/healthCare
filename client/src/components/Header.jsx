@@ -577,7 +577,7 @@ export const Header = () => {
 
                   <div className="hidden 2xl:flex flex-col text-left leading-none">
                     <span className="text-xs font-bold text-gray-900 dark:text-white truncate max-w-[90px]">
-                      {isDoc ? "Dr. Rashi" : user?.name || "Ananya S."}
+                      {isDoc ? "Dr. Rashi" : user?.name || "Patient"}
                     </span>
                     <span className="text-[10px] text-gray-500 dark:text-gray-400 mt-0.5">
                       {isDoc ? "Super Admin" : "Active Patient"}
@@ -610,10 +610,10 @@ export const Header = () => {
                         />
                         <div className="min-w-0 flex-1">
                           <h4 className="text-sm font-bold text-gray-900 dark:text-white truncate">
-                            {isDoc ? "Dr. Rashi Shrivastava" : user?.name || "Ananya Sharma"}
+                            {isDoc ? "Dr. Rashi Shrivastava" : user?.name || "Patient"}
                           </h4>
                           <p className="text-[11px] text-gray-500 dark:text-gray-400 truncate">
-                            {isDoc ? "dr.rashi.homeopathy@gmail.com" : user?.email || "ananya.sharma@example.com"}
+                            {isDoc ? "dr.rashi.homeopathy@gmail.com" : user?.email || "Patient Portal"}
                           </p>
                           <span
                             className={`inline-block mt-1 px-2 py-0.5 rounded-md text-[9px] font-bold ${
@@ -953,7 +953,7 @@ export const Header = () => {
                         />
                         <div className="min-w-0">
                           <span className="text-xs font-bold text-gray-900 dark:text-white block truncate">
-                            {isDoc ? "Dr. Rashi Shrivastava" : user?.name || "Ananya Sharma"}
+                            {isDoc ? "Dr. Rashi Shrivastava" : user?.name || "Patient"}
                           </span>
                           <span className="text-[10px] text-indigo-600 dark:text-indigo-400 font-semibold block">
                             {isDoc ? "Super Admin" : "Active Patient"}
