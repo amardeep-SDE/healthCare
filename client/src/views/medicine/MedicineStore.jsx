@@ -15,6 +15,7 @@ import { FaPills } from "react-icons/fa";
 import { useMedicinesQuery } from "../../hooks/useAppointmentsQuery";
 import { useDebounce } from "../../hooks/useDebounce";
 import { useCartStore } from "../../store/useCartStore";
+import { useAuthStore } from "../../store/useAuthStore";
 import { CartDrawer } from "./CartDrawer";
 import { formatCurrency } from "../../utils/formatters";
 import toast from "react-hot-toast";
@@ -84,6 +85,7 @@ export const MedicineStore = () => {
   const isHi = i18n.language?.startsWith("hi");
   const { data: medicines = [], isLoading } = useMedicinesQuery();
   const { addToCart, setIsCartOpen, getCartCount } = useCartStore();
+  const { isDoctor } = useAuthStore();
 
   const [selectedCategory, setSelectedCategory] = useState("All");
   const [searchQuery, setSearchQuery] = useState("");
@@ -95,10 +97,14 @@ export const MedicineStore = () => {
 
   const handleAddToCart = useCallback(
     (product) => {
+      if (isDoctor()) {
+        toast.error("Doctor Admin mode active — switch to Patient mode to order medicines.");
+        return;
+      }
       addToCart(product);
       toast.success(`${product.name} added to cart!`);
     },
-    [addToCart]
+    [addToCart, isDoctor]
   );
 
   // Memoized Filtered List

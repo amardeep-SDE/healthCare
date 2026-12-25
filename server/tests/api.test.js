@@ -8,6 +8,8 @@ import { evaluateCoupon } from "../utils/couponHelper.js";
 import { verifyRazorpaySignature, resolveVerifiedPaymentData } from "../utils/razorpayHelper.js";
 import { protect, doctorOnly, optionalProtect } from "../middleware/authMiddleware.js";
 import { issueDemoSession } from "../controllers/authController.js";
+import { bookAppointment, updateAppointmentStatus } from "../controllers/appointmentController.js";
+import { placeOrder, updateOrderStatus } from "../controllers/orderController.js";
 
 import orderRoutes from "../routes/orderRoutes.js";
 import medicineRoutes from "../routes/medicineRoutes.js";
@@ -169,6 +171,50 @@ test("protected routes register auth and doctorOnly middleware layers", () => {
   assert.ok(getMiddlewareNames(prescriptionRoutes, "/", "post").includes("doctorOnly"));
   assert.ok(getMiddlewareNames(patientRoutes, "/:id/notes", "patch").includes("doctorOnly"));
   assert.ok(getMiddlewareNames(appointmentRoutes, "/:id/status", "patch").includes("doctorOnly"));
+  assert.ok(getMiddlewareNames(appointmentRoutes, "/booked-slots", "get").length > 0);
   assert.ok(getMiddlewareNames(chatRoutes, "/", "post").includes("protect"));
   assert.ok(getMiddlewareNames(uploadRoutes, "/", "post").includes("protect"));
+});
+
+test("doctor role cannot self-book appointments or place dispensary orders", async () => {
+  const apptRes = createMockRes();
+  await bookAppointment(
+    {
+      user: { _id: "doc1", role: "doctor" },
+      body: {
+        patientName: "Dr. Rashi Shrivastava",
+        patientPhone: "+91 98765 43210",
+        patientEmail: "dr.rashi.homeopathy@gmail.com",
+        date: "2099-01-01",
+        timeSlot: "11:30 AM",
+        concern: "Skin & Eczema",
+      },
+    },
+    apptRes
+  );
+  assert.equal(apptRes.statusCode, 403);
+
+  const orderRes = createMockRes();
+  await placeOrder(
+    {
+      user: { _id: "doc1", role: "doctor" },
+      body: {
+        items: [{ name: "Test Kit", quantity: 1, price: 200 }],
+        totalAmount: 200,
+        deliveryAddress: "Clinic",
+      },
+    },
+    orderRes
+  );
+  assert.equal(orderRes.statusCode, 403);
+});
+
+test("invalid status updates are rejected with 400", async () => {
+  const apptStatusRes = createMockRes();
+  await updateAppointmentStatus({ params: { id: "DRR-1" }, body: { status: "Hacked" } }, apptStatusRes);
+  assert.equal(apptStatusRes.statusCode, 400);
+
+  const orderStatusRes = createMockRes();
+  await updateOrderStatus({ params: { id: "ORD-1" }, body: { status: "InvalidState" } }, orderStatusRes);
+  assert.equal(orderStatusRes.statusCode, 400);
 });

@@ -4,12 +4,30 @@ import { resolveVerifiedPaymentData } from "../utils/razorpayHelper.js";
 import { buildPaymentReceiptPdf } from "../utils/generateReceiptPdf.js";
 import { findDocByIdOrCode, updateDocByIdOrCode } from "../utils/mongoLookup.js";
 
+const ALLOWED_ORDER_STATUSES = ["Order Placed", "Dispensed", "In Transit", "Delivered", "Cancelled"];
+
 // @desc    Place a new dispensary order
 // @route   POST /api/orders
-// @access  Public / Patient
+// @access  Private / Patient
 export const placeOrder = async (req, res) => {
   try {
+    if (req.user?.role === "doctor") {
+      return res.status(403).json({
+        message: "Doctor Admin accounts cannot place patient dispensary orders. Switch to Patient mode.",
+      });
+    }
+
     const { items, totalAmount, deliveryAddress, paymentMethod } = req.body;
+
+    if (!Array.isArray(items) || items.length === 0) {
+      return res.status(400).json({ message: "Order must contain at least one remedy item." });
+    }
+    if (!Number.isFinite(Number(totalAmount)) || Number(totalAmount) <= 0) {
+      return res.status(400).json({ message: "Valid positive order amount is required." });
+    }
+    if (!deliveryAddress?.trim()) {
+      return res.status(400).json({ message: "Delivery address is required." });
+    }
 
     const paymentCheck = resolveVerifiedPaymentData(req.body);
     if (!paymentCheck.ok) {
@@ -82,6 +100,10 @@ export const getAllOrdersForDoctor = async (req, res) => {
 export const updateOrderStatus = async (req, res) => {
   try {
     const { status } = req.body;
+    if (!ALLOWED_ORDER_STATUSES.includes(status)) {
+      return res.status(400).json({ message: `Invalid order status: ${status}` });
+    }
+
     const order = await updateDocByIdOrCode(Order, req.params.id, "orderCode", { status });
 
     if (!order) {

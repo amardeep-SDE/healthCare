@@ -4,9 +4,31 @@ import { resolveVerifiedPaymentData } from "../utils/razorpayHelper.js";
 import { buildPaymentReceiptPdf } from "../utils/generateReceiptPdf.js";
 import { findDocByIdOrCode, updateDocByIdOrCode } from "../utils/mongoLookup.js";
 
+const ALLOWED_APPOINTMENT_STATUSES = ["Confirmed", "In Consultation", "Completed", "Cancelled"];
+
+// @desc    Get booked time slots for a date (no patient PII exposed)
+// @route   GET /api/appointments/booked-slots?date=YYYY-MM-DD
+// @access  Public
+export const getBookedSlots = async (req, res) => {
+  try {
+    const { date } = req.query;
+    if (!date) {
+      return res.status(400).json({ message: "date query parameter (YYYY-MM-DD) is required" });
+    }
+    const taken = await Appointment.find({
+      date: String(date).trim(),
+      status: { $ne: "Cancelled" },
+    }).select("timeSlot -_id");
+
+    res.json({ bookedSlots: taken.map((a) => a.timeSlot) });
+  } catch (error) {
+    res.status(500).json({ message: error.message });
+  }
+};
+
 // @desc    Book a new consultation (Online or In-Clinic)
 // @route   POST /api/appointments
-// @access  Public
+// @access  Public / Patient
 export const bookAppointment = async (req, res) => {
   try {
     const {
@@ -24,6 +46,37 @@ export const bookAppointment = async (req, res) => {
       paymentMethod,
     } = req.body;
 
+    if (
+      req.user?.role === "doctor" ||
+      String(patientEmail || "").trim().toLowerCase() === "dr.rashi.homeopathy@gmail.com"
+    ) {
+      return res.status(403).json({
+        message: "Doctor Admin accounts cannot book consultations with themselves. Switch to a Patient account.",
+      });
+    }
+
+    if (!patientName?.trim() || !patientPhone?.trim() || !date?.trim() || !timeSlot?.trim() || !concern?.trim()) {
+      return res.status(400).json({
+        message: "Patient name, phone, date, time slot, and health concern are required.",
+      });
+    }
+
+    const todayIso = new Date().toISOString().split("T")[0];
+    if (String(date).trim() < todayIso) {
+      return res.status(400).json({ message: "Cannot book a consultation for a past date." });
+    }
+
+    const slotTaken = await Appointment.findOne({
+      date: String(date).trim(),
+      timeSlot: String(timeSlot).trim(),
+      status: { $ne: "Cancelled" },
+    });
+    if (slotTaken) {
+      return res.status(409).json({
+        message: `Time slot ${timeSlot} on ${date} is already booked. Please choose another slot.`,
+      });
+    }
+
     const paymentCheck = resolveVerifiedPaymentData(req.body);
     if (!paymentCheck.ok) {
       return res.status(paymentCheck.statusCode).json({ message: paymentCheck.message });
@@ -34,15 +87,15 @@ export const bookAppointment = async (req, res) => {
     const newAppointment = new Appointment({
       appointmentCode,
       patient: req.user?._id || null,
-      patientName,
-      patientPhone,
-      patientEmail,
+      patientName: patientName.trim(),
+      patientPhone: patientPhone.trim(),
+      patientEmail: patientEmail?.trim() || "",
       patientAge: Number(patientAge) || 26,
       patientGender: patientGender || "Female",
-      date,
-      timeSlot,
+      date: String(date).trim(),
+      timeSlot: String(timeSlot).trim(),
       mode: mode || "Online Video",
-      concern,
+      concern: concern.trim(),
       symptoms,
       fee: Number(fee) || 200,
       couponCode: req.body.couponCode || null,
@@ -68,10 +121,14 @@ export const bookAppointment = async (req, res) => {
 
 // @desc    Get all appointments (For patient or clinic)
 // @route   GET /api/appointments
-// @access  Public
+// @access  Private
 export const getAllAppointments = async (req, res) => {
   try {
-    const appointments = await Appointment.find().sort({ createdAt: -1 });
+    const query =
+      req.user?.role === "patient" && req.user?._id
+        ? { $or: [{ patient: req.user._id }, { patient: null }] }
+        : {};
+    const appointments = await Appointment.find(query).sort({ createdAt: -1 });
     res.json(appointments);
   } catch (error) {
     res.status(500).json({ message: error.message });
@@ -80,11 +137,15 @@ export const getAllAppointments = async (req, res) => {
 
 // @desc    Update appointment status (e.g. Mark Completed / Attending)
 // @route   PATCH /api/appointments/:id/status
-// @access  Public / Doctor
+// @access  Doctor
 export const updateAppointmentStatus = async (req, res) => {
   try {
     const { id } = req.params;
     const { status } = req.body;
+
+    if (!ALLOWED_APPOINTMENT_STATUSES.includes(status)) {
+      return res.status(400).json({ message: `Invalid appointment status: ${status}` });
+    }
 
     const appointment = await updateDocByIdOrCode(Appointment, id, "appointmentCode", { status });
     if (!appointment) {
@@ -99,17 +160,30 @@ export const updateAppointmentStatus = async (req, res) => {
 
 // @desc    Cancel appointment
 // @route   DELETE /api/appointments/:id
-// @access  Public / Patient
+// @access  Private (Patient owner / Doctor)
 export const cancelAppointment = async (req, res) => {
   try {
     const { id } = req.params;
-    const appointment = await updateDocByIdOrCode(Appointment, id, "appointmentCode", {
-      status: "Cancelled",
-    });
+    const existing = await findDocByIdOrCode(Appointment, id, "appointmentCode");
 
-    if (!appointment) {
+    if (!existing) {
       return res.status(404).json({ message: "Appointment not found" });
     }
+
+    if (
+      req.user?.role === "patient" &&
+      existing.patient &&
+      String(existing.patient) !== String(req.user._id)
+    ) {
+      return res.status(403).json({ message: "Not authorized to cancel another patient's appointment" });
+    }
+
+    if (existing.status === "Completed") {
+      return res.status(400).json({ message: "Completed consultations cannot be cancelled." });
+    }
+
+    existing.status = "Cancelled";
+    const appointment = await existing.save();
 
     res.json({ message: "Appointment cancelled successfully", appointment });
   } catch (error) {

@@ -97,6 +97,14 @@ export const resolveVerifiedPaymentData = (body = {}) => {
 
   const hasAnyRazorpayField = Boolean(orderId || paymentId || signature);
   if (!hasAnyRazorpayField) {
+    if (getRazorpayCredentials()) {
+      return {
+        ok: false,
+        statusCode: 400,
+        message: "Verified Razorpay payment details are required.",
+      };
+    }
+
     return {
       ok: true,
       paymentStatus: body.paymentStatus || "Paid",

@@ -48,6 +48,23 @@ export const api = {
     return getStoredData("hp_appointments_api", []);
   },
 
+  async fetchBookedSlots(date) {
+    if (!date) return [];
+    try {
+      const res = await fetch(
+        `${API_BASE_URL}/appointments/booked-slots?date=${encodeURIComponent(date)}`,
+        { signal: AbortSignal.timeout(5000) }
+      );
+      if (res.ok) {
+        const data = await res.json();
+        return Array.isArray(data.bookedSlots) ? data.bookedSlots : [];
+      }
+    } catch (err) {
+      console.warn("⚠️ Booked slots fetch skipped:", err.message);
+    }
+    return [];
+  },
+
   async bookAppointment(newApp) {
     try {
       const headers = await getAuthHeaders({ "Content-Type": "application/json" });
@@ -55,23 +72,33 @@ export const api = {
         method: "POST",
         headers,
         body: JSON.stringify(newApp),
-        signal: AbortSignal.timeout(4000),
+        signal: AbortSignal.timeout(8000),
       });
+      const data = await res.json().catch(() => ({}));
       if (res.ok) {
-        const saved = await res.json();
         const created = {
-          ...saved,
-          id: saved.appointmentCode || saved._id,
+          ...data,
+          id: data.appointmentCode || data._id,
         };
         const existing = getStoredData("hp_appointments_api", []);
         setStoredData("hp_appointments_api", [created, ...existing]);
         return created;
       }
+      if (res.status >= 400 && res.status < 500) {
+        throw new Error(data.message || "Unable to confirm appointment booking.");
+      }
     } catch (err) {
+      if (
+        err.name !== "TypeError" &&
+        err.name !== "TimeoutError" &&
+        err.name !== "AbortError"
+      ) {
+        throw err;
+      }
       console.warn("⚠️ Booking via local fallback:", err.message);
     }
 
-    // Local fallback
+    // Local fallback only when server is unreachable
     const existing = getStoredData("hp_appointments_api", []);
     const created = {
       id: `DRR-${Math.floor(1000 + Math.random() * 9000)}`,
@@ -621,11 +648,17 @@ export const api = {
         };
       }
       const errData = await res.json().catch(() => ({}));
-      if (res.status === 400) {
-        throw new Error(errData.message || "Order payment verification failed");
+      if (res.status >= 400 && res.status < 500) {
+        throw new Error(errData.message || "Order verification failed");
       }
     } catch (err) {
-      if (err.message?.includes("verification")) throw err;
+      if (
+        err.name !== "TypeError" &&
+        err.name !== "TimeoutError" &&
+        err.name !== "AbortError"
+      ) {
+        throw err;
+      }
       console.warn("⚠️ Order placement offline fallback:", err.message);
     }
     return null;

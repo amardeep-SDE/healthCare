@@ -3,6 +3,7 @@ import express from "express";
 import {
   bookAppointment,
   getAllAppointments,
+  getBookedSlots,
   updateAppointmentStatus,
   cancelAppointment,
   downloadAppointmentReceipt,
@@ -11,6 +12,7 @@ import { protect, doctorOnly, optionalProtect } from "../middleware/authMiddlewa
 
 const router = express.Router();
 
+router.get("/booked-slots", getBookedSlots);
 router.route("/").post(optionalProtect, bookAppointment).get(protect, getAllAppointments);
 router.get("/:id/receipt", protect, downloadAppointmentReceipt);
 router.patch("/:id/status", protect, doctorOnly, updateAppointmentStatus);

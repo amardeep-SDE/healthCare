@@ -24,16 +24,17 @@ export const CartDrawer = () => {
     placeOrder,
   } = useCartStore();
 
-  const { user } = useAuthStore();
-  const [address, setAddress] = useState(user?.address || "");
+  const { user, isDoctor, switchRole } = useAuthStore();
+  const isDoc = isDoctor();
+  const [address, setAddress] = useState(!isDoc ? user?.address || "" : "");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [appliedCoupon, setAppliedCoupon] = useState(null);
 
   useEffect(() => {
-    if (!address && user?.address) {
+    if (!isDoc && !address && user?.address) {
       setAddress(user.address);
     }
-  }, [address, user?.address]);
+  }, [isDoc, address, user?.address]);
 
   const total = getCartTotal();
   const payableTotal = appliedCoupon
@@ -49,6 +50,10 @@ export const CartDrawer = () => {
 
   const handleCheckout = async () => {
     if (cart.length === 0) return;
+    if (isDoc) {
+      toast.error("Doctor Admin account cannot place patient orders. Switch to Patient mode.");
+      return;
+    }
     if (!address.trim()) {
       toast.error("Please enter a delivery address");
       return;
@@ -268,13 +273,23 @@ export const CartDrawer = () => {
                     </div>
                   </div>
 
-                  <button
-                    onClick={handleCheckout}
-                    disabled={isSubmitting}
-                    className="w-full py-3.5 rounded-full bg-gradient-to-r from-emerald-600 to-indigo-600 text-white font-bold text-sm shadow-xl shadow-indigo-600/20 hover:scale-[1.02] active:scale-95 transition disabled:opacity-50"
-                  >
-                    {isSubmitting ? "Processing..." : `Pay ${formatCurrency(payableTotal)} & Order`}
-                  </button>
+                  {isDoc ? (
+                    <button
+                      type="button"
+                      onClick={() => switchRole("patient")}
+                      className="w-full py-3.5 rounded-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm shadow-lg transition"
+                    >
+                      Switch to Patient Mode to Order
+                    </button>
+                  ) : (
+                    <button
+                      onClick={handleCheckout}
+                      disabled={isSubmitting}
+                      className="w-full py-3.5 rounded-full bg-gradient-to-r from-emerald-600 to-indigo-600 text-white font-bold text-sm shadow-xl shadow-indigo-600/20 hover:scale-[1.02] active:scale-95 transition disabled:opacity-50"
+                    >
+                      {isSubmitting ? "Processing..." : `Pay ${formatCurrency(payableTotal)} & Order`}
+                    </button>
+                  )}
                 </div>
               )}
             </motion.div>

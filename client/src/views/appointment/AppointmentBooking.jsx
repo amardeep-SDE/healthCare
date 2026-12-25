@@ -1,5 +1,5 @@
 // src/views/appointment/AppointmentBooking.jsx
-import React, { useState, useMemo, useCallback, memo } from "react";
+import React, { useState, useMemo, useCallback, useEffect, memo } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { motion, AnimatePresence } from "framer-motion";
@@ -16,11 +16,13 @@ import {
   FiArrowRight,
   FiArrowLeft,
   FiDownload,
+  FiAlertTriangle,
 } from "react-icons/fi";
 import { FaUserMd, FaHospitalUser, FaQrcode } from "react-icons/fa";
 import { DOCTOR_INFO, HEALTH_CONCERNS } from "../../data/homeopathyData";
 import { useBookAppointmentMutation } from "../../hooks/useAppointmentsQuery";
 import { useAuthStore } from "../../store/useAuthStore";
+import { api } from "../../services/api";
 import { formatCurrency } from "../../utils/formatters";
 import { initiateRazorpayPayment } from "../../utils/razorpayCheckout";
 import { downloadPaymentReceipt } from "../../utils/receiptDownload";
@@ -28,17 +30,20 @@ import { CouponBox } from "../../components/common/CouponBox";
 import toast from "react-hot-toast";
 
 // Memoized Slot Button to prevent re-rendering all buttons on single slot click
-const SlotButton = memo(({ time, selected, onSelect }) => (
+const SlotButton = memo(({ time, selected, disabled, onSelect }) => (
   <button
     type="button"
-    onClick={() => onSelect(time)}
+    disabled={disabled}
+    onClick={() => !disabled && onSelect(time)}
     className={`py-2.5 px-4 rounded-xl text-xs sm:text-sm font-medium border transition-all duration-200 ${
-      selected
+      disabled
+        ? "bg-gray-100 dark:bg-gray-900 text-gray-400 dark:text-gray-600 border-gray-200 dark:border-gray-800 cursor-not-allowed line-through"
+        : selected
         ? "bg-indigo-600 text-white border-indigo-600 shadow-md shadow-indigo-500/20 scale-[1.02]"
         : "bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-300 border-gray-200 dark:border-gray-700 hover:border-indigo-400 dark:hover:border-indigo-500 hover:bg-indigo-50/50 dark:hover:bg-indigo-950/30"
     }`}
   >
-    {time}
+    {disabled ? `${time} (Booked)` : time}
   </button>
 ));
 SlotButton.displayName = "SlotButton";
@@ -49,7 +54,9 @@ export const AppointmentBooking = () => {
   const { i18n } = useTranslation();
   const isHi = i18n.language?.startsWith("hi");
   const prefillState = location.state || {};
-  const { user } = useAuthStore();
+  const { user, isDoctor, switchRole } = useAuthStore();
+  const isDoc = isDoctor();
+  const isPatientUser = Boolean(user && user.role !== "doctor");
   const bookMutation = useBookAppointmentMutation();
 
   const [step, setStep] = useState(1);
@@ -60,17 +67,18 @@ export const AppointmentBooking = () => {
     return today.toISOString().split("T")[0];
   });
   const [selectedSlot, setSelectedSlot] = useState("11:30 AM");
+  const [bookedSlots, setBookedSlots] = useState([]);
   const [selectedConcern, setSelectedConcern] = useState(
     prefillState.concern || "Skin & Eczema"
   );
 
-  // Form State
+  // Form State (never prefill Doctor's own admin profile)
   const [patientDetails, setPatientDetails] = useState({
-    name: user?.name || "",
-    phone: user?.phone || "",
-    email: user?.email || "",
-    age: user?.age ? String(user.age) : "",
-    gender: user?.gender || "Female",
+    name: isPatientUser ? user?.name || "" : "",
+    phone: isPatientUser ? user?.phone || "" : "",
+    email: isPatientUser ? user?.email || "" : "",
+    age: isPatientUser && user?.age ? String(user.age) : "",
+    gender: isPatientUser ? user?.gender || "Female" : "Female",
     symptoms: prefillState.symptoms || "",
     duration: prefillState.duration || "",
   });
@@ -111,6 +119,23 @@ export const AppointmentBooking = () => {
     []
   );
 
+  // Load real booked slots for selectedDate to prevent double-booking
+  useEffect(() => {
+    let active = true;
+    api.fetchBookedSlots(selectedDate).then((taken) => {
+      if (!active) return;
+      setBookedSlots(taken);
+      if (taken.includes(selectedSlot)) {
+        const allSlots = [...morningSlots, ...eveningSlots];
+        const firstFree = allSlots.find((s) => !taken.includes(s));
+        if (firstFree) setSelectedSlot(firstFree);
+      }
+    });
+    return () => {
+      active = false;
+    };
+  }, [selectedDate, morningSlots, eveningSlots, selectedSlot]);
+
   // Callbacks
   const handleSlotSelect = useCallback((time) => {
     setSelectedSlot(time);
@@ -121,7 +146,29 @@ export const AppointmentBooking = () => {
     setPatientDetails((prev) => ({ ...prev, [name]: value }));
   }, []);
 
+  const handleStep2Continue = () => {
+    if (!patientDetails.name.trim()) {
+      toast.error("Please enter the patient's full name.");
+      return;
+    }
+    const digitsOnly = patientDetails.phone.replace(/[^\d]/g, "");
+    if (digitsOnly.length < 10) {
+      toast.error("Please enter a valid 10-digit WhatsApp phone number.");
+      return;
+    }
+    setStep(3);
+  };
+
   const handleFinalBooking = async () => {
+    if (isDoc) {
+      toast.error("Doctor Admin account cannot book a consultation with yourself.");
+      return;
+    }
+    if (bookedSlots.includes(selectedSlot)) {
+      toast.error("Selected slot was just booked. Please pick another time slot.");
+      setStep(1);
+      return;
+    }
     setIsProcessingPayment(true);
     try {
       const paymentResult = await initiateRazorpayPayment({
@@ -268,8 +315,40 @@ export const AppointmentBooking = () => {
           </div>
         )}
 
-        {/* Confirmation Screen */}
-        {isConfirmed ? (
+        {/* Confirmation Screen or Doctor Self-Booking Guard */}
+        {isDoc ? (
+          <div className="bg-white dark:bg-gray-800 rounded-3xl p-8 sm:p-10 shadow-xl border border-amber-200 dark:border-amber-800 text-center space-y-4">
+            <div className="w-16 h-16 rounded-2xl bg-amber-100 dark:bg-amber-950/60 text-amber-600 dark:text-amber-400 flex items-center justify-center text-3xl mx-auto">
+              <FiAlertTriangle />
+            </div>
+            <h2 className="text-xl sm:text-2xl font-extrabold text-gray-900 dark:text-white">
+              {isHi
+                ? "डॉक्टर एडमिन मोड में स्वयं की अपॉइंटमेंट बुक नहीं की जा सकती"
+                : "Doctor Admin Cannot Book a Self-Consultation"}
+            </h2>
+            <p className="text-xs sm:text-sm text-gray-600 dark:text-gray-300 max-w-lg mx-auto">
+              {isHi
+                ? "आप अभी डॉ. राशी श्रीवास्तव (Doctor Admin) के रूप में लॉगिन हैं। नई बुकिंग टेस्ट करने या करने के लिए Patient मोड में स्विच करें।"
+                : "You are currently signed in as Dr. Rashi Shrivastava (Doctor Admin). To book or test an appointment as a patient, switch to Patient mode first."}
+            </p>
+            <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
+              <button
+                type="button"
+                onClick={() => switchRole("patient")}
+                className="px-6 py-3 rounded-full bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-bold shadow-lg shadow-indigo-600/30 transition hover:scale-105"
+              >
+                {isHi ? "Patient मोड में स्विच करें" : "Switch to Patient Mode to Book"}
+              </button>
+              <button
+                type="button"
+                onClick={() => navigate("/doctor/dashboard")}
+                className="px-6 py-3 rounded-full border border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-200 text-xs sm:text-sm font-semibold hover:bg-gray-100 dark:hover:bg-gray-700 transition"
+              >
+                {isHi ? "Clinic Control पर वापस जाएं" : "Back to Clinic Control"}
+              </button>
+            </div>
+          </div>
+        ) : isConfirmed ? (
           <motion.div
             initial={{ opacity: 0, scale: 0.95 }}
             animate={{ opacity: 1, scale: 1 }}
@@ -497,6 +576,7 @@ export const AppointmentBooking = () => {
                             key={time}
                             time={time}
                             selected={selectedSlot === time}
+                            disabled={bookedSlots.includes(time)}
                             onSelect={handleSlotSelect}
                           />
                         ))}
@@ -513,6 +593,7 @@ export const AppointmentBooking = () => {
                             key={time}
                             time={time}
                             selected={selectedSlot === time}
+                            disabled={bookedSlots.includes(time)}
                             onSelect={handleSlotSelect}
                           />
                         ))}
@@ -524,8 +605,9 @@ export const AppointmentBooking = () => {
                 <div className="flex justify-end pt-4 border-t border-gray-100 dark:border-gray-700">
                   <button
                     type="button"
+                    disabled={bookedSlots.includes(selectedSlot)}
                     onClick={() => setStep(2)}
-                    className="inline-flex items-center gap-2 px-8 py-3.5 rounded-full bg-indigo-600 hover:bg-indigo-700 text-white font-semibold shadow-lg shadow-indigo-600/30 transition hover:scale-105"
+                    className="inline-flex items-center gap-2 px-8 py-3.5 rounded-full bg-indigo-600 hover:bg-indigo-700 text-white font-semibold shadow-lg shadow-indigo-600/30 transition hover:scale-105 disabled:opacity-50"
                   >
                     Next: Patient Details <FiArrowRight />
                   </button>
@@ -670,7 +752,7 @@ export const AppointmentBooking = () => {
                   </button>
                   <button
                     type="button"
-                    onClick={() => setStep(3)}
+                    onClick={handleStep2Continue}
                     className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-8 py-3.5 rounded-full bg-indigo-600 hover:bg-indigo-700 text-white font-semibold shadow-lg shadow-indigo-600/30 transition hover:scale-105"
                   >
                     Next: Payment & Review <FiArrowRight />
