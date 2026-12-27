@@ -26,8 +26,8 @@ const getClinicalFAQs = (isHi) => [
   {
     q: isHi ? "बाहर के मरीज़ों के लिए ऑनलाइन वीडियो परामर्श और दवा डिलीवरी कैसे काम करती है?" : "How does the Online Video Consultation & Medicine Delivery work for outstation patients?",
     a: isHi
-      ? "इंदौर/भोपाल से बाहर के मरीज़ ऑनलाइन वीडियो कंसल्टेशन बुक करते हैं। आप हमारे एन्क्रिप्टेड इन-ऐप वीडियो रूम या गूगल मीट के माध्यम से डॉ. राशी से सीधे जुड़ते हैं। केस समझने के बाद, आपकी व्यक्तिगत दवाएं ब्लू डार्ट एक्सप्रेस कूरियर द्वारा लाइव एसएमएस ट्रैकिंग के साथ सीधे आपके घर भेजी जाती हैं।"
-      : "Patients outside Indore/Bhopal book an Online Video Consultation. You connect face-to-face with Dr. Rashi via our encrypted in-app tele-consultation room or Google Meet. Following your case evaluation, your custom-prepared remedies and care kit are dispatched via BlueDart express courier directly to your doorstep with live SMS tracking.",
+      ? "प्रयागराज से बाहर के मरीज़ ऑनलाइन वीडियो कंसल्टेशन बुक करते हैं। आप हमारे एन्क्रिप्टेड इन-ऐप वीडियो रूम या गूगल मीट के माध्यम से डॉ. राशी से सीधे जुड़ते हैं। केस समझने के बाद, आपकी व्यक्तिगत दवाएं ब्लू डार्ट एक्सप्रेस कूरियर द्वारा लाइव एसएमएस ट्रैकिंग के साथ सीधे आपके घर भेजी जाती हैं।"
+      : "Patients outside Prayagraj book an Online Video Consultation. You connect face-to-face with Dr. Rashi via our encrypted in-app tele-consultation room or Google Meet. Following your case evaluation, your custom-prepared remedies and care kit are dispatched via BlueDart express courier directly to your doorstep with live SMS tracking.",
   },
   {
     q: isHi ? "क्या होम्योपैथिक दवाएं छोटे बच्चों और गर्भवती महिलाओं के लिए पूरी तरह सुरक्षित हैं?" : "Are Homeopathic medicines completely safe for young children & pregnant women?",

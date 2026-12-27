@@ -118,7 +118,7 @@ export const Footer = () => {
 
             <div className="flex items-center gap-2.5 pt-1">
               <a
-                href="https://wa.me/919876543210"
+                href="https://wa.me/919560797333"
                 target="_blank"
                 rel="noopener noreferrer"
                 aria-label="WhatsApp"

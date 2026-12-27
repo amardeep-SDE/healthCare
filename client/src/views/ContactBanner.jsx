@@ -74,16 +74,16 @@ const Contact = () => {
                   <FiPhoneCall size={22} />
                 </div>
                 <h4 className="text-sm font-bold text-gray-900 dark:text-white">
-                  {isHi ? "रिसेप्शन पर कॉल करें" : "Call Reception"}
+                  {isHi ? "रिसेप्शन पर कॉल करें" : "Book Your Appointment"}
                 </h4>
                 <p className="text-xs text-gray-500 dark:text-gray-400">
-                  {isHi ? "सोम - शनि: सुबह 10:00 से शाम 07:00" : "Mon - Sat: 10:00 AM - 07:00 PM"}
+                  {isHi ? "ओपीडी: सुबह 11:00 - 2:00 | शाम 5:00 - 8:00" : "OPD: 11:00 AM - 2:00 PM | 5:00 PM - 8:00 PM"}
                 </p>
                 <a
-                  href="tel:+919876543210"
+                  href="tel:+919560797333"
                   className="block text-sm font-bold text-indigo-600 dark:text-indigo-400 hover:underline"
                 >
-                  +91 98765 43210
+                  +91 95607 97333
                 </a>
               </div>
 
@@ -99,7 +99,7 @@ const Contact = () => {
                   {isHi ? "केस संबंधी प्रश्न एवं दवा रीफिल" : "Case queries & prescription refills"}
                 </p>
                 <a
-                  href="https://wa.me/919876543210?text=Hello%20Dr.%20Rashi,%20I%20would%20like%20to%20inquire%20about%20a%20homeopathy%20consultation."
+                  href="https://wa.me/919560797333?text=Hello%20Dr.%20Rashi,%20I%20would%20like%20to%20inquire%20about%20a%20homeopathy%20consultation."
                   target="_blank"
                   rel="noopener noreferrer"
                   className="block text-sm font-bold text-emerald-600 dark:text-emerald-400 hover:underline"
@@ -120,13 +120,13 @@ const Contact = () => {
                     </h4>
                     <p className="text-xs text-gray-600 dark:text-gray-300 leading-relaxed mt-1">
                       {isHi
-                        ? "डॉ. राशी होम्योपैथिक हीलिंग क्लिनिक, द्वितीय तल, हेल्थकेयर आर्केड, 56 दुकान के पास, न्यू पलासिया, इंदौर, म.प्र. - 452001"
-                        : "Dr. Rashi Homeopathic Healing Clinic, 2nd Floor, Healthcare Arcade, Near 56 Dukan, New Palasia, Indore, MP - 452001"}
+                        ? "डॉ. राशि श्रीवास्तव (BHMS) • गोलपार्क, मीरापुर, प्रयागराज (उत्तर प्रदेश)"
+                        : "Dr. Rashi Srivastava (BHMS) • Golpark, Meerapur, Prayagraj"}
                     </p>
-                    <p className="text-[11px] text-gray-400 mt-1">
+                    <p className="text-[11px] text-emerald-600 dark:text-emerald-400 font-semibold mt-1">
                       {isHi
-                        ? "(कोलार रोड, भोपाल में भी नियमित समय-समय पर परामर्श उपलब्ध)"
-                        : "(Also holding periodic outstation clinics in Kolar Road, Bhopal MP)"}
+                        ? "सौम्य उपचार • बेहतर स्वास्थ्य (Gentle Healing - Better Health)"
+                        : "Gentle Healing - Better Health • OPD: 11:00 AM – 2:00 PM | 5:00 PM – 8:00 PM"}
                     </p>
                   </div>
                 </div>
@@ -138,7 +138,7 @@ const Contact = () => {
             <div className="w-full h-56 rounded-3xl overflow-hidden border border-gray-200/80 dark:border-slate-700 shadow-md">
               <iframe
                 title="clinic-location"
-                src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3670.3478260599365!2d75.86769307508866!3d22.754998179351095!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x3962fd065d3a09d3%3A0xf7d9a2c0c51a6a35!2sNew%20Palasia%2C%20Indore%2C%20Madhya%20Pradesh%20452001!5e0!3m2!1sen!2sin!4v1720079595559!5m2!1sen!2sin"
+                src="https://maps.google.com/maps?q=Golpark%2C%20Meerapur%2C%20Prayagraj&t=&z=15&ie=UTF8&iwloc=&output=embed"
                 width="100%"
                 height="100%"
                 style={{ border: 0 }}

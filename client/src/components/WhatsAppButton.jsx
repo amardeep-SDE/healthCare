@@ -8,7 +8,7 @@ const WhatsAppButton = () => {
   const { i18n } = useTranslation();
   const isHi = i18n.language?.startsWith("hi");
 
-  const phoneNumber = (DOCTOR_INFO.whatsapp || "+919876543210").replace(/[^\d]/g, "");
+  const phoneNumber = (DOCTOR_INFO.whatsapp || "+919560797333").replace(/[^\d]/g, "");
   const message = isHi
     ? "नमस्ते डॉ. राशी! मुझे होम्योपैथिक परामर्श बुक करना है।"
     : "Namaste Dr. Rashi! I would like to book a Homeopathy consultation.";
