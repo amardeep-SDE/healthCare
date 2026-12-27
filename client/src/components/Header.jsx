@@ -183,20 +183,20 @@ export const Header = () => {
           <div className="flex items-center gap-3 sm:gap-4 shrink-0 text-indigo-200">
             <span className="hidden lg:flex items-center gap-1.5 text-[11px]">
               <FiClock className="text-indigo-400" />
-              <span>{isHi ? "सोम–शनि: 10AM – 7:30PM" : "Mon–Sat: 10AM – 7:30PM"}</span>
+              <span>{isHi ? "ओपीडी: 11AM–2PM | 5PM–8PM" : "OPD: 11AM–2PM | 5PM–8PM"}</span>
             </span>
 
             <a
-              href={`tel:${DOCTOR_INFO?.phone || "+919876543210"}`}
+              href={`tel:${DOCTOR_INFO?.phone || "+919560797333"}`}
               className="hidden md:flex items-center gap-1 font-semibold text-indigo-200 hover:text-white transition"
               title="Clinic Phone"
             >
               <FiPhoneCall className="text-indigo-400 text-xs" />
-              <span>+91 98765 43210</span>
+              <span>{DOCTOR_INFO?.phone || "+91 95607 97333"}</span>
             </a>
 
             <a
-              href="https://wa.me/919876543210"
+              href="https://wa.me/919560797333"
               target="_blank"
               rel="noopener noreferrer"
               className="flex items-center gap-1 font-bold text-emerald-400 hover:text-emerald-300 transition"
@@ -862,7 +862,7 @@ export const Header = () => {
                       <span>{isHi ? "100% होम्योपैथिक संविधानिक उपचार" : "Constitutional Homeopathy"}</span>
                     </span>
                     <a
-                      href="https://wa.me/919876543210"
+                      href="https://wa.me/919560797333"
                       target="_blank"
                       rel="noopener noreferrer"
                       className="text-emerald-600 dark:text-emerald-400 font-bold hover:underline flex items-center gap-1"
@@ -1083,7 +1083,7 @@ export const Header = () => {
                   {/* Direct Contact CTAs */}
                   <div className="grid grid-cols-2 gap-2 pt-1">
                     <a
-                      href="https://wa.me/919876543210"
+                      href="https://wa.me/919560797333"
                       target="_blank"
                       rel="noopener noreferrer"
                       className="p-2.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800/60 flex items-center justify-center gap-1.5 text-emerald-800 dark:text-emerald-300 text-xs font-bold transition hover:bg-emerald-100/60"
@@ -1093,7 +1093,7 @@ export const Header = () => {
                     </a>
 
                     <a
-                      href={`tel:${DOCTOR_INFO?.phone || "+919876543210"}`}
+                      href={`tel:${DOCTOR_INFO?.phone || "+919560797333"}`}
                       className="p-2.5 rounded-xl bg-indigo-50 dark:bg-indigo-950/40 border border-indigo-200 dark:border-indigo-800/60 flex items-center justify-center gap-1.5 text-indigo-800 dark:text-indigo-300 text-xs font-bold transition hover:bg-indigo-100/60"
                     >
                       <FiPhoneCall className="text-sm text-indigo-600 dark:text-indigo-400" />

@@ -29,9 +29,9 @@ export const buildPrescriptionPdf = (rx, res) => {
     .fontSize(8)
     .font("Helvetica")
     .fillColor("#4b5563")
-    .text("Reg. No: MP-BHMS-2024-8842 | Central Council of Homoeopathy (CCH)")
-    .text("Healthcare Arcade, 2nd Floor, Near 56 Dukan, New Palasia, Indore (MP) - 452001")
-    .text("Phone: +91 98765 43210 | Email: dr.rashi.homeopathy@gmail.com");
+    .text("Reg. No: CCH / MP-H-2020-84912 | Gentle Healing - Better Health")
+    .text("Golpark, Meerapur, Prayagraj | OPD: 11:00 AM - 2:00 PM & 5:00 PM - 8:00 PM")
+    .text("Phone / Appointment: +91 95607 97333 | Email: dr.rashi.homeopathy@gmail.com");
 
   // Top Right Header Info
   doc

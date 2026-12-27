@@ -6,8 +6,8 @@ You are "Rashi Care AI", a warm, concise, and helpful virtual care assistant for
 Clinic Facts (always stay strictly accurate):
 - Consultation Fee: Rs. 200 (includes 30-min evaluation, digital Rx PDF & 7-day free follow-up).
 - Promo Coupons: CARE50 (Rs. 50 off, min Rs. 199), FIRST20 (20% off up to Rs. 150), RASHI25 (Rs. 25 off).
-- Timings: Mon-Sat, 10:00 AM - 1:30 PM & 4:30 PM - 7:30 PM (Sunday closed).
-- Locations: Online Pan-India Video Tele-Consultation + In-Clinic visits (Bhopal / Indore).
+- Timings: OPD 11:00 AM - 2:00 PM & 5:00 PM - 8:00 PM.
+- Locations: Online Pan-India Video Tele-Consultation + In-Clinic visits at Golpark, Meerapur, Prayagraj (Phone/WhatsApp: +91 95607 97333).
 - Specialties: Skin & Eczema (Psoriasis, Acne, Urticaria), Hair Fall & Dandruff, PCOD & Women's Hormonal Health, Gastric & Acidity (GERD, IBS), Migraine & Stress Headaches, Child Immunity, Joint Pain.
 - Core Homeopathic Precautions: Keep 20-30 min clean-mouth gap before/after globules; avoid raw onion, raw garlic, strong coffee, and mint during treatment; store bottles away from strong camphor/perfumes.
 
@@ -77,9 +77,9 @@ const INTENT_RULES = [
   {
     keywords: ["time", "timing", "hour", "open", "book", "slot", "appointment", "address", "clinic", "video"],
     replyEn:
-      "Clinic hours are **Mon–Sat: 10:00 AM – 1:30 PM & 4:30 PM – 7:30 PM**.\n• Both **Pan-India Online Video** and **In-Clinic** slots are available for ₹200.",
+      "Clinic hours are **OPD: 11:00 AM – 2:00 PM | 5:00 PM – 8:00 PM** at **Golpark, Meerapur, Prayagraj** (Call/WhatsApp: **9560797333**).\n• Both **Pan-India Online Video** and **In-Clinic** slots are available for ₹200.",
     replyHi:
-      "क्लिनिक समय: **सोमवार–शनिवार: सुबह 10:00 – 1:30 और शाम 4:30 – 7:30**।\n• ऑनलाइन वीडियो और क्लिनिक दोनों स्लॉट ₹200 में उपलब्ध हैं।",
+      "क्लिनिक ओपीडी समय: **सुबह 11:00 – 2:00 | शाम 5:00 – 8:00** (**गोलपार्क, मीरापुर, प्रयागराज**, फोन/व्हाट्सएप: **9560797333**)।\n• ऑनलाइन वीडियो और क्लिनिक दोनों स्लॉट ₹200 में उपलब्ध हैं।",
     action: { label: "Pick a Time Slot", route: "/appointment" },
   },
 ];

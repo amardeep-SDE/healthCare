@@ -141,7 +141,7 @@ export const issueDemoSession = async (req, res) => {
           ? {
               name: "Dr. Rashi Shrivastava",
               email: "dr.rashi.homeopathy@gmail.com",
-              phone: "+91 98765 43210",
+              phone: "+91 95607 97333",
               password: "password123",
               role: "doctor",
             }

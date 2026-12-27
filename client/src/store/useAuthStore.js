@@ -25,7 +25,7 @@ const DEMO_USERS = {
   doctor: {
     name: "Dr. Rashi Shrivastava",
     email: "dr.rashi.homeopathy@gmail.com",
-    phone: "+91 98765 43210",
+    phone: "+91 95607 97333",
     role: "doctor",
     qualification: "BHMS (Gold Medalist)",
     regNo: "CCH / MP-H-2020-84912",

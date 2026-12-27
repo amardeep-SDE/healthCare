@@ -66,7 +66,7 @@ export const AppointmentBooking = () => {
     today.setDate(today.getDate() + 1);
     return today.toISOString().split("T")[0];
   });
-  const [selectedSlot, setSelectedSlot] = useState("11:30 AM");
+  const [selectedSlot, setSelectedSlot] = useState("11:00 AM");
   const [bookedSlots, setBookedSlots] = useState([]);
   const [selectedConcern, setSelectedConcern] = useState(
     prefillState.concern || "Skin & Eczema"
@@ -110,12 +110,12 @@ export const AppointmentBooking = () => {
   }, []);
 
   const morningSlots = useMemo(
-    () => ["10:00 AM", "10:45 AM", "11:30 AM", "12:15 PM"],
+    () => ["11:00 AM", "11:45 AM", "12:30 PM", "01:15 PM"],
     []
   );
 
   const eveningSlots = useMemo(
-    () => ["04:30 PM", "05:15 PM", "06:00 PM", "06:45 PM"],
+    () => ["05:00 PM", "05:45 PM", "06:30 PM", "07:15 PM"],
     []
   );
 

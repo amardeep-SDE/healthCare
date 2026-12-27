@@ -735,9 +735,9 @@ export const api = {
         const isDoctorLogin =
           email.toLowerCase().includes("rashi") || email.toLowerCase().includes("doctor");
         return {
-          name: isDoctorLogin ? "Dr. Rashi Shrivastava" : "Ananya Sharma",
+          name: isDoctorLogin ? "Dr. Rashi Shrivastava" : "Patient",
           email,
-          phone: isDoctorLogin ? "+91 98765 43210" : "+91 98765 11223",
+          phone: isDoctorLogin ? "+91 95607 97333" : "",
           role: isDoctorLogin ? "doctor" : "patient",
           avatar: isDoctorLogin ? "/doctor-rashi.jpg" : "/patient-ananya.jpg",
           token: "demo-offline-token",

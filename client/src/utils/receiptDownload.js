@@ -47,7 +47,7 @@ const openPrintableReceiptFallback = (record, type) => {
           <div class="hdr">
             <div>
               <h2 style="margin:0;color:#1e1b4b;">Dr. Rashi's Holistic Homeo Clinic</h2>
-              <p style="margin:4px 0 0;font-size:12px;color:#64748b;">BHMS Certified • Bhopal, MP</p>
+              <p style="margin:4px 0 0;font-size:12px;color:#64748b;">BHMS Certified • Golpark, Meerapur, Prayagraj • +91 95607 97333</p>
             </div>
             <div style="text-align:right;">
               <span class="badge">PAID</span>

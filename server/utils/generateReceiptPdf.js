@@ -33,8 +33,8 @@ export const buildPaymentReceiptPdf = (record, type, res) => {
     .fontSize(8)
     .font("Helvetica")
     .fillColor("#4b5563")
-    .text("Suite 204, Wellness Plaza, Main Road, Bhopal, MP - 462001", 40, 76)
-    .text("Phone: +91 98765 43210 | Email: dr.rashi.homeopathy@gmail.com", 40, 88);
+    .text("Golpark, Meerapur, Prayagraj • OPD: 11 AM - 2 PM | 5 PM - 8 PM", 40, 76)
+    .text("Phone: +91 95607 97333 | Email: dr.rashi.homeopathy@gmail.com", 40, 88);
 
   // Right Badge
   doc
@@ -82,7 +82,7 @@ export const buildPaymentReceiptPdf = (record, type, res) => {
       .text(`Slot: ${record.date || "Scheduled"} • ${record.timeSlot || "11:30 AM"} (${record.mode || "Online Video"})`, 52, 176);
   } else {
     doc
-      .text(`Delivery Address: ${record.deliveryAddress || "Clinic Pickup / Bhopal"}`, 52, 148, { width: 280 })
+      .text(`Delivery Address: ${record.deliveryAddress || "Clinic Pickup / Golpark, Meerapur, Prayagraj"}`, 52, 148, { width: 280 })
       .text(`Tracking AWB: ${record.trackingId || "DRR-EXP-PENDING"}`, 52, 176);
   }
 
