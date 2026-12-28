@@ -2,6 +2,7 @@ import React from "react";
 import Header from "../components/Header";
 import Footer from "../components/Footer";
 import AiClinicChatbot from "../components/AiClinicChatbot";
+import { CartDrawer } from "../views/medicine/CartDrawer";
 import { Outlet } from "react-router-dom";
 
 export const Layout = () => {
@@ -15,6 +16,7 @@ export const Layout = () => {
       </main>
 
       <Footer />
+      <CartDrawer />
       <AiClinicChatbot />
     </div>
   );

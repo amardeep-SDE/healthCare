@@ -6,7 +6,6 @@ import ProtectedRoute from "./routes/ProtectedRoute";
 import ScrollToTopButton from "./components/ScrollToTopButton";
 import WhatsAppButton from "./components/WhatsAppButton";
 import PwaInstallPrompt from "./components/PwaInstallPrompt";
-import { CartDrawer } from "./views/medicine/CartDrawer";
 import { Toaster } from "react-hot-toast";
 
 // Code splitting with React.lazy
@@ -132,7 +131,6 @@ const App = () => {
         }}
       />
       <RouterProvider router={appRouter} />
-      <CartDrawer />
       <PwaInstallPrompt />
       <ScrollToTopButton />
       <WhatsAppButton />
