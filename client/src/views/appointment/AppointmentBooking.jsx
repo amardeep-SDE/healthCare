@@ -54,7 +54,7 @@ export const AppointmentBooking = () => {
   const { i18n } = useTranslation();
   const isHi = i18n.language?.startsWith("hi");
   const prefillState = location.state || {};
-  const { user, isDoctor, switchRole } = useAuthStore();
+  const { user, isDoctor, logout } = useAuthStore();
   const isDoc = isDoctor();
   const isPatientUser = Boolean(user && user.role !== "doctor");
   const bookMutation = useBookAppointmentMutation();
@@ -334,10 +334,13 @@ export const AppointmentBooking = () => {
             <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
               <button
                 type="button"
-                onClick={() => switchRole("patient")}
+                onClick={() => {
+                  logout();
+                  navigate("/login");
+                }}
                 className="px-6 py-3 rounded-full bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-bold shadow-lg shadow-indigo-600/30 transition hover:scale-105"
               >
-                {isHi ? "Patient मोड में स्विच करें" : "Switch to Patient Mode to Book"}
+                {isHi ? "Patient अकाउंट से लॉगिन करें" : "Sign In with Patient Account"}
               </button>
               <button
                 type="button"
@@ -419,7 +422,11 @@ export const AppointmentBooking = () => {
                 </div>
                 <button
                   type="button"
-                  onClick={() => navigate(`/consultation/${confirmedBooking?.id || "DRR-101"}`)}
+                  onClick={() =>
+                    navigate(
+                      confirmedBooking?.id ? `/consultation/${confirmedBooking.id}` : "/my-appointments"
+                    )
+                  }
                   className="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow transition hover:scale-105 whitespace-nowrap"
                 >
                   Enter Room

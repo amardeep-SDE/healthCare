@@ -6,7 +6,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import {
   FiShoppingCart,
   FiUser,
-  FiRefreshCw,
+  FiLogOut,
   FiUsers,
   FiPackage,
   FiCalendar,
@@ -59,7 +59,7 @@ export const Header = () => {
   const { t, i18n } = useTranslation();
   const location = useLocation();
   const navigate = useNavigate();
-  const { user, isDoctor, switchRole } = useAuthStore();
+  const { user, isDoctor, isLoggedIn, logout } = useAuthStore();
   const { getCartCount, setIsCartOpen } = useCartStore();
 
   const profileRef = useRef(null);
@@ -67,6 +67,7 @@ export const Header = () => {
   const searchInputRef = useRef(null);
 
   const cartCount = getCartCount();
+  const loggedIn = isLoggedIn();
   const isDoc = isDoctor();
   const isHi = i18n.language?.startsWith("hi");
 
@@ -144,7 +145,7 @@ export const Header = () => {
 
   const activeAvatar = isDoc
     ? "/doctor-rashi.jpg"
-    : user?.avatar || "/patient-ananya.jpg";
+    : user?.avatar || "/pwa-192x192.png?v=2";
 
   // Quick Search items filter
   const searchResults = (HEALTH_CONCERNS || []).filter((item) =>
@@ -484,34 +485,16 @@ export const Header = () => {
                 </kbd>
               </button>
 
-              {/* Segmented Interactive Role Switcher Toggle */}
-              <div
-                onClick={() => switchRole(isDoc ? "patient" : "doctor")}
-                title="Click to toggle between Doctor Admin and Patient mode"
-                className="cursor-pointer p-0.5 rounded-full bg-gray-100 dark:bg-slate-950 border border-gray-200/90 dark:border-slate-800 flex items-center text-[11px] font-bold select-none shrink-0 whitespace-nowrap transition hover:border-indigo-300 dark:hover:border-slate-700"
-              >
-                <div
-                  className={`flex items-center gap-1 px-2.5 py-1 rounded-full transition-all duration-200 ${
-                    isDoc
-                      ? "bg-purple-600 text-white shadow-sm"
-                      : "text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-200"
-                  }`}
+              {/* Sign In / Account Switch */}
+              {!loggedIn && (
+                <Link
+                  to="/login"
+                  className="px-3.5 py-1.5 rounded-full bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-sm transition hover:scale-105 shrink-0 whitespace-nowrap flex items-center gap-1.5"
                 >
-                  <FaUserMd className="text-[10px]" />
-                  <span>{isHi ? "डॉ. राशी" : "Doctor"}</span>
-                </div>
-
-                <div
-                  className={`flex items-center gap-1 px-2.5 py-1 rounded-full transition-all duration-200 ${
-                    !isDoc
-                      ? "bg-indigo-600 text-white shadow-sm"
-                      : "text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-200"
-                  }`}
-                >
-                  <FiUser className="text-[10px]" />
-                  <span>{isHi ? "मरीज़" : "Patient"}</span>
-                </div>
-              </div>
+                  <FiUser className="text-[11px]" />
+                  <span>{isHi ? "साइन इन" : "Sign In"}</span>
+                </Link>
+              )}
 
               {/* Dispensary Cart Trigger */}
               <button
@@ -556,6 +539,7 @@ export const Header = () => {
               </div>
 
               {/* Active User Avatar & Interactive Profile Dropdown */}
+              {loggedIn && (
               <div className="relative shrink-0" ref={profileRef}>
                 <button
                   onClick={() => setIsProfileOpen(!isProfileOpen)}
@@ -580,7 +564,7 @@ export const Header = () => {
                       {isDoc ? "Dr. Rashi" : user?.name || "Patient"}
                     </span>
                     <span className="text-[10px] text-gray-500 dark:text-gray-400 mt-0.5">
-                      {isDoc ? "Super Admin" : "Active Patient"}
+                      {isDoc ? "Super Admin" : "Verified Patient"}
                     </span>
                   </div>
 
@@ -613,7 +597,7 @@ export const Header = () => {
                             {isDoc ? "Dr. Rashi Shrivastava" : user?.name || "Patient"}
                           </h4>
                           <p className="text-[11px] text-gray-500 dark:text-gray-400 truncate">
-                            {isDoc ? "dr.rashi.homeopathy@gmail.com" : user?.email || "Patient Portal"}
+                            {user?.email || ""}
                           </p>
                           <span
                             className={`inline-block mt-1 px-2 py-0.5 rounded-md text-[9px] font-bold ${
@@ -627,23 +611,6 @@ export const Header = () => {
                         </div>
                       </div>
 
-                      {/* Role Switcher in Profile Menu */}
-                      <button
-                        onClick={() => {
-                          switchRole(isDoc ? "patient" : "doctor");
-                          setIsProfileOpen(false);
-                        }}
-                        className="w-full flex items-center justify-between p-2.5 rounded-xl bg-gray-50 dark:bg-slate-800 hover:bg-indigo-50 dark:hover:bg-slate-700 text-xs font-semibold text-gray-800 dark:text-gray-200 transition"
-                      >
-                        <span className="flex items-center gap-2">
-                          <FiRefreshCw className="text-indigo-600 dark:text-indigo-400" />
-                          <span>{isDoc ? "Switch to Patient Mode" : "Switch to Doctor Admin"}</span>
-                        </span>
-                        <span className="text-[10px] text-indigo-600 dark:text-indigo-400 font-bold">
-                          Toggle
-                        </span>
-                      </button>
-
                       {/* Direct Links */}
                       <div className="space-y-1 text-xs font-medium">
                         <Link
@@ -655,38 +622,47 @@ export const Header = () => {
                           <span>{isDoc ? "Admin Control Panel" : "My Health Locker & Profile"}</span>
                         </Link>
 
-                        <Link
-                          to="/my-appointments"
-                          onClick={() => setIsProfileOpen(false)}
-                          className="flex items-center gap-2.5 p-2 rounded-xl hover:bg-gray-100 dark:hover:bg-slate-800 text-gray-700 dark:text-gray-300 transition"
-                        >
-                          <FiCalendar className="text-indigo-600 dark:text-indigo-400" />
-                          <span>{isDoc ? "Consultation Schedule" : "My Consultations & Prescriptions"}</span>
-                        </Link>
+                        {!isDoc && (
+                          <>
+                            <Link
+                              to="/my-appointments"
+                              onClick={() => setIsProfileOpen(false)}
+                              className="flex items-center gap-2.5 p-2 rounded-xl hover:bg-gray-100 dark:hover:bg-slate-800 text-gray-700 dark:text-gray-300 transition"
+                            >
+                              <FiCalendar className="text-indigo-600 dark:text-indigo-400" />
+                              <span>My Consultations & Prescriptions</span>
+                            </Link>
 
-                        <Link
-                          to="/orders"
-                          onClick={() => setIsProfileOpen(false)}
-                          className="flex items-center gap-2.5 p-2 rounded-xl hover:bg-gray-100 dark:hover:bg-slate-800 text-gray-700 dark:text-gray-300 transition"
-                        >
-                          <FiPackage className="text-indigo-600 dark:text-indigo-400" />
-                          <span>{isDoc ? "Medicine Dispatch Hub" : "Dispensary Orders"}</span>
-                        </Link>
+                            <Link
+                              to="/orders"
+                              onClick={() => setIsProfileOpen(false)}
+                              className="flex items-center gap-2.5 p-2 rounded-xl hover:bg-gray-100 dark:hover:bg-slate-800 text-gray-700 dark:text-gray-300 transition"
+                            >
+                              <FiPackage className="text-indigo-600 dark:text-indigo-400" />
+                              <span>Dispensary Orders</span>
+                            </Link>
+                          </>
+                        )}
 
-                        <Link
-                          to="/login"
-                          onClick={() => setIsProfileOpen(false)}
-                          className="flex items-center gap-2.5 p-2 rounded-xl hover:bg-gray-100 dark:hover:bg-slate-800 text-indigo-600 dark:text-indigo-400 font-semibold transition border-t border-gray-100 dark:border-slate-800 pt-2.5 mt-1"
+                        <button
+                          type="button"
+                          onClick={() => {
+                            logout();
+                            setIsProfileOpen(false);
+                            navigate("/");
+                          }}
+                          className="w-full flex items-center gap-2.5 p-2 rounded-xl hover:bg-rose-50 dark:hover:bg-rose-950/30 text-rose-600 dark:text-rose-400 font-semibold transition border-t border-gray-100 dark:border-slate-800 pt-2.5 mt-1"
                         >
-                          <FiShield />
-                          <span>{isHi ? "अकाउंट साइन इन / रजिस्टर" : "Account Sign In / Register"}</span>
-                        </Link>
+                          <FiLogOut />
+                          <span>{isHi ? "साइन आउट" : "Sign Out"}</span>
+                        </button>
                       </div>
 
                     </motion.div>
                   )}
                 </AnimatePresence>
               </div>
+              )}
 
             </div>
 
@@ -942,35 +918,52 @@ export const Header = () => {
                     </div>
                   </div>
 
-                  {/* Active User Card & Mode Switcher */}
+                  {/* Active User Card / Auth CTA */}
                   <div className="p-3.5 rounded-2xl bg-indigo-50/70 dark:bg-slate-800/80 border border-indigo-100 dark:border-slate-700 space-y-2.5">
-                    <div className="flex items-center justify-between">
-                      <div className="flex items-center gap-2.5">
-                        <img
-                          src={activeAvatar}
-                          alt="User"
-                          className="w-8 h-8 rounded-full object-cover border border-indigo-500 shrink-0"
-                        />
-                        <div className="min-w-0">
-                          <span className="text-xs font-bold text-gray-900 dark:text-white block truncate">
-                            {isDoc ? "Dr. Rashi Shrivastava" : user?.name || "Patient"}
-                          </span>
-                          <span className="text-[10px] text-indigo-600 dark:text-indigo-400 font-semibold block">
-                            {isDoc ? "Super Admin" : "Active Patient"}
-                          </span>
+                    {loggedIn ? (
+                      <div className="flex items-center justify-between">
+                        <div className="flex items-center gap-2.5 min-w-0">
+                          <img
+                            src={activeAvatar}
+                            alt="User"
+                            className="w-8 h-8 rounded-full object-cover border border-indigo-500 shrink-0"
+                          />
+                          <div className="min-w-0">
+                            <span className="text-xs font-bold text-gray-900 dark:text-white block truncate">
+                              {isDoc ? "Dr. Rashi Shrivastava" : user?.name || "Patient"}
+                            </span>
+                            <span className="text-[10px] text-indigo-600 dark:text-indigo-400 font-semibold block">
+                              {isDoc ? "Doctor Admin" : "Verified Patient"}
+                            </span>
+                          </div>
                         </div>
-                      </div>
 
-                      <button
-                        onClick={() => {
-                          switchRole(isDoc ? "patient" : "doctor");
-                          setIsMenuOpen(false);
-                        }}
-                        className="py-1 px-2.5 rounded-lg bg-indigo-600 text-white text-[11px] font-bold shadow-sm hover:bg-indigo-700 transition"
-                      >
-                        {isHi ? "मोड बदलें" : "Switch"}
-                      </button>
-                    </div>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            logout();
+                            setIsMenuOpen(false);
+                            navigate("/");
+                          }}
+                          className="py-1 px-2.5 rounded-lg bg-rose-600 text-white text-[11px] font-bold shadow-sm hover:bg-rose-700 transition"
+                        >
+                          {isHi ? "लॉगआउट" : "Sign Out"}
+                        </button>
+                      </div>
+                    ) : (
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-xs font-bold text-gray-800 dark:text-gray-200">
+                          {isHi ? "पेशेंट या डॉक्टर लॉगिन" : "Patient / Doctor Access"}
+                        </span>
+                        <Link
+                          to="/login"
+                          onClick={() => setIsMenuOpen(false)}
+                          className="py-1.5 px-3 rounded-lg bg-indigo-600 text-white text-[11px] font-bold shadow-sm hover:bg-indigo-700 transition shrink-0"
+                        >
+                          {isHi ? "साइन इन" : "Sign In"}
+                        </Link>
+                      </div>
+                    )}
                   </div>
 
                   {/* Navigation Links Group */}

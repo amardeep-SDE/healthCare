@@ -367,8 +367,8 @@ export const ConsultationRoom = () => {
                 <img
                   src={
                     isDoc
-                      ? "/patient-ananya.jpg" // Patient (Ananya)
-                      : "/doctor-rashi.jpg" // Doctor (Dr. Rashi)
+                      ? "/pwa-192x192.png?v=2"
+                      : "/doctor-rashi.jpg"
                   }
                   alt="Live Video Feed"
                   className="w-full h-full object-cover object-[center_18%] opacity-95"
@@ -425,7 +425,7 @@ export const ConsultationRoom = () => {
                 />
                 {!(hasLocalVideo || isScreenSharing) && isVideoOn && (
                   <img
-                    src={isDoc ? "/doctor-rashi.jpg" : "/patient-ananya.jpg"}
+                    src={isDoc ? "/doctor-rashi.jpg" : "/pwa-192x192.png?v=2"}
                     alt="Self Camera Preview"
                     className="w-full h-full object-cover object-[center_18%]"
                   />

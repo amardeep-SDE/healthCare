@@ -137,8 +137,8 @@ const AboutSection = () => {
 
             <p className="text-gray-600 dark:text-gray-300 text-sm sm:text-base leading-relaxed">
               {isHi
-                ? "उनके क्लिनिक ने मध्य प्रदेश और आसपास के क्षेत्रों में 500+ से अधिक मरीज़ों को डिजिटल टेली-कंसल्टेशन और क्लिनिक विज़िट्स के माध्यम से स्वस्थ किया है। हर नुस्खा प्रामाणिक जर्मन व भारतीय उच्च-पोटेंसी दवाओं से व्यक्तिगत रूप से तैयार किया जाता है।"
-                : "Her clinic has successfully consulted over 500+ patient visits across Madhya Pradesh and surrounding regions via seamless high-definition tele-consultations and clinic visits. Every prescription is individually prepared with high-grade German and authentic Indian pharmacopeial dilutions."}
+                ? "गोलपार्क, मीरापुर, प्रयागराज स्थित अपने क्लिनिक और ऑनलाइन वीडियो टेली-कंसल्टेशन के माध्यम से वे देशभर के मरीज़ों को व्यक्तिगत होम्योपैथिक उपचार प्रदान करती हैं। हर नुस्खा प्रामाणिक उच्च-पोटेंसी दवाओं से तैयार किया जाता है।"
+                : "From her clinic at Golpark, Meerapur, Prayagraj and Pan-India tele-consultations, she delivers individualized constitutional homeopathic care. Every prescription is prepared with authentic high-grade pharmacopeial dilutions."}
             </p>
 
             {/* Checklist */}

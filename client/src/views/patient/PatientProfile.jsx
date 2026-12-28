@@ -333,7 +333,7 @@ export const PatientProfile = () => {
           <div className="flex flex-col sm:flex-row items-center sm:items-start gap-5 text-center sm:text-left">
             <div className="relative">
               <img
-                src={user?.avatar || "/patient-ananya.jpg"}
+                src={user?.avatar || "/pwa-192x192.png?v=2"}
                 alt={profileData.name}
                 className="w-24 h-24 sm:w-28 sm:h-28 rounded-2xl object-cover border-4 border-indigo-100 dark:border-indigo-900 shadow-lg"
               />

@@ -326,8 +326,6 @@ export const api = {
     const existing = getStoredData("hp_medicines_api", []);
     const created = {
       id: `MED-${Math.floor(100 + Math.random() * 900)}`,
-      rating: 4.9,
-      reviews: 1,
       inStock: Number(medicineData.stock ?? 30) > 0,
       image:
         medicineData.image ||
@@ -731,18 +729,7 @@ export const api = {
       return data;
     } catch (err) {
       if (err.name === "TypeError" || err.name === "TimeoutError" || err.name === "AbortError") {
-        // Offline demo fallback when backend is unreachable
-        const isDoctorLogin =
-          email.toLowerCase().includes("rashi") || email.toLowerCase().includes("doctor");
-        return {
-          name: isDoctorLogin ? "Dr. Rashi Shrivastava" : "Patient",
-          email,
-          phone: isDoctorLogin ? "+91 95607 97333" : "",
-          role: isDoctorLogin ? "doctor" : "patient",
-          avatar: isDoctorLogin ? "/doctor-rashi.jpg" : "/patient-ananya.jpg",
-          token: "demo-offline-token",
-          offlineDemo: true,
-        };
+        throw new Error("Clinic server is currently unreachable. Please try again shortly.");
       }
       throw err;
     }
@@ -754,7 +741,7 @@ export const api = {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ name, email, phone, password, role: "patient" }),
-        signal: AbortSignal.timeout(5000),
+        signal: AbortSignal.timeout(8000),
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
@@ -763,15 +750,7 @@ export const api = {
       return data;
     } catch (err) {
       if (err.name === "TypeError" || err.name === "TimeoutError" || err.name === "AbortError") {
-        return {
-          name,
-          email,
-          phone,
-          role: "patient",
-          avatar: "/patient-ananya.jpg",
-          token: "demo-offline-token",
-          offlineDemo: true,
-        };
+        throw new Error("Clinic server is currently unreachable. Please try again shortly.");
       }
       throw err;
     }

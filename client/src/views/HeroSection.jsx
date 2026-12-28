@@ -11,7 +11,6 @@ import {
   FiShield,
   FiVideo,
   FiMapPin,
-  FiStar,
   FiClock,
   FiAward,
 } from "react-icons/fi";
@@ -127,49 +126,27 @@ const HeroSection = () => {
               </Link>
             </div>
 
-            {/* Real Social Proof Micro-Bar */}
+            {/* Clinic Highlights Bar */}
             <div className="pt-4 flex flex-wrap items-center justify-center lg:justify-start gap-6 border-t border-gray-200/80 dark:border-slate-800 w-full">
-              <div className="flex items-center gap-3">
-                <div className="flex -space-x-2">
-                  <img
-                    className="inline-block h-8 w-8 rounded-full ring-2 ring-white dark:ring-slate-900 object-cover"
-                    src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=120&q=80"
-                    alt="Patient"
-                  />
-                  <img
-                    className="inline-block h-8 w-8 rounded-full ring-2 ring-white dark:ring-slate-900 object-cover"
-                    src="https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=120&q=80"
-                    alt="Patient"
-                  />
-                  <img
-                    className="inline-block h-8 w-8 rounded-full ring-2 ring-white dark:ring-slate-900 object-cover"
-                    src="https://images.unsplash.com/photo-1544005313-94ddf0286df2?auto=format&fit=crop&w=120&q=80"
-                    alt="Patient"
-                  />
-                </div>
-                <div className="text-left">
-                  <div className="flex items-center gap-1 text-amber-500 text-xs">
-                    <FiStar className="fill-amber-400" />
-                    <FiStar className="fill-amber-400" />
-                    <FiStar className="fill-amber-400" />
-                    <FiStar className="fill-amber-400" />
-                    <FiStar className="fill-amber-400" />
-                    <span className="font-bold text-gray-900 dark:text-white ml-1">4.9/5</span>
-                  </div>
-                  <p className="text-[11px] text-gray-500 dark:text-gray-400">
-                    {i18n.language?.startsWith("hi") ? "500+ स्वस्थ मरीज़ों का भरोसा" : "From 500+ Recovered Patients"}
-                  </p>
-                </div>
+              <div className="text-left">
+                <p className="text-xs font-bold text-gray-900 dark:text-white">
+                  {i18n.language?.startsWith("hi") ? "पंजीकृत BHMS क्लिनिक" : "CCH Certified BHMS Practice"}
+                </p>
+                <p className="text-[11px] text-gray-500 dark:text-gray-400">
+                  {i18n.language?.startsWith("hi")
+                    ? "गोलपार्क, मीरापुर, प्रयागराज • ऑनलाइन वीडियो परामर्श"
+                    : "Golpark, Meerapur, Prayagraj • Online Video Consults"}
+                </p>
               </div>
 
               <div className="hidden sm:block h-6 w-[1px] bg-gray-200 dark:bg-slate-800" />
 
               <div className="text-left">
                 <p className="text-xs font-bold text-gray-900 dark:text-white">
-                  {i18n.language?.startsWith("hi") ? "अगला उपलब्ध स्लॉट" : "Next Available Slot"}
+                  {i18n.language?.startsWith("hi") ? "ओपीडी समय" : "Clinic OPD Hours"}
                 </p>
                 <p className="text-[11px] text-emerald-600 dark:text-emerald-400 font-semibold flex items-center gap-1">
-                  <FiClock size={12} /> {i18n.language?.startsWith("hi") ? "आज सुबह 11:30 बजे (ऑनलाइन / क्लिनिक)" : "Today at 11:30 AM (Online / Clinic)"}
+                  <FiClock size={12} /> {i18n.language?.startsWith("hi") ? "11:00 AM – 2:00 PM | 5:00 PM – 8:00 PM" : "11:00 AM – 2:00 PM | 5:00 PM – 8:00 PM"}
                 </p>
               </div>
             </div>
@@ -211,33 +188,34 @@ const HeroSection = () => {
                 </div>
               </div>
 
-              {/* Floating Highlight Feature 1: Clinical Success Rate */}
+              {/* Consultation Highlights */}
               <div className="grid grid-cols-2 gap-3">
                 <div className="p-3.5 rounded-2xl bg-indigo-50/80 dark:bg-indigo-950/40 border border-indigo-100 dark:border-indigo-900/60 text-center">
-                  <span className="block text-2xl font-black text-indigo-600 dark:text-indigo-400">96.4%</span>
-                  <span className="text-[11px] font-medium text-gray-600 dark:text-gray-300">Positive Prognosis</span>
+                  <span className="block text-2xl font-black text-indigo-600 dark:text-indigo-400">₹200</span>
+                  <span className="text-[11px] font-medium text-gray-600 dark:text-gray-300">
+                    {i18n.language?.startsWith("hi") ? "परामर्श + 7-दिन फॉलो-अप" : "Consult + 7-Day Follow-up"}
+                  </span>
                 </div>
                 <div className="p-3.5 rounded-2xl bg-emerald-50/80 dark:bg-emerald-950/40 border border-emerald-100 dark:border-emerald-900/60 text-center">
-                  <span className="block text-2xl font-black text-emerald-600 dark:text-emerald-400">500+</span>
+                  <span className="block text-2xl font-black text-emerald-600 dark:text-emerald-400">100%</span>
                   <span className="text-[11px] font-medium text-gray-600 dark:text-gray-300">
-                    {i18n.language?.startsWith("hi") ? "मरीज़ों का उपचार" : "Cases Treated"}
+                    {i18n.language?.startsWith("hi") ? "स्टेरॉयड-मुक्त उपचार" : "Steroid-Free Remedies"}
                   </span>
                 </div>
               </div>
 
-              {/* Live Patient Progress Snapshot Teaser */}
+              {/* Digital Care Features */}
               <div className="p-4 rounded-2xl bg-gray-50 dark:bg-slate-800/60 border border-gray-200/80 dark:border-slate-700/60 flex items-center gap-3">
                 <div className="p-2.5 rounded-xl bg-indigo-600 text-white shadow-md">
                   <FaHeartbeat size={18} />
                 </div>
                 <div className="flex-1 min-w-0">
-                  <div className="flex items-center justify-between text-xs mb-1">
-                    <span className="font-bold text-gray-900 dark:text-white truncate">Avg. Eczema Recovery</span>
-                    <span className="font-bold text-emerald-600 dark:text-emerald-400">70% in 4 wks</span>
-                  </div>
-                  <div className="w-full bg-gray-200 dark:bg-slate-700 h-2 rounded-full overflow-hidden">
-                    <div className="bg-emerald-500 h-2 rounded-full w-[70%]" />
-                  </div>
+                  <p className="text-xs font-bold text-gray-900 dark:text-white truncate">
+                    {i18n.language?.startsWith("hi") ? "इन-ऐप वीडियो कॉल + डिजिटल Rx PDF" : "In-App Video Room + Digital Rx PDF"}
+                  </p>
+                  <p className="text-[11px] text-gray-500 dark:text-gray-400 truncate">
+                    {i18n.language?.startsWith("hi") ? "रियल-टाइम सिम्पटम ट्रैकर और दवा डिस्पैच" : "Live symptom tracking & clinic dispensary"}
+                  </p>
                 </div>
               </div>
 

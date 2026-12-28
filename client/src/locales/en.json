@@ -19,7 +19,7 @@
     "trackOrders": "Track Orders",
     "switchRole": "Switch Role",
     "modeDoctor": "Dr. Rashi (Super Admin)",
-    "modePatient": "Patient (Ananya Sharma)"
+    "modePatient": "Patient"
   },
 
   "hero": {
@@ -40,7 +40,7 @@
     "bookBtn": "Book Video Consultation",
     "exploreBtn": "Explore Dispensary Store",
     "feeTag": "Standard Consultation ₹200",
-    "trustedTag": "500+ Patients Treated • 4.9★ Rated"
+    "trustedTag": "CCH Registered BHMS Tele-Clinic"
   },
 
   "about": {

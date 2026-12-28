@@ -41,7 +41,7 @@ const PATIENT_FEATURES = [
     titleHi: "लाइव वीडियो व चैट रूम",
     descEn: "Real-time WebRTC video/audio, screen share & Socket.io chat with typing status.",
     descHi: "रियल-टाइम वीडियो कॉल, स्क्रीन शेयर और लाइव चैट।",
-    route: "/consultation/DRR-101",
+    route: "/my-appointments",
     icon: FiVideo,
   },
   {
@@ -108,7 +108,7 @@ const DOCTOR_FEATURES = [
     titleHi: "डॉक्टर लाइव परामर्श रूम",
     descEn: "WebRTC call, 1-click remedy presets (+ Graphites 200CH) & in-call Rx Pad.",
     descHi: "लाइव वीडियो कॉल, 1-क्लिक दवा टेम्पलेट और इन-कॉल Rx पैड।",
-    route: "/consultation/DRR-101",
+    route: "/doctor/dashboard",
     icon: FiVideo,
   },
 ];
@@ -120,15 +120,20 @@ const DOCTOR_FEATURES = [
 export const PortalOverviewModal = ({ isOpen, onClose }) => {
   const navigate = useNavigate();
   const { i18n } = useTranslation();
-  const { isDoctor, switchRole } = useAuthStore();
+  const { isDoctor, isLoggedIn } = useAuthStore();
   const isHi = i18n.language?.startsWith("hi");
   const isDoc = isDoctor();
 
   const handleOpenFeature = (targetRole, route) => {
-    if ((targetRole === "doctor" && !isDoc) || (targetRole === "patient" && isDoc)) {
-      switchRole(targetRole);
-    }
     onClose();
+    if (targetRole === "doctor" && !isDoc) {
+      navigate("/login");
+      return;
+    }
+    if (route !== "/" && route !== "/appointment" && route !== "/medicines" && !isLoggedIn()) {
+      navigate("/login");
+      return;
+    }
     navigate(route);
   };
 

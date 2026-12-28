@@ -174,7 +174,7 @@ const Contact = () => {
                 </label>
                 <input
                   type="text"
-                  placeholder={isHi ? "उदा. राहुल शर्मा" : "e.g. Rahul Sharma"}
+                  placeholder={isHi ? "पूरा नाम दर्ज करें" : "Enter your full name"}
                   value={form.name}
                   onChange={(e) => setForm({ ...form, name: e.target.value })}
                   className="w-full px-4 py-2.5 rounded-xl border border-gray-300 dark:border-slate-700 bg-gray-50 dark:bg-slate-900 text-gray-900 dark:text-white text-xs focus:ring-2 focus:ring-indigo-500 outline-none transition"
@@ -188,7 +188,7 @@ const Contact = () => {
                 </label>
                 <input
                   type="tel"
-                  placeholder={isHi ? "उदा. +91 98234 56789" : "e.g. +91 98234 56789"}
+                  placeholder={isHi ? "+91 98XXXXXXXX" : "+91 98XXXXXXXX"}
                   value={form.phone}
                   onChange={(e) => setForm({ ...form, phone: e.target.value })}
                   className="w-full px-4 py-2.5 rounded-xl border border-gray-300 dark:border-slate-700 bg-gray-50 dark:bg-slate-900 text-gray-900 dark:text-white text-xs focus:ring-2 focus:ring-indigo-500 outline-none transition"

@@ -3,6 +3,7 @@ import React, { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { FiX, FiTrash2, FiPlus, FiMinus, FiShoppingBag, FiCheckCircle } from "react-icons/fi";
 import { useQueryClient } from "@tanstack/react-query";
+import { useNavigate } from "react-router-dom";
 import { useCartStore } from "../../store/useCartStore";
 import { useAuthStore } from "../../store/useAuthStore";
 import { QUERY_KEYS } from "../../hooks/useAppointmentsQuery";
@@ -14,6 +15,7 @@ import toast from "react-hot-toast";
 
 export const CartDrawer = () => {
   const queryClient = useQueryClient();
+  const navigate = useNavigate();
   const {
     cart,
     isCartOpen,
@@ -24,7 +26,7 @@ export const CartDrawer = () => {
     placeOrder,
   } = useCartStore();
 
-  const { user, isDoctor, switchRole } = useAuthStore();
+  const { user, isDoctor, logout } = useAuthStore();
   const isDoc = isDoctor();
   const [address, setAddress] = useState(!isDoc ? user?.address || "" : "");
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -276,10 +278,14 @@ export const CartDrawer = () => {
                   {isDoc ? (
                     <button
                       type="button"
-                      onClick={() => switchRole("patient")}
+                      onClick={() => {
+                        logout();
+                        setIsCartOpen(false);
+                        navigate("/login");
+                      }}
                       className="w-full py-3.5 rounded-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm shadow-lg transition"
                     >
-                      Switch to Patient Mode to Order
+                      Sign In as Patient to Order
                     </button>
                   ) : (
                     <button

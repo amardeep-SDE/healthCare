@@ -78,7 +78,7 @@ const Register = () => {
             </label>
             <input
               type="text"
-              placeholder="e.g. Ananya Sharma"
+              placeholder="Enter your full name"
               value={form.name}
               onChange={(e) => setForm({ ...form, name: e.target.value })}
               className={`w-full mt-1 px-4 py-2.5 rounded-xl border ${errors.name ? "border-red-400" : "border-gray-200 dark:border-gray-700"
@@ -93,7 +93,7 @@ const Register = () => {
             </label>
             <input
               type="email"
-              placeholder="ananya@example.com"
+              placeholder="you@email.com"
               value={form.email}
               onChange={(e) => setForm({ ...form, email: e.target.value })}
               className={`w-full mt-1 px-4 py-2.5 rounded-xl border ${errors.email ? "border-red-400" : "border-gray-200 dark:border-gray-700"
@@ -108,7 +108,7 @@ const Register = () => {
             </label>
             <input
               type="tel"
-              placeholder="+91 98765 11223"
+              placeholder="+91 98XXXXXXXX"
               value={form.phone}
               onChange={(e) => setForm({ ...form, phone: e.target.value })}
               className={`w-full mt-1 px-4 py-2.5 rounded-xl border ${errors.phone ? "border-red-400" : "border-gray-200 dark:border-gray-700"

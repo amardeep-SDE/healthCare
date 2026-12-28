@@ -50,7 +50,7 @@ export const PatientDashboard = () => {
           <div className="relative z-10 flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
             <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4 sm:gap-5">
               <img
-                src={user?.avatar || "/patient-ananya.jpg"}
+                src={user?.avatar || "/pwa-192x192.png?v=2"}
                 alt={user?.name}
                 className="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl object-cover border-2 border-white/50 shadow-md flex-shrink-0"
               />

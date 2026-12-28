@@ -2,7 +2,6 @@
 import React, { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { FiEye, FiEyeOff, FiShield } from "react-icons/fi";
-import { FaUserMd, FaUser } from "react-icons/fa";
 import { useAuthStore } from "../../store/useAuthStore";
 import { api } from "../../services/api";
 import toast from "react-hot-toast";
@@ -15,7 +14,7 @@ const Login = () => {
   const [errors, setErrors] = useState({});
 
   const navigate = useNavigate();
-  const { login, switchRole } = useAuthStore();
+  const { login } = useAuthStore();
 
   const validate = () => {
     const err = {};
@@ -51,17 +50,6 @@ const Login = () => {
     }
   };
 
-  const handleQuickDemo = (role) => {
-    switchRole(role);
-    if (role === "doctor") {
-      toast.success("Logged in as Dr. Rashi (Super Admin)");
-      navigate("/doctor/dashboard");
-    } else {
-      toast.success("Logged in as Patient");
-      navigate("/patient/dashboard");
-    }
-  };
-
   return (
     <section className="min-h-screen flex items-center justify-center bg-[radial-gradient(circle_at_top,_#eef2ff,_#ffffff_70%)] dark:bg-[radial-gradient(circle_at_top,_#1e1b4b,_#0f172a_70%)] px-4 py-12">
       <div className="w-full max-w-md bg-white/80 dark:bg-gray-800/80 backdrop-blur-xl rounded-3xl p-8 sm:p-10 shadow-2xl border border-white/50 dark:border-gray-700">
@@ -76,29 +64,6 @@ const Login = () => {
           <p className="text-xs sm:text-sm text-gray-500 dark:text-gray-400 mt-1">
             Sign in to Dr. Rashi's Clinic & Patient Care Portal
           </p>
-        </div>
-
-        {/* 1-Click Quick Demo Sign-in Pills */}
-        <div className="mb-6 p-3 rounded-2xl bg-indigo-50/70 dark:bg-gray-700/40 border border-indigo-100 dark:border-gray-600 space-y-2">
-          <span className="text-[11px] font-bold text-indigo-900 dark:text-indigo-300 uppercase tracking-wider block text-center">
-            ⚡ Quick Demo Logins
-          </span>
-          <div className="grid grid-cols-2 gap-2">
-            <button
-              type="button"
-              onClick={() => handleQuickDemo("doctor")}
-              className="py-2 px-2.5 rounded-xl bg-purple-600 hover:bg-purple-700 text-white font-bold text-xs flex items-center justify-center gap-1.5 shadow transition hover:scale-105"
-            >
-              <FaUserMd /> Doctor Admin
-            </button>
-            <button
-              type="button"
-              onClick={() => handleQuickDemo("patient")}
-              className="py-2 px-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs flex items-center justify-center gap-1.5 shadow transition hover:scale-105"
-            >
-              <FaUser /> Patient Login
-            </button>
-          </div>
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-4">

@@ -7,7 +7,7 @@ import { findDocByIdOrCode, updateDocByIdOrCode } from "../utils/mongoLookup.js"
 import { evaluateCoupon } from "../utils/couponHelper.js";
 import { verifyRazorpaySignature, resolveVerifiedPaymentData } from "../utils/razorpayHelper.js";
 import { protect, doctorOnly, optionalProtect } from "../middleware/authMiddleware.js";
-import { issueDemoSession } from "../controllers/authController.js";
+import authRoutes from "../routes/authRoutes.js";
 import { bookAppointment, updateAppointmentStatus } from "../controllers/appointmentController.js";
 import { placeOrder, updateOrderStatus } from "../controllers/orderController.js";
 
@@ -143,16 +143,15 @@ test("authMiddleware enforces JWT presence and doctor role checks", async () => 
   assert.equal(optionalProceeded, true);
 });
 
-test("issueDemoSession returns 403 when ALLOW_DEMO_AUTH is disabled", async () => {
-  const prevFlag = process.env.ALLOW_DEMO_AUTH;
-  process.env.ALLOW_DEMO_AUTH = "false";
-  try {
-    const res = createMockRes();
-    await issueDemoSession({ body: { role: "doctor" } }, res);
-    assert.equal(res.statusCode, 403);
-  } finally {
-    process.env.ALLOW_DEMO_AUTH = prevFlag;
-  }
+test("authRoutes exposes real auth endpoints without demo-session bypass", () => {
+  const paths = authRoutes.stack
+    .filter((layer) => layer.route)
+    .map((layer) => layer.route.path);
+
+  assert.ok(paths.includes("/register"));
+  assert.ok(paths.includes("/login"));
+  assert.ok(paths.includes("/profile"));
+  assert.equal(paths.includes("/demo-session"), false);
 });
 
 test("protected routes register auth and doctorOnly middleware layers", () => {
