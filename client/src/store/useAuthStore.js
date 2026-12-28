@@ -37,7 +37,11 @@ export const useAuthStore = create(
       name: "hp-auth-storage",
       onRehydrateStorage: () => (state) => {
         // Clear legacy cached demo sessions automatically
-        if (state && isPlaceholderToken(state.token)) {
+        if (
+          state &&
+          (isPlaceholderToken(state.token) ||
+            state.user?.email === "ananya.sharma@example.com")
+        ) {
           state.logout();
         }
       },
