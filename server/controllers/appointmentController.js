@@ -3,6 +3,7 @@ import Appointment from "../models/appointmentModel.js";
 import { resolveVerifiedPaymentData } from "../utils/razorpayHelper.js";
 import { buildPaymentReceiptPdf } from "../utils/generateReceiptPdf.js";
 import { findDocByIdOrCode, updateDocByIdOrCode } from "../utils/mongoLookup.js";
+import { buildPatientScopeQuery, isPatientOwner } from "../utils/ownershipHelper.js";
 
 const ALLOWED_APPOINTMENT_STATUSES = ["Confirmed", "In Consultation", "Completed", "Cancelled"];
 
@@ -124,10 +125,7 @@ export const bookAppointment = async (req, res) => {
 // @access  Private
 export const getAllAppointments = async (req, res) => {
   try {
-    const query =
-      req.user?.role === "patient" && req.user?._id
-        ? { $or: [{ patient: req.user._id }, { patient: null }] }
-        : {};
+    const query = buildPatientScopeQuery(req.user, { allowEmailFallback: true });
     const appointments = await Appointment.find(query).sort({ createdAt: -1 });
     res.json(appointments);
   } catch (error) {
@@ -198,6 +196,10 @@ export const downloadAppointmentReceipt = async (req, res) => {
   try {
     const { id } = req.params;
     const appointment = await findDocByIdOrCode(Appointment, id, "appointmentCode");
+
+    if (appointment && req.user && !isPatientOwner(appointment, req.user)) {
+      return res.status(403).json({ message: "Not authorized to download this receipt" });
+    }
 
     const receiptData = appointment || {
       appointmentCode: id,

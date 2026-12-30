@@ -1,6 +1,7 @@
 // controllers/patientCaseController.js
 import PatientCase from "../models/patientCaseModel.js";
 import { findDocByIdOrCode, updateDocByIdOrCode } from "../utils/mongoLookup.js";
+import { isDoctorUser, isPatientOwner } from "../utils/ownershipHelper.js";
 
 // @desc    Get all patients in directory (Supports 1000s of records with search & filter)
 // @route   GET /api/patients
@@ -9,6 +10,10 @@ export const getPatientsDirectory = async (req, res) => {
   try {
     const { search, status, page = 1, limit = 50 } = req.query;
     const query = {};
+
+    if (!isDoctorUser(req.user)) {
+      query.patient = req.user?._id || null;
+    }
 
     if (status && status !== "All") {
       query.treatmentStatus = status;
@@ -49,6 +54,9 @@ export const getPatientCase = async (req, res) => {
     if (!patientCase) {
       return res.status(404).json({ message: "Patient case file not found" });
     }
+    if (req.user && !isPatientOwner(patientCase, req.user)) {
+      return res.status(403).json({ message: "Not authorized to access this patient case" });
+    }
     res.json(patientCase);
   } catch (error) {
     res.status(500).json({ message: error.message });
@@ -84,6 +92,9 @@ export const updateSymptomSeverity = async (req, res) => {
     if (!patientCase) {
       return res.status(404).json({ message: "Patient case file not found" });
     }
+    if (req.user && !isPatientOwner(patientCase, req.user)) {
+      return res.status(403).json({ message: "Not authorized to update this patient case" });
+    }
 
     if (patientCase.symptomTracker[symptomIndex]) {
       patientCase.symptomTracker[symptomIndex].currentSeverity = severity;
@@ -114,6 +125,9 @@ export const uploadDocument = async (req, res) => {
     if (!patientCase) {
       return res.status(404).json({ message: "Patient case file not found" });
     }
+    if (req.user && !isPatientOwner(patientCase, req.user)) {
+      return res.status(403).json({ message: "Not authorized to modify this Health Locker" });
+    }
 
     patientCase.documents.unshift({
       title,
@@ -142,6 +156,9 @@ export const deleteDocument = async (req, res) => {
     if (!patientCase) {
       return res.status(404).json({ message: "Patient case file not found" });
     }
+    if (req.user && !isPatientOwner(patientCase, req.user)) {
+      return res.status(403).json({ message: "Not authorized to delete documents from this Health Locker" });
+    }
 
     const beforeCount = patientCase.documents.length;
     patientCase.documents = patientCase.documents.filter(
@@ -166,20 +183,24 @@ export const updatePatientCaseProfile = async (req, res) => {
   try {
     const { name, phone, thermalPreference, allergies, chronicConditions, familyHistory, dietHabits, sleepQuality } =
       req.body;
-    const payload = {};
-    if (name) payload.patientName = name;
-    if (phone) payload.patientPhone = phone;
-    if (thermalPreference) payload.thermalPreference = thermalPreference;
-    if (Array.isArray(allergies)) payload.allergies = allergies;
-    if (Array.isArray(chronicConditions)) payload.chronicConditions = chronicConditions;
-    if (familyHistory !== undefined) payload.familyHistory = familyHistory;
-    if (dietHabits !== undefined) payload.dietHabits = dietHabits;
-    if (sleepQuality !== undefined) payload.sleepQuality = sleepQuality;
-
-    const patientCase = await updateDocByIdOrCode(PatientCase, req.params.id, null, payload);
+    const patientCase = await findDocByIdOrCode(PatientCase, req.params.id);
     if (!patientCase) {
       return res.status(404).json({ message: "Patient case file not found" });
     }
+    if (req.user && !isPatientOwner(patientCase, req.user)) {
+      return res.status(403).json({ message: "Not authorized to update this patient case" });
+    }
+
+    if (name) patientCase.patientName = name;
+    if (phone) patientCase.patientPhone = phone;
+    if (thermalPreference) patientCase.thermalPreference = thermalPreference;
+    if (Array.isArray(allergies)) patientCase.allergies = allergies;
+    if (Array.isArray(chronicConditions)) patientCase.chronicConditions = chronicConditions;
+    if (familyHistory !== undefined) patientCase.familyHistory = familyHistory;
+    if (dietHabits !== undefined) patientCase.dietHabits = dietHabits;
+    if (sleepQuality !== undefined) patientCase.sleepQuality = sleepQuality;
+
+    await patientCase.save();
     res.json(patientCase);
   } catch (error) {
     res.status(500).json({ message: error.message });

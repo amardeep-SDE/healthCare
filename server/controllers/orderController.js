@@ -3,6 +3,7 @@ import Order from "../models/orderModel.js";
 import { resolveVerifiedPaymentData } from "../utils/razorpayHelper.js";
 import { buildPaymentReceiptPdf } from "../utils/generateReceiptPdf.js";
 import { findDocByIdOrCode, updateDocByIdOrCode } from "../utils/mongoLookup.js";
+import { buildPatientScopeQuery, isPatientOwner } from "../utils/ownershipHelper.js";
 
 const ALLOWED_ORDER_STATUSES = ["Order Placed", "Dispensed", "In Transit", "Delivered", "Cancelled"];
 
@@ -71,10 +72,7 @@ export const placeOrder = async (req, res) => {
 // @access  Private / Patient
 export const getMyOrders = async (req, res) => {
   try {
-    const query =
-      req.user?._id && req.user.role === "patient"
-        ? { $or: [{ patient: req.user._id }, { patient: null }] }
-        : {};
+    const query = buildPatientScopeQuery(req.user);
     const orders = await Order.find(query).sort({ createdAt: -1 });
     res.json(orders);
   } catch (error) {
@@ -123,6 +121,10 @@ export const downloadOrderReceipt = async (req, res) => {
   try {
     const { id } = req.params;
     const order = await findDocByIdOrCode(Order, id, "orderCode");
+
+    if (order && req.user && !isPatientOwner(order, req.user)) {
+      return res.status(403).json({ message: "Not authorized to download this invoice" });
+    }
 
     const invoiceData = order || {
       orderCode: id,
