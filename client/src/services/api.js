@@ -399,6 +399,62 @@ export const api = {
     return getStoredData("hp_patients_directory_api", []);
   },
 
+  async createPatientCase(caseData) {
+    try {
+      const headers = await getAuthHeaders({ "Content-Type": "application/json" });
+      const res = await fetch(`${API_BASE_URL}/patients`, {
+        method: "POST",
+        headers,
+        body: JSON.stringify(caseData),
+        signal: AbortSignal.timeout(6000),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (res.ok) {
+        const created = { ...data, id: data._id || data.id };
+        const existing = getStoredData("hp_patients_directory_api", []);
+        setStoredData("hp_patients_directory_api", [created, ...existing]);
+        return created;
+      }
+      if (res.status >= 400 && res.status < 500) {
+        throw new Error(data.message || "Unable to create patient case");
+      }
+    } catch (err) {
+      if (
+        err.name !== "TypeError" &&
+        err.name !== "TimeoutError" &&
+        err.name !== "AbortError"
+      ) {
+        throw err;
+      }
+      console.warn("⚠️ Create patient case offline fallback:", err.message);
+    }
+
+    const created = {
+      id: `CASE-${Math.floor(100 + Math.random() * 900)}`,
+      name: caseData.patientName,
+      patientName: caseData.patientName,
+      phone: caseData.patientPhone,
+      patientPhone: caseData.patientPhone,
+      condition: caseData.primaryCondition,
+      primaryCondition: caseData.primaryCondition,
+      improvementScore: 0,
+      overallImprovement: 0,
+      treatmentStatus: caseData.treatmentStatus || "Active Treatment",
+      currentRemedy: caseData.currentRemedy || "Pending Assessment",
+      doctorNotes: caseData.doctorNotes || "",
+      gender: "Unspecified",
+      age: "—",
+      bloodGroup: "—",
+      city: "Prayagraj / Online",
+      totalVisits: 1,
+      nextFollowUp: "As advised by Dr. Rashi",
+      registeredDate: new Date().toISOString().split("T")[0],
+    };
+    const existing = getStoredData("hp_patients_directory_api", []);
+    setStoredData("hp_patients_directory_api", [created, ...existing]);
+    return created;
+  },
+
   async updatePatientNote({ id, doctorNote }) {
     try {
       const headers = await getAuthHeaders({ "Content-Type": "application/json" });

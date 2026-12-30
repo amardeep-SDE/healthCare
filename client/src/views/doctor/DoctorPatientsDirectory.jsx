@@ -19,9 +19,39 @@ import {
   FiDownload,
 } from "react-icons/fi";
 import { FaUserMd, FaNotesMedical, FaHeartbeat, FaAllergies, FaPills } from "react-icons/fa";
-import { usePatientsDirectoryQuery, useUpdatePatientNoteMutation } from "../../hooks/useAppointmentsQuery";
+import {
+  usePatientsDirectoryQuery,
+  useUpdatePatientNoteMutation,
+  useCreatePatientCaseMutation,
+} from "../../hooks/useAppointmentsQuery";
 import { useDebounce } from "../../hooks/useDebounce";
 import { PrescriptionPadModal } from "./PrescriptionPadModal";
+import { Modal } from "../../components/common/Modal";
+
+const PatientAvatar = ({ avatar, name, sizeClass = "w-14 h-14", borderClass = "border-2 border-indigo-100 dark:border-indigo-900" }) => {
+  if (avatar) {
+    return (
+      <img
+        src={avatar}
+        alt={name}
+        className={`${sizeClass} rounded-2xl object-cover ${borderClass} flex-shrink-0`}
+      />
+    );
+  }
+  const initials = String(name || "P")
+    .split(" ")
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part[0].toUpperCase())
+    .join("");
+  return (
+    <div
+      className={`${sizeClass} rounded-2xl bg-indigo-600/20 text-indigo-700 dark:text-indigo-200 font-black flex items-center justify-center ${borderClass} flex-shrink-0`}
+    >
+      {initials || "P"}
+    </div>
+  );
+};
 
 // 360° Comprehensive Patient Case File Modal
 const PatientEMRModal = memo(({ patient, isOpen, onClose, onOpenPrescription }) => {
@@ -50,10 +80,11 @@ const PatientEMRModal = memo(({ patient, isOpen, onClose, onOpenPrescription }) 
         {/* Header */}
         <div className="p-4 sm:p-6 bg-gradient-to-r from-indigo-900 via-indigo-800 to-indigo-700 text-white flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
           <div className="flex items-center gap-3 sm:gap-4">
-            <img
-              src={patient.avatar}
-              alt={patient.name}
-              className="w-12 h-12 sm:w-16 sm:h-16 rounded-2xl object-cover border-2 border-indigo-300 shadow-md flex-shrink-0"
+            <PatientAvatar
+              avatar={patient.avatar}
+              name={patient.name}
+              sizeClass="w-12 h-12 sm:w-16 sm:h-16"
+              borderClass="border-2 border-indigo-300 shadow-md"
             />
             <div>
               <div className="flex items-center gap-2">
@@ -253,10 +284,37 @@ PatientEMRModal.displayName = "PatientEMRModal";
 
 export const DoctorPatientsDirectory = () => {
   const { data: patients = [], isLoading } = usePatientsDirectoryQuery();
+  const createCaseMutation = useCreatePatientCaseMutation();
 
   const [searchQuery, setSearchQuery] = useState("");
   const debouncedSearch = useDebounce(searchQuery, 300);
   const [filterStatus, setFilterStatus] = useState("All");
+  const [isNewCaseOpen, setIsNewCaseOpen] = useState(false);
+  const [newCaseForm, setNewCaseForm] = useState({
+    patientName: "",
+    patientPhone: "",
+    primaryCondition: "",
+    currentRemedy: "",
+    treatmentStatus: "Active Treatment",
+    doctorNotes: "",
+  });
+
+  const handleCreateCase = async (e) => {
+    e.preventDefault();
+    if (!newCaseForm.patientName.trim() || !newCaseForm.patientPhone.trim() || !newCaseForm.primaryCondition.trim()) {
+      return;
+    }
+    await createCaseMutation.mutateAsync(newCaseForm);
+    setNewCaseForm({
+      patientName: "",
+      patientPhone: "",
+      primaryCondition: "",
+      currentRemedy: "",
+      treatmentStatus: "Active Treatment",
+      doctorNotes: "",
+    });
+    setIsNewCaseOpen(false);
+  };
 
   // Selected patient for 360° modal
   const [selectedPatient, setSelectedPatient] = useState(null);
@@ -318,12 +376,20 @@ export const DoctorPatientsDirectory = () => {
             </p>
           </div>
 
-          <div className="flex items-center gap-3 bg-white/10 backdrop-blur-md p-4 rounded-2xl border border-white/20">
-            <div>
-              <span className="text-xs text-indigo-200 block font-semibold">Total Patient Base</span>
-              <span className="text-3xl font-black text-white">{patients.length * 300}+</span>
-              <span className="text-[11px] text-emerald-300 block">Indexed & Searchable</span>
+          <div className="flex flex-wrap items-center gap-3">
+            <div className="flex items-center gap-3 bg-white/10 backdrop-blur-md p-4 rounded-2xl border border-white/20">
+              <div>
+                <span className="text-xs text-indigo-200 block font-semibold">Registered Patients</span>
+                <span className="text-3xl font-black text-white">{patients.length}</span>
+                <span className="text-[11px] text-emerald-300 block">Live Clinic EMR</span>
+              </div>
             </div>
+            <button
+              onClick={() => setIsNewCaseOpen(true)}
+              className="px-4 py-3 rounded-2xl bg-emerald-500 hover:bg-emerald-600 text-white font-bold text-xs sm:text-sm shadow-lg transition inline-flex items-center gap-1.5"
+            >
+              <FiPlus /> New Patient Case
+            </button>
           </div>
         </div>
 
@@ -344,7 +410,7 @@ export const DoctorPatientsDirectory = () => {
 
             {/* Status Filter */}
             <div className="flex items-center gap-1.5 overflow-x-auto scrollbar-none pb-1 w-full md:w-auto">
-              {["All", "Active Treatment", "Cured / Stable"].map((st) => (
+              {["All", "Active Treatment", "Initial Consult", "Cured / Stable"].map((st) => (
                 <button
                   key={st}
                   onClick={() => setFilterStatus(st)}
@@ -380,11 +446,7 @@ export const DoctorPatientsDirectory = () => {
                 <div>
                   <div className="flex items-start justify-between gap-4">
                     <div className="flex items-center gap-3">
-                      <img
-                        src={pat.avatar}
-                        alt={pat.name}
-                        className="w-14 h-14 rounded-2xl object-cover border-2 border-indigo-100 dark:border-indigo-900"
-                      />
+                      <PatientAvatar avatar={pat.avatar} name={pat.name} />
                       <div>
                         <div className="flex items-center gap-2">
                           <span className="font-mono text-xs font-bold text-indigo-600 dark:text-indigo-400">
@@ -469,6 +531,119 @@ export const DoctorPatientsDirectory = () => {
         onClose={() => setIsRxModalOpen(false)}
         appointment={selectedForRx}
       />
+
+      {/* New Walk-In / Offline Patient Case Modal */}
+      <Modal
+        isOpen={isNewCaseOpen}
+        onClose={() => setIsNewCaseOpen(false)}
+        title="Add New Patient Case Record"
+        maxWidth="max-w-lg"
+      >
+        <form onSubmit={handleCreateCase} className="space-y-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label className="block text-xs font-bold text-gray-600 dark:text-gray-300 mb-1">
+                Patient Name *
+              </label>
+              <input
+                type="text"
+                required
+                value={newCaseForm.patientName}
+                onChange={(e) => setNewCaseForm((prev) => ({ ...prev, patientName: e.target.value }))}
+                placeholder="Full Name"
+                className="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 text-sm dark:text-white outline-none focus:ring-2 focus:ring-indigo-500"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-bold text-gray-600 dark:text-gray-300 mb-1">
+                Phone Number *
+              </label>
+              <input
+                type="tel"
+                required
+                value={newCaseForm.patientPhone}
+                onChange={(e) => setNewCaseForm((prev) => ({ ...prev, patientPhone: e.target.value }))}
+                placeholder="+91 98765 43210"
+                className="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 text-sm dark:text-white outline-none focus:ring-2 focus:ring-indigo-500"
+              />
+            </div>
+          </div>
+
+          <div>
+            <label className="block text-xs font-bold text-gray-600 dark:text-gray-300 mb-1">
+              Primary Condition / Chief Complaint *
+            </label>
+            <input
+              type="text"
+              required
+              value={newCaseForm.primaryCondition}
+              onChange={(e) => setNewCaseForm((prev) => ({ ...prev, primaryCondition: e.target.value }))}
+              placeholder="e.g. Chronic Allergic Rhinitis / Skin Eczema"
+              className="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 text-sm dark:text-white outline-none focus:ring-2 focus:ring-indigo-500"
+            />
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label className="block text-xs font-bold text-gray-600 dark:text-gray-300 mb-1">
+                Initial Remedy (Optional)
+              </label>
+              <input
+                type="text"
+                value={newCaseForm.currentRemedy}
+                onChange={(e) => setNewCaseForm((prev) => ({ ...prev, currentRemedy: e.target.value }))}
+                placeholder="e.g. Sulphur 200CH"
+                className="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 text-sm dark:text-white outline-none focus:ring-2 focus:ring-indigo-500"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-bold text-gray-600 dark:text-gray-300 mb-1">
+                Treatment Status
+              </label>
+              <select
+                value={newCaseForm.treatmentStatus}
+                onChange={(e) => setNewCaseForm((prev) => ({ ...prev, treatmentStatus: e.target.value }))}
+                className="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 text-sm dark:text-white outline-none focus:ring-2 focus:ring-indigo-500"
+              >
+                <option value="Active Treatment">Active Treatment</option>
+                <option value="Initial Consult">Initial Consult</option>
+                <option value="Under Follow-up">Under Follow-up</option>
+                <option value="Cured / Stable">Cured / Stable</option>
+              </select>
+            </div>
+          </div>
+
+          <div>
+            <label className="block text-xs font-bold text-gray-600 dark:text-gray-300 mb-1">
+              Initial Case Notes
+            </label>
+            <textarea
+              rows={3}
+              value={newCaseForm.doctorNotes}
+              onChange={(e) => setNewCaseForm((prev) => ({ ...prev, doctorNotes: e.target.value }))}
+              placeholder="Constitutional observations, modalities..."
+              className="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 text-sm dark:text-white outline-none focus:ring-2 focus:ring-indigo-500"
+            />
+          </div>
+
+          <div className="flex justify-end gap-2 pt-2">
+            <button
+              type="button"
+              onClick={() => setIsNewCaseOpen(false)}
+              className="px-4 py-2 rounded-xl border border-gray-200 dark:border-gray-700 text-xs font-bold text-gray-600 dark:text-gray-300"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              disabled={createCaseMutation.isPending}
+              className="px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow disabled:opacity-60"
+            >
+              {createCaseMutation.isPending ? "Saving..." : "Create Patient Case"}
+            </button>
+          </div>
+        </form>
+      </Modal>
     </div>
   );
 };

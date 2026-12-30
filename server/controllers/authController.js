@@ -1,6 +1,7 @@
 // controllers/authController.js
 import User from "../models/userModel.js";
 import { generateToken } from "../utils/generateToken.js";
+import { ensurePatientCase } from "../utils/patientCaseHelper.js";
 
 // @desc    Register a new patient
 // @route   POST /api/auth/register
@@ -24,6 +25,12 @@ export const registerUser = async (req, res) => {
     });
 
     if (user) {
+      await ensurePatientCase({
+        patientId: user._id,
+        name: user.name,
+        phone: user.phone,
+      });
+
       res.status(201).json({
         _id: user._id,
         name: user.name,
@@ -51,6 +58,14 @@ export const loginUser = async (req, res) => {
     const user = await User.findOne({ email });
 
     if (user && (await user.matchPassword(password))) {
+      if (user.role === "patient") {
+        await ensurePatientCase({
+          patientId: user._id,
+          name: user.name,
+          phone: user.phone,
+        });
+      }
+
       res.json({
         _id: user._id,
         name: user.name,

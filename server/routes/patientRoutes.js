@@ -2,6 +2,7 @@
 import express from "express";
 import {
   getPatientsDirectory,
+  createPatientCase,
   getPatientCase,
   updateDoctorNote,
   updateSymptomSeverity,
@@ -13,7 +14,7 @@ import { protect, doctorOnly } from "../middleware/authMiddleware.js";
 
 const router = express.Router();
 
-router.get("/", protect, getPatientsDirectory);
+router.route("/").get(protect, getPatientsDirectory).post(protect, doctorOnly, createPatientCase);
 router.get("/:id", protect, getPatientCase);
 router.patch("/:id/notes", protect, doctorOnly, updateDoctorNote);
 router.patch("/:id/profile", protect, updatePatientCaseProfile);

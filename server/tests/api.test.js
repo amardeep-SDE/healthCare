@@ -11,6 +11,8 @@ import authRoutes from "../routes/authRoutes.js";
 import { bookAppointment, updateAppointmentStatus } from "../controllers/appointmentController.js";
 import { placeOrder, updateOrderStatus } from "../controllers/orderController.js";
 import { isDoctorUser, isPatientOwner, buildPatientScopeQuery } from "../utils/ownershipHelper.js";
+import { formatPatientCaseRecord } from "../utils/patientCaseHelper.js";
+import { createPatientCase } from "../controllers/patientCaseController.js";
 
 import orderRoutes from "../routes/orderRoutes.js";
 import medicineRoutes from "../routes/medicineRoutes.js";
@@ -170,6 +172,7 @@ test("protected routes register auth and doctorOnly middleware layers", () => {
   assert.ok(getMiddlewareNames(medicineRoutes, "/:id", "delete").includes("doctorOnly"));
   assert.ok(getMiddlewareNames(prescriptionRoutes, "/", "post").includes("doctorOnly"));
   assert.ok(getMiddlewareNames(patientRoutes, "/:id/notes", "patch").includes("doctorOnly"));
+  assert.ok(getMiddlewareNames(patientRoutes, "/", "post").includes("doctorOnly"));
   assert.ok(getMiddlewareNames(appointmentRoutes, "/:id/status", "patch").includes("doctorOnly"));
   assert.ok(getMiddlewareNames(appointmentRoutes, "/booked-slots", "get").length > 0);
   assert.ok(getMiddlewareNames(chatRoutes, "/", "post").includes("protect"));
@@ -254,4 +257,26 @@ test("ownershipHelper isolates records per patient and permits doctor access", (
   const scopedWithEmail = buildPatientScopeQuery(patientA, { allowEmailFallback: true });
   assert.equal(Array.isArray(scopedWithEmail.$or), true);
   assert.deepEqual(scopedWithEmail.$or[0], { patient: "patA" });
+});
+
+test("patientCaseHelper formats EMR aliases and validates required createPatientCase fields", async () => {
+  const formatted = formatPatientCaseRecord({
+    _id: "case1",
+    patientName: "Priya Verma",
+    patientPhone: "+91 98765 00001",
+    primaryCondition: "Migraine",
+    overallImprovement: 40,
+    timeline: [{ date: "2026-12-30", type: "Online Video", notes: "Throbbing headache" }],
+    patient: { _id: "u1", gender: "Female", age: 29, bloodGroup: "B+", address: "Prayagraj" },
+  });
+
+  assert.equal(formatted.name, "Priya Verma");
+  assert.equal(formatted.condition, "Migraine");
+  assert.equal(formatted.improvementScore, 40);
+  assert.equal(formatted.city, "Prayagraj");
+  assert.equal(formatted.totalVisits, 1);
+
+  const badCaseRes = createMockRes();
+  await createPatientCase({ body: { patientName: "Only Name" } }, badCaseRes);
+  assert.equal(badCaseRes.statusCode, 400);
 });

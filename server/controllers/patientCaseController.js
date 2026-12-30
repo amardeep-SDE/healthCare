@@ -2,6 +2,7 @@
 import PatientCase from "../models/patientCaseModel.js";
 import { findDocByIdOrCode, updateDocByIdOrCode } from "../utils/mongoLookup.js";
 import { isDoctorUser, isPatientOwner } from "../utils/ownershipHelper.js";
+import { formatPatientCaseRecord } from "../utils/patientCaseHelper.js";
 
 // @desc    Get all patients in directory (Supports 1000s of records with search & filter)
 // @route   GET /api/patients
@@ -31,6 +32,7 @@ export const getPatientsDirectory = async (req, res) => {
     }
 
     const patients = await PatientCase.find(query)
+      .populate("patient", "name phone email gender age bloodGroup address avatar")
       .sort({ updatedAt: -1 })
       .skip((page - 1) * limit)
       .limit(Number(limit));
@@ -38,11 +40,62 @@ export const getPatientsDirectory = async (req, res) => {
     const total = await PatientCase.countDocuments(query);
 
     res.json({
-      patients,
+      patients: patients.map(formatPatientCaseRecord),
       page: Number(page),
       totalPages: Math.ceil(total / limit),
       totalPatients: total,
     });
+  } catch (error) {
+    res.status(500).json({ message: error.message });
+  }
+};
+
+// @desc    Create a new patient case manually (walk-in or Doctor EMR)
+// @route   POST /api/patients
+// @access  Doctor
+export const createPatientCase = async (req, res) => {
+  try {
+    const {
+      patientName,
+      patientPhone,
+      primaryCondition,
+      treatmentStatus,
+      thermalPreference,
+      allergies,
+      familyHistory,
+      currentRemedy,
+      doctorNotes,
+    } = req.body;
+
+    if (!patientName?.trim() || !patientPhone?.trim() || !primaryCondition?.trim()) {
+      return res.status(400).json({
+        message: "Patient name, phone number, and primary condition are required.",
+      });
+    }
+
+    const created = await PatientCase.create({
+      patientName: patientName.trim(),
+      patientPhone: patientPhone.trim(),
+      primaryCondition: primaryCondition.trim(),
+      treatmentDuration: "Week 1",
+      overallImprovement: 0,
+      treatmentStatus: treatmentStatus || "Active Treatment",
+      thermalPreference: thermalPreference?.trim() || "To be assessed",
+      allergies: Array.isArray(allergies) ? allergies : [],
+      familyHistory: familyHistory?.trim() || "",
+      currentRemedy: currentRemedy?.trim() || "Pending Assessment",
+      doctorNotes: doctorNotes?.trim() || "",
+      symptomTracker: [
+        {
+          symptom: primaryCondition.trim(),
+          initialSeverity: 7,
+          currentSeverity: 7,
+          unit: "/ 10",
+        },
+      ],
+    });
+
+    res.status(201).json(formatPatientCaseRecord(created));
   } catch (error) {
     res.status(500).json({ message: error.message });
   }
@@ -105,7 +158,10 @@ export const updateSymptomSeverity = async (req, res) => {
       // Recalculate overall improvement %
       const totalInitial = patientCase.symptomTracker.reduce((sum, s) => sum + s.initialSeverity, 0);
       const totalCurrent = patientCase.symptomTracker.reduce((sum, s) => sum + s.currentSeverity, 0);
-      const improvement = Math.round(((totalInitial - totalCurrent) / totalInitial) * 100);
+      const improvement =
+        totalInitial > 0
+          ? Math.round(((totalInitial - totalCurrent) / totalInitial) * 100)
+          : 0;
 
       patientCase.overallImprovement = Math.max(0, Math.min(100, improvement));
       await patientCase.save();

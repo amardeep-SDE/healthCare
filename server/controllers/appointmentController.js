@@ -1,9 +1,11 @@
 // controllers/appointmentController.js
 import Appointment from "../models/appointmentModel.js";
+import User from "../models/userModel.js";
 import { resolveVerifiedPaymentData } from "../utils/razorpayHelper.js";
 import { buildPaymentReceiptPdf } from "../utils/generateReceiptPdf.js";
 import { findDocByIdOrCode, updateDocByIdOrCode } from "../utils/mongoLookup.js";
 import { buildPatientScopeQuery, isPatientOwner } from "../utils/ownershipHelper.js";
+import { ensurePatientCase } from "../utils/patientCaseHelper.js";
 
 const ALLOWED_APPOINTMENT_STATUSES = ["Confirmed", "In Consultation", "Completed", "Cancelled"];
 
@@ -114,6 +116,26 @@ export const bookAppointment = async (req, res) => {
     });
 
     const saved = await newAppointment.save();
+
+    let linkedPatientId = req.user?._id || null;
+    if (!linkedPatientId && patientEmail?.trim()) {
+      const matchedUser = await User.findOne({
+        email: patientEmail.trim().toLowerCase(),
+      }).select("_id");
+      if (matchedUser?._id) linkedPatientId = matchedUser._id;
+    }
+
+    if (linkedPatientId) {
+      await ensurePatientCase({
+        patientId: linkedPatientId,
+        name: saved.patientName,
+        phone: saved.patientPhone,
+        concern: saved.concern,
+        appointmentDate: saved.date,
+        appointmentMode: saved.mode,
+      });
+    }
+
     res.status(201).json(saved);
   } catch (error) {
     res.status(500).json({ message: error.message });

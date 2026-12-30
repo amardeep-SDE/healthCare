@@ -161,6 +161,22 @@ export const useUpdatePatientNoteMutation = () => {
   });
 };
 
+// 10b. Create New Patient Case (Doctor EMR)
+export const useCreatePatientCaseMutation = () => {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: api.createPatientCase,
+    onSuccess: (created) => {
+      queryClient.invalidateQueries({ queryKey: QUERY_KEYS.PATIENTS_DIRECTORY });
+      toast.success(`Patient case created for ${created?.patientName || "patient"}`);
+    },
+    onError: (err) => {
+      toast.error(err?.message || "Failed to create patient case");
+    },
+  });
+};
+
 // 11. Doctor Orders Query
 export const useDoctorOrdersQuery = () => {
   return useQuery({
