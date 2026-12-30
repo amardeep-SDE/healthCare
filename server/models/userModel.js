@@ -26,6 +26,7 @@ const userSchema = new mongoose.Schema(
     emergencyContact: { type: String, default: "" },
     resetPasswordToken: { type: String },
     resetPasswordExpires: { type: Date },
+    activeSessionId: { type: String, default: null },
   },
   { timestamps: true }
 );

@@ -3,6 +3,7 @@ import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import { queryClient } from "../services/queryClient";
 
+const API_BASE_URL = import.meta.env.VITE_API_URL || "http://localhost:5000/api";
 const PLACEHOLDER_TOKENS = new Set(["active-session-token", "demo-offline-token"]);
 
 const USER_SCOPED_STORAGE_KEYS = [
@@ -40,9 +41,7 @@ export const useAuthStore = create(
 
         const prevUserId = get().user?._id || get().user?.email || null;
         const nextUserId = userData?._id || userData?.email || null;
-        if (prevUserId && nextUserId && String(prevUserId) !== String(nextUserId)) {
-          clearUserScopedCaches();
-        } else if (!prevUserId) {
+        if (!prevUserId || (nextUserId && String(prevUserId) !== String(nextUserId))) {
           clearUserScopedCaches();
         }
 
@@ -52,7 +51,27 @@ export const useAuthStore = create(
         });
       },
 
-      logout: () => {
+      logout: ({ silentServer = false } = {}) => {
+        const activeToken = get().token;
+        clearUserScopedCaches();
+        set({
+          user: null,
+          token: null,
+        });
+
+        if (!silentServer && !isPlaceholderToken(activeToken) && typeof window !== "undefined") {
+          window
+            .fetch(`${API_BASE_URL}/auth/logout`, {
+              method: "POST",
+              headers: { Authorization: `Bearer ${activeToken}` },
+              keepalive: true,
+            })
+            .catch(() => {});
+        }
+      },
+
+      // Clears local state when a newer session takes over on another tab/device without revoking the newer server session
+      syncExternalLogout: () => {
         clearUserScopedCaches();
         set({
           user: null,
@@ -72,7 +91,7 @@ export const useAuthStore = create(
           (isPlaceholderToken(state.token) ||
             state.user?.email === "ananya.sharma@example.com")
         ) {
-          state.logout();
+          state.logout({ silentServer: true });
         }
       },
     }

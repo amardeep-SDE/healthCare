@@ -1,11 +1,17 @@
 // src/App.jsx
-import React, { lazy, Suspense } from "react";
+import React, { lazy, Suspense, useEffect } from "react";
 import { createBrowserRouter, RouterProvider } from "react-router-dom";
 import Layout from "./layout/Layout";
 import ProtectedRoute from "./routes/ProtectedRoute";
 import ScrollToTopButton from "./components/ScrollToTopButton";
 import WhatsAppButton from "./components/WhatsAppButton";
 import PwaInstallPrompt from "./components/PwaInstallPrompt";
+import { useAuthStore } from "./store/useAuthStore";
+import {
+  installSessionFetchInterceptor,
+  subscribeCrossTabSession,
+  verifyActiveSession,
+} from "./utils/sessionSync";
 import { Toaster } from "react-hot-toast";
 
 // Code splitting with React.lazy
@@ -120,7 +126,43 @@ const appRouter = createBrowserRouter([
   },
 ]);
 
+installSessionFetchInterceptor(() => {
+  appRouter.navigate("/login", { replace: true });
+});
+
 const App = () => {
+  const token = useAuthStore((s) => s.token);
+
+  useEffect(() => {
+    const goToLogin = () => {
+      appRouter.navigate("/login", { replace: true });
+    };
+
+    const unsubscribeStorage = subscribeCrossTabSession(goToLogin);
+
+    if (!token) {
+      return () => unsubscribeStorage();
+    }
+
+    const handleFocusOrVisible = () => {
+      if (document.visibilityState !== "hidden") {
+        verifyActiveSession();
+      }
+    };
+
+    verifyActiveSession();
+    window.addEventListener("focus", handleFocusOrVisible);
+    document.addEventListener("visibilitychange", handleFocusOrVisible);
+    const intervalId = window.setInterval(verifyActiveSession, 25000);
+
+    return () => {
+      unsubscribeStorage();
+      window.removeEventListener("focus", handleFocusOrVisible);
+      document.removeEventListener("visibilitychange", handleFocusOrVisible);
+      window.clearInterval(intervalId);
+    };
+  }, [token]);
+
   return (
     <>
       <Toaster

@@ -2,6 +2,20 @@
 import jwt from "jsonwebtoken";
 import User from "../models/userModel.js";
 
+/**
+ * Ensures the JWT's session ID matches the user's single active session in MongoDB.
+ * Rejects stale tokens whenever a newer login occurs on another tab or device.
+ */
+export const validateSessionMatch = (user, decoded) => {
+  if (!user) return false;
+  if (user.activeSessionId) {
+    return Boolean(decoded?.sid && decoded.sid === user.activeSessionId);
+  }
+  // If user logged out / reset password (activeSessionId === null), reject any session-bound token
+  if (decoded?.sid) return false;
+  return true;
+};
+
 export const protect = async (req, res, next) => {
   let token;
 
@@ -13,12 +27,20 @@ export const protect = async (req, res, next) => {
       token = req.headers.authorization.split(" ")[1];
       const decoded = jwt.verify(token, process.env.JWT_SECRET || "fallback_secret");
 
-      req.user = await User.findById(decoded.id).select("-password");
+      const user = await User.findById(decoded.id).select("-password");
 
-      if (!req.user) {
+      if (!user) {
         return res.status(401).json({ message: "Not authorized, user not found" });
       }
 
+      if (!validateSessionMatch(user, decoded)) {
+        return res.status(401).json({
+          code: "SESSION_REPLACED",
+          message: "Signed out because this account logged in on another tab or device.",
+        });
+      }
+
+      req.user = user;
       next();
     } catch (error) {
       console.error("JWT Verification Error:", error.message);
@@ -40,7 +62,8 @@ export const optionalProtect = async (req, res, next) => {
     try {
       const token = req.headers.authorization.split(" ")[1];
       const decoded = jwt.verify(token, process.env.JWT_SECRET || "fallback_secret");
-      req.user = await User.findById(decoded.id).select("-password");
+      const user = await User.findById(decoded.id).select("-password");
+      req.user = user && validateSessionMatch(user, decoded) ? user : null;
     } catch {
       req.user = null;
     }

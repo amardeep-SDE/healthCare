@@ -25,13 +25,15 @@ export const registerUser = async (req, res) => {
       return res.status(400).json({ message: "User with this email already exists" });
     }
 
-    // Public registration always creates a patient account
+    // Public registration always creates a patient account with a single active session
+    const sessionId = crypto.randomUUID();
     const user = await User.create({
       name,
       email,
       phone,
       password,
       role: "patient",
+      activeSessionId: sessionId,
     });
 
     if (user) {
@@ -48,7 +50,7 @@ export const registerUser = async (req, res) => {
         phone: user.phone,
         role: user.role,
         avatar: user.avatar,
-        token: generateToken(user._id, user.role),
+        token: generateToken(user._id, user.role, sessionId),
       });
     } else {
       res.status(400).json({ message: "Invalid user data provided" });
@@ -68,6 +70,11 @@ export const loginUser = async (req, res) => {
     const user = await User.findOne({ email });
 
     if (user && (await user.matchPassword(password))) {
+      // Rotate activeSessionId on every login so prior tabs/devices are automatically invalidated
+      const sessionId = crypto.randomUUID();
+      user.activeSessionId = sessionId;
+      await user.save();
+
       if (user.role === "patient") {
         await ensurePatientCase({
           patientId: user._id,
@@ -84,7 +91,7 @@ export const loginUser = async (req, res) => {
         role: user.role,
         avatar: user.avatar,
         bloodGroup: user.bloodGroup,
-        token: generateToken(user._id, user.role),
+        token: generateToken(user._id, user.role, sessionId),
       });
     } else {
       res.status(401).json({ message: "Invalid email or password" });
@@ -259,9 +266,35 @@ export const resetPassword = async (req, res) => {
     user.password = newPassword;
     user.resetPasswordToken = undefined;
     user.resetPasswordExpires = undefined;
+    user.activeSessionId = null;
     await user.save();
 
     res.json({ message: "Password updated successfully! Please sign in with your new password." });
+  } catch (error) {
+    res.status(500).json({ message: error.message });
+  }
+};
+
+// @desc    Validate whether current token matches DB single active session
+// @route   GET /api/auth/session
+// @access  Private
+export const verifySession = async (req, res) => {
+  res.json({
+    valid: true,
+    userId: req.user._id,
+    role: req.user.role,
+  });
+};
+
+// @desc    Invalidate current active session on explicit logout
+// @route   POST /api/auth/logout
+// @access  Private
+export const logoutUserSession = async (req, res) => {
+  try {
+    if (req.user?._id) {
+      await User.findByIdAndUpdate(req.user._id, { activeSessionId: null });
+    }
+    res.json({ message: "Signed out successfully." });
   } catch (error) {
     res.status(500).json({ message: error.message });
   }

@@ -6,7 +6,8 @@ import mongoose from "mongoose";
 import { findDocByIdOrCode, updateDocByIdOrCode } from "../utils/mongoLookup.js";
 import { evaluateCoupon } from "../utils/couponHelper.js";
 import { verifyRazorpaySignature, resolveVerifiedPaymentData } from "../utils/razorpayHelper.js";
-import { protect, doctorOnly, optionalProtect } from "../middleware/authMiddleware.js";
+import { protect, doctorOnly, optionalProtect, validateSessionMatch } from "../middleware/authMiddleware.js";
+import { generateToken } from "../utils/generateToken.js";
 import authRoutes from "../routes/authRoutes.js";
 import { bookAppointment, updateAppointmentStatus } from "../controllers/appointmentController.js";
 import { placeOrder, updateOrderStatus } from "../controllers/orderController.js";
@@ -157,6 +158,8 @@ test("authRoutes exposes real auth endpoints without demo-session bypass", () =>
   assert.ok(paths.includes("/login"));
   assert.ok(paths.includes("/forgot-password"));
   assert.ok(paths.includes("/reset-password"));
+  assert.ok(paths.includes("/session"));
+  assert.ok(paths.includes("/logout"));
   assert.ok(paths.includes("/profile"));
   assert.equal(paths.includes("/demo-session"), false);
 });
@@ -332,4 +335,22 @@ test("forgotPassword and resetPassword validate required inputs cleanly", async 
     shortPasswordRes
   );
   assert.equal(shortPasswordRes.statusCode, 400);
+});
+
+test("single active session validation rejects stale JWTs after newer login or logout", () => {
+  const token = generateToken("u1", "doctor", "sid-new-2");
+  assert.equal(typeof token, "string");
+
+  assert.equal(
+    validateSessionMatch({ _id: "u1", activeSessionId: "sid-new-2" }, { id: "u1", sid: "sid-new-2" }),
+    true
+  );
+  assert.equal(
+    validateSessionMatch({ _id: "u1", activeSessionId: "sid-new-2" }, { id: "u1", sid: "sid-old-1" }),
+    false
+  );
+  assert.equal(
+    validateSessionMatch({ _id: "u1", activeSessionId: null }, { id: "u1", sid: "sid-old-1" }),
+    false
+  );
 });
