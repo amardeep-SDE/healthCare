@@ -1,70 +1,76 @@
 // src/views/doctor/PrescriptionPadModal.jsx
-import React, { useState, useCallback, memo } from "react";
+import React, { useEffect, memo } from "react";
+import { useForm, useFieldArray } from "react-hook-form";
 import { FiPlus, FiTrash2, FiSend } from "react-icons/fi";
 import { FaPills } from "react-icons/fa";
 import { Modal } from "../../components/common/Modal";
+import { FieldError } from "../../components/common/FieldError";
 import { useAddPrescriptionMutation } from "../../hooks/useAppointmentsQuery";
+
+const getDefaultFollowUpDate = () => {
+  const d = new Date();
+  d.setDate(d.getDate() + 15);
+  return d.toISOString().split("T")[0];
+};
+
+const DEFAULT_MEDICINE_ROW = {
+  name: "Arnica Montana",
+  potency: "200CH",
+  form: "Globules / Pills (Size 30)",
+  dosage: "4 pills twice daily",
+  instructions: "Dissolve on tongue directly. Keep 30 min food gap.",
+};
 
 export const PrescriptionPadModal = memo(({ isOpen, onClose, appointment }) => {
   const addMutation = useAddPrescriptionMutation();
 
-  const [diagnosis, setDiagnosis] = useState(appointment?.concern || "Constitutional Analysis");
-  const [medicines, setMedicines] = useState([
-    {
-      name: "Arnica Montana",
-      potency: "200CH",
-      form: "Globules / Pills (Size 30)",
-      dosage: "4 pills twice daily",
-      instructions: "Dissolve on tongue directly. Keep 30 min food gap.",
+  const {
+    register,
+    control,
+    handleSubmit,
+    reset,
+    formState: { errors, isSubmitting },
+  } = useForm({
+    mode: "onTouched",
+    defaultValues: {
+      diagnosis: appointment?.concern || "Constitutional Analysis",
+      medicines: [{ ...DEFAULT_MEDICINE_ROW }],
+      dietRules:
+        "Avoid raw onion, raw garlic, and strong coffee during the course.\nDrink adequate water.",
+      followUpDate: getDefaultFollowUpDate(),
     },
-  ]);
-  const [dietRules, setDietRules] = useState(
-    "Avoid raw onion, raw garlic, and strong coffee during the course.\nDrink adequate water."
-  );
-  const [followUpDate, setFollowUpDate] = useState(() => {
-    const d = new Date();
-    d.setDate(d.getDate() + 15);
-    return d.toISOString().split("T")[0];
   });
 
-  const handleAddMedicineRow = useCallback(() => {
-    setMedicines((prev) => [
-      ...prev,
-      {
-        name: "",
-        potency: "30C",
-        form: "Globules / Pills (Size 30)",
-        dosage: "4 pills twice daily",
-        instructions: "Dissolve directly on tongue.",
-      },
-    ]);
-  }, []);
+  const { fields, append, remove } = useFieldArray({
+    control,
+    name: "medicines",
+  });
 
-  const handleRemoveMedicineRow = useCallback((index) => {
-    setMedicines((prev) => prev.filter((_, i) => i !== index));
-  }, []);
+  useEffect(() => {
+    if (isOpen) {
+      reset({
+        diagnosis: appointment?.concern || "Constitutional Analysis",
+        medicines: [{ ...DEFAULT_MEDICINE_ROW }],
+        dietRules:
+          "Avoid raw onion, raw garlic, and strong coffee during the course.\nDrink adequate water.",
+        followUpDate: getDefaultFollowUpDate(),
+      });
+    }
+  }, [isOpen, appointment?.concern, reset]);
 
-  const handleMedicineChange = useCallback((index, field, value) => {
-    setMedicines((prev) => {
-      const updated = [...prev];
-      updated[index][field] = value;
-      return updated;
-    });
-  }, []);
-
-  const handleSubmit = async (e) => {
-    e.preventDefault();
-    if (!diagnosis || medicines.length === 0) return;
-
+  const onSubmit = async (values) => {
     const payload = {
       appointmentId: appointment?.id,
       patientId: appointment?.patient || appointment?.patientId,
       patientCaseId: appointment?.patientCaseId,
       patientName: appointment?.patientName || "Patient",
-      diagnosis,
-      medicines,
-      dietRestrictions: dietRules.split("\n").filter(Boolean),
-      followUpDate,
+      diagnosis: values.diagnosis.trim(),
+      medicines: values.medicines,
+      dietRestrictions: String(values.dietRules || "")
+        .split("\n")
+        .map((line) => line.trim())
+        .filter(Boolean),
+      followUpDate: values.followUpDate,
     };
 
     await addMutation.mutateAsync(payload);
@@ -78,7 +84,7 @@ export const PrescriptionPadModal = memo(({ isOpen, onClose, appointment }) => {
       title={`Write Prescription • ${appointment?.patientName || "Patient"}`}
       maxWidth="max-w-3xl"
     >
-      <form onSubmit={handleSubmit} className="space-y-6">
+      <form noValidate onSubmit={handleSubmit(onSubmit)} className="space-y-6">
         {/* Diagnosis */}
         <div>
           <label className="block text-xs font-bold uppercase tracking-wider text-gray-600 dark:text-gray-300 mb-1">
@@ -86,12 +92,16 @@ export const PrescriptionPadModal = memo(({ isOpen, onClose, appointment }) => {
           </label>
           <input
             type="text"
-            required
-            value={diagnosis}
-            onChange={(e) => setDiagnosis(e.target.value)}
             placeholder="e.g. Chronic Eczema / Migraine / IBS"
-            className="w-full px-4 py-2.5 rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 text-sm dark:text-white outline-none focus:ring-2 focus:ring-indigo-500"
+            {...register("diagnosis", {
+              required: "Clinical diagnosis is required",
+              validate: (v) => v.trim().length >= 3 || "Enter a valid clinical diagnosis",
+            })}
+            className={`w-full px-4 py-2.5 rounded-xl border ${
+              errors.diagnosis ? "border-rose-400" : "border-gray-200 dark:border-gray-700"
+            } bg-white dark:bg-gray-800 text-sm dark:text-white outline-none focus:ring-2 focus:ring-indigo-500`}
           />
+          <FieldError message={errors.diagnosis?.message} />
         </div>
 
         {/* Medicines Dynamic Table */}
@@ -102,7 +112,15 @@ export const PrescriptionPadModal = memo(({ isOpen, onClose, appointment }) => {
             </label>
             <button
               type="button"
-              onClick={handleAddMedicineRow}
+              onClick={() =>
+                append({
+                  name: "",
+                  potency: "30C",
+                  form: "Globules / Pills (Size 30)",
+                  dosage: "4 pills twice daily",
+                  instructions: "Dissolve directly on tongue.",
+                })
+              }
               className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-indigo-50 dark:bg-indigo-950/40 text-indigo-700 dark:text-indigo-300 text-xs font-semibold hover:bg-indigo-100 transition"
             >
               <FiPlus /> Add Remedy
@@ -110,74 +128,87 @@ export const PrescriptionPadModal = memo(({ isOpen, onClose, appointment }) => {
           </div>
 
           <div className="space-y-3">
-            {medicines.map((med, idx) => (
-              <div
-                key={idx}
-                className="p-4 rounded-2xl bg-gray-50 dark:bg-gray-800/60 border border-gray-200 dark:border-gray-700 space-y-3"
-              >
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-                  <input
-                    type="text"
-                    required
-                    placeholder="Remedy Name (e.g. Nux Vomica)"
-                    value={med.name}
-                    onChange={(e) => handleMedicineChange(idx, "name", e.target.value)}
-                    className="w-full px-3 py-2 rounded-lg border border-gray-200 dark:border-gray-700 text-xs dark:bg-gray-900 dark:text-white"
-                  />
-                  <select
-                    value={med.potency}
-                    onChange={(e) => handleMedicineChange(idx, "potency", e.target.value)}
-                    className="w-full px-3 py-2 rounded-lg border border-gray-200 dark:border-gray-700 text-xs dark:bg-gray-900 dark:text-white"
-                  >
-                    <option value="6C">6C</option>
-                    <option value="30C">30C</option>
-                    <option value="200CH">200CH</option>
-                    <option value="1M">1M (1000CH)</option>
-                    <option value="10M">10M</option>
-                    <option value="Q (Mother Tincture)">Q (Mother Tincture)</option>
-                    <option value="Bio-combination">Bio-combination</option>
-                  </select>
-                  <select
-                    value={med.form}
-                    onChange={(e) => handleMedicineChange(idx, "form", e.target.value)}
-                    className="w-full px-3 py-2 rounded-lg border border-gray-200 dark:border-gray-700 text-xs dark:bg-gray-900 dark:text-white"
-                  >
-                    <option value="Globules / Pills (Size 30)">Globules / Pills (Size 30)</option>
-                    <option value="Liquid Dilution Drops">Liquid Dilution Drops</option>
-                    <option value="External Ointment">External Ointment</option>
-                    <option value="Trituration Powder">Trituration Powder</option>
-                  </select>
-                </div>
+            {fields.map((fieldItem, idx) => {
+              const rowErrors = errors.medicines?.[idx] || {};
+              return (
+                <div
+                  key={fieldItem.id}
+                  className="p-4 rounded-2xl bg-gray-50 dark:bg-gray-800/60 border border-gray-200 dark:border-gray-700 space-y-3"
+                >
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                    <div>
+                      <input
+                        type="text"
+                        placeholder="Remedy Name (e.g. Nux Vomica)"
+                        {...register(`medicines.${idx}.name`, {
+                          required: "Remedy name is required",
+                        })}
+                        className={`w-full px-3 py-2 rounded-lg border ${
+                          rowErrors.name ? "border-rose-400" : "border-gray-200 dark:border-gray-700"
+                        } text-xs dark:bg-gray-900 dark:text-white`}
+                      />
+                      <FieldError message={rowErrors.name?.message} />
+                    </div>
+                    <select
+                      {...register(`medicines.${idx}.potency`)}
+                      className="w-full px-3 py-2 rounded-lg border border-gray-200 dark:border-gray-700 text-xs dark:bg-gray-900 dark:text-white h-[34px]"
+                    >
+                      <option value="6C">6C</option>
+                      <option value="30C">30C</option>
+                      <option value="200CH">200CH</option>
+                      <option value="1M">1M (1000CH)</option>
+                      <option value="10M">10M</option>
+                      <option value="Q (Mother Tincture)">Q (Mother Tincture)</option>
+                      <option value="Bio-combination">Bio-combination</option>
+                    </select>
+                    <select
+                      {...register(`medicines.${idx}.form`)}
+                      className="w-full px-3 py-2 rounded-lg border border-gray-200 dark:border-gray-700 text-xs dark:bg-gray-900 dark:text-white h-[34px]"
+                    >
+                      <option value="Globules / Pills (Size 30)">Globules / Pills (Size 30)</option>
+                      <option value="Liquid Dilution Drops">Liquid Dilution Drops</option>
+                      <option value="External Ointment">External Ointment</option>
+                      <option value="Trituration Powder">Trituration Powder</option>
+                    </select>
+                  </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                  <input
-                    type="text"
-                    placeholder="Dosage (e.g. 4 pills morning & night)"
-                    value={med.dosage}
-                    onChange={(e) => handleMedicineChange(idx, "dosage", e.target.value)}
-                    className="w-full px-3 py-2 rounded-lg border border-gray-200 dark:border-gray-700 text-xs dark:bg-gray-900 dark:text-white"
-                  />
-                  <div className="flex items-center gap-2">
-                    <input
-                      type="text"
-                      placeholder="Special instructions (e.g. empty stomach)"
-                      value={med.instructions}
-                      onChange={(e) => handleMedicineChange(idx, "instructions", e.target.value)}
-                      className="w-full px-3 py-2 rounded-lg border border-gray-200 dark:border-gray-700 text-xs dark:bg-gray-900 dark:text-white"
-                    />
-                    {medicines.length > 1 && (
-                      <button
-                        type="button"
-                        onClick={() => handleRemoveMedicineRow(idx)}
-                        className="p-2 text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/30 rounded-lg transition"
-                      >
-                        <FiTrash2 />
-                      </button>
-                    )}
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    <div>
+                      <input
+                        type="text"
+                        placeholder="Dosage (e.g. 4 pills morning & night)"
+                        {...register(`medicines.${idx}.dosage`, {
+                          required: "Dosage instruction is required",
+                        })}
+                        className={`w-full px-3 py-2 rounded-lg border ${
+                          rowErrors.dosage
+                            ? "border-rose-400"
+                            : "border-gray-200 dark:border-gray-700"
+                        } text-xs dark:bg-gray-900 dark:text-white`}
+                      />
+                      <FieldError message={rowErrors.dosage?.message} />
+                    </div>
+                    <div className="flex items-start gap-2">
+                      <input
+                        type="text"
+                        placeholder="Special instructions (e.g. empty stomach)"
+                        {...register(`medicines.${idx}.instructions`)}
+                        className="w-full px-3 py-2 rounded-lg border border-gray-200 dark:border-gray-700 text-xs dark:bg-gray-900 dark:text-white"
+                      />
+                      {fields.length > 1 && (
+                        <button
+                          type="button"
+                          onClick={() => remove(idx)}
+                          className="p-2 text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/30 rounded-lg transition shrink-0"
+                        >
+                          <FiTrash2 />
+                        </button>
+                      )}
+                    </div>
                   </div>
                 </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
         </div>
 
@@ -188,8 +219,7 @@ export const PrescriptionPadModal = memo(({ isOpen, onClose, appointment }) => {
           </label>
           <textarea
             rows={2}
-            value={dietRules}
-            onChange={(e) => setDietRules(e.target.value)}
+            {...register("dietRules")}
             className="w-full p-3 rounded-xl border border-gray-200 dark:border-gray-700 text-xs bg-white dark:bg-gray-800 dark:text-white outline-none"
           />
         </div>
@@ -201,10 +231,14 @@ export const PrescriptionPadModal = memo(({ isOpen, onClose, appointment }) => {
           </label>
           <input
             type="date"
-            value={followUpDate}
-            onChange={(e) => setFollowUpDate(e.target.value)}
-            className="w-full sm:w-60 px-4 py-2 rounded-xl border border-gray-200 dark:border-gray-700 text-xs bg-white dark:bg-gray-800 dark:text-white outline-none"
+            {...register("followUpDate", {
+              required: "Suggested follow-up date is required",
+            })}
+            className={`w-full sm:w-60 px-4 py-2 rounded-xl border ${
+              errors.followUpDate ? "border-rose-400" : "border-gray-200 dark:border-gray-700"
+            } text-xs bg-white dark:bg-gray-800 dark:text-white outline-none`}
           />
+          <FieldError message={errors.followUpDate?.message} />
         </div>
 
         {/* Actions */}
@@ -218,10 +252,11 @@ export const PrescriptionPadModal = memo(({ isOpen, onClose, appointment }) => {
           </button>
           <button
             type="submit"
-            disabled={addMutation.isPending}
+            disabled={isSubmitting || addMutation.isPending}
             className="inline-flex items-center gap-2 px-6 py-2.5 rounded-full bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-md shadow-indigo-600/30 transition disabled:opacity-50"
           >
-            <FiSend /> {addMutation.isPending ? "Generating..." : "Issue & Send to Patient"}
+            <FiSend />
+            {isSubmitting || addMutation.isPending ? "Generating..." : "Issue & Send to Patient"}
           </button>
         </div>
       </form>
@@ -230,4 +265,3 @@ export const PrescriptionPadModal = memo(({ isOpen, onClose, appointment }) => {
 });
 
 PrescriptionPadModal.displayName = "PrescriptionPadModal";
-

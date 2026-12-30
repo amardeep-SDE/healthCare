@@ -1,5 +1,6 @@
 // src/views/appointment/AppointmentBooking.jsx
 import React, { useState, useMemo, useCallback, useEffect, memo } from "react";
+import { useForm } from "react-hook-form";
 import { useNavigate, useLocation } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { motion, AnimatePresence } from "framer-motion";
@@ -27,6 +28,7 @@ import { formatCurrency } from "../../utils/formatters";
 import { initiateRazorpayPayment } from "../../utils/razorpayCheckout";
 import { downloadPaymentReceipt } from "../../utils/receiptDownload";
 import { CouponBox } from "../../components/common/CouponBox";
+import { FieldError } from "../../components/common/FieldError";
 import toast from "react-hot-toast";
 
 // Memoized Slot Button to prevent re-rendering all buttons on single slot click
@@ -81,6 +83,15 @@ export const AppointmentBooking = () => {
     gender: isPatientUser ? user?.gender || "Female" : "Female",
     symptoms: prefillState.symptoms || "",
     duration: prefillState.duration || "",
+  });
+
+  const {
+    register,
+    handleSubmit,
+    formState: { errors },
+  } = useForm({
+    mode: "onTouched",
+    defaultValues: patientDetails,
   });
 
   const [paymentMethod, setPaymentMethod] = useState("upi"); // "upi" | "card"
@@ -141,21 +152,13 @@ export const AppointmentBooking = () => {
     setSelectedSlot(time);
   }, []);
 
-  const handleInputChange = useCallback((e) => {
-    const { name, value } = e.target;
-    setPatientDetails((prev) => ({ ...prev, [name]: value }));
-  }, []);
-
-  const handleStep2Continue = () => {
-    if (!patientDetails.name.trim()) {
-      toast.error("Please enter the patient's full name.");
-      return;
-    }
-    const digitsOnly = patientDetails.phone.replace(/[^\d]/g, "");
-    if (digitsOnly.length < 10) {
-      toast.error("Please enter a valid 10-digit WhatsApp phone number.");
-      return;
-    }
+  const onStep2Submit = (values) => {
+    setPatientDetails((prev) => ({
+      ...prev,
+      ...values,
+      name: values.name.trim(),
+      phone: values.phone.trim(),
+    }));
     setStep(3);
   };
 
@@ -624,7 +627,7 @@ export const AppointmentBooking = () => {
 
             {/* Step 2: Patient Case Details */}
             {step === 2 && (
-              <div className="space-y-6">
+              <form noValidate onSubmit={handleSubmit(onStep2Submit)} className="space-y-6">
                 <div>
                   <h2 className="text-xl sm:text-2xl font-bold text-gray-900 dark:text-white">
                     Step 2: Patient Health Intake
@@ -668,13 +671,17 @@ export const AppointmentBooking = () => {
                       <FiUser className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400" />
                       <input
                         type="text"
-                        name="name"
-                        value={patientDetails.name}
-                        onChange={handleInputChange}
-                        required
-                        className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 text-sm focus:ring-2 focus:ring-indigo-500 dark:text-white outline-none"
+                        placeholder="Enter patient's full name"
+                        {...register("name", {
+                          required: "Patient full name is required.",
+                          validate: (v) => v.trim().length >= 2 || "Enter at least 2 characters.",
+                        })}
+                        className={`w-full pl-10 pr-4 py-2.5 rounded-xl border ${
+                          errors.name ? "border-rose-400" : "border-gray-200 dark:border-gray-700"
+                        } bg-white dark:bg-gray-900 text-sm focus:ring-2 focus:ring-indigo-500 dark:text-white outline-none`}
                       />
                     </div>
+                    <FieldError message={errors.name?.message} />
                   </div>
 
                   <div>
@@ -685,32 +692,47 @@ export const AppointmentBooking = () => {
                       <FiPhone className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400" />
                       <input
                         type="tel"
-                        name="phone"
-                        value={patientDetails.phone}
-                        onChange={handleInputChange}
-                        required
-                        className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 text-sm focus:ring-2 focus:ring-indigo-500 dark:text-white outline-none"
+                        placeholder="+91 98XXXXXXXX"
+                        {...register("phone", {
+                          required: "WhatsApp phone number is required.",
+                          validate: (v) =>
+                            v.replace(/[^\d]/g, "").length >= 10 ||
+                            "Enter a valid 10-digit WhatsApp phone number.",
+                        })}
+                        className={`w-full pl-10 pr-4 py-2.5 rounded-xl border ${
+                          errors.phone ? "border-rose-400" : "border-gray-200 dark:border-gray-700"
+                        } bg-white dark:bg-gray-900 text-sm focus:ring-2 focus:ring-indigo-500 dark:text-white outline-none`}
                       />
                     </div>
+                    <FieldError message={errors.phone?.message} />
                   </div>
 
                   <div>
                     <label className="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">
-                      Age & Gender *
+                      Age & Gender
                     </label>
                     <div className="grid grid-cols-2 gap-2">
                       <input
                         type="number"
-                        name="age"
+                        min="1"
+                        max="120"
                         placeholder="Age"
-                        value={patientDetails.age}
-                        onChange={handleInputChange}
-                        className="w-full px-3 py-2.5 rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 text-sm dark:text-white outline-none"
+                        {...register("age", {
+                          validate: (v) => {
+                            if (v === "" || v === null || v === undefined) return true;
+                            const num = Number(v);
+                            return (
+                              (Number.isFinite(num) && num >= 1 && num <= 120) ||
+                              "Age must be between 1 and 120"
+                            );
+                          },
+                        })}
+                        className={`w-full px-3 py-2.5 rounded-xl border ${
+                          errors.age ? "border-rose-400" : "border-gray-200 dark:border-gray-700"
+                        } bg-white dark:bg-gray-900 text-sm dark:text-white outline-none`}
                       />
                       <select
-                        name="gender"
-                        value={patientDetails.gender}
-                        onChange={handleInputChange}
+                        {...register("gender")}
                         className="w-full px-3 py-2.5 rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 text-sm dark:text-white outline-none"
                       >
                         <option value="Female">Female</option>
@@ -718,6 +740,7 @@ export const AppointmentBooking = () => {
                         <option value="Other">Other</option>
                       </select>
                     </div>
+                    <FieldError message={errors.age?.message} />
                   </div>
 
                   <div>
@@ -726,10 +749,8 @@ export const AppointmentBooking = () => {
                     </label>
                     <input
                       type="text"
-                      name="duration"
                       placeholder="e.g. 2 months, 1 year"
-                      value={patientDetails.duration}
-                      onChange={handleInputChange}
+                      {...register("duration")}
                       className="w-full px-4 py-2.5 rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 text-sm dark:text-white outline-none"
                     />
                   </div>
@@ -741,9 +762,7 @@ export const AppointmentBooking = () => {
                   </label>
                   <textarea
                     rows={3}
-                    name="symptoms"
-                    value={patientDetails.symptoms}
-                    onChange={handleInputChange}
+                    {...register("symptoms")}
                     placeholder="Describe sensations, what makes it better or worse, previous treatments taken..."
                     className="w-full p-3.5 rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 text-sm dark:text-white outline-none focus:ring-2 focus:ring-indigo-500"
                   />
@@ -758,14 +777,13 @@ export const AppointmentBooking = () => {
                     <FiArrowLeft /> Back
                   </button>
                   <button
-                    type="button"
-                    onClick={handleStep2Continue}
+                    type="submit"
                     className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-8 py-3.5 rounded-full bg-indigo-600 hover:bg-indigo-700 text-white font-semibold shadow-lg shadow-indigo-600/30 transition hover:scale-105"
                   >
                     Next: Payment & Review <FiArrowRight />
                   </button>
                 </div>
-              </div>
+              </form>
             )}
 
             {/* Step 3: Payment & Summary */}

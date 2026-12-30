@@ -1,5 +1,6 @@
 // src/views/ContactBanner.jsx
-import React, { useState } from "react";
+import React from "react";
+import { useForm } from "react-hook-form";
 import { Link } from "react-router-dom";
 import { motion } from "framer-motion";
 import { useTranslation } from "react-i18next";
@@ -13,26 +14,30 @@ import {
   FiCheckCircle,
 } from "react-icons/fi";
 import { FaWhatsapp } from "react-icons/fa";
+import { FieldError } from "../components/common/FieldError";
 import toast from "react-hot-toast";
 
 const Contact = () => {
   const { i18n } = useTranslation();
   const isHi = i18n.language?.startsWith("hi");
 
-  const [form, setForm] = useState({ name: "", phone: "", message: "" });
+  const {
+    register,
+    handleSubmit,
+    reset,
+    formState: { errors },
+  } = useForm({
+    mode: "onTouched",
+    defaultValues: { name: "", phone: "", message: "" },
+  });
 
-  const handleSubmit = (e) => {
-    e.preventDefault();
-    if (!form.name || !form.phone) {
-      toast.error(isHi ? "कृपया अपना नाम और फ़ोन नंबर दर्ज करें" : "Please enter your name and phone number");
-      return;
-    }
+  const onSubmit = () => {
     toast.success(
       isHi
         ? "धन्यवाद! डॉ. राशी का क्लिनिक रिसेप्शन आपसे शीघ्र संपर्क करेगा।"
         : "Thank you! Dr. Rashi's clinic reception will contact you shortly."
     );
-    setForm({ name: "", phone: "", message: "" });
+    reset();
   };
 
   return (
@@ -167,7 +172,7 @@ const Contact = () => {
               </p>
             </div>
 
-            <form onSubmit={handleSubmit} className="space-y-4">
+            <form noValidate onSubmit={handleSubmit(onSubmit)} className="space-y-4">
               <div>
                 <label className="block text-xs font-bold text-gray-700 dark:text-gray-300 mb-1">
                   {isHi ? "पूरा नाम *" : "Full Name *"}
@@ -175,11 +180,17 @@ const Contact = () => {
                 <input
                   type="text"
                   placeholder={isHi ? "पूरा नाम दर्ज करें" : "Enter your full name"}
-                  value={form.name}
-                  onChange={(e) => setForm({ ...form, name: e.target.value })}
-                  className="w-full px-4 py-2.5 rounded-xl border border-gray-300 dark:border-slate-700 bg-gray-50 dark:bg-slate-900 text-gray-900 dark:text-white text-xs focus:ring-2 focus:ring-indigo-500 outline-none transition"
-                  required
+                  {...register("name", {
+                    required: isHi ? "कृपया अपना पूरा नाम दर्ज करें" : "Full name is required",
+                    validate: (v) =>
+                      v.trim().length >= 2 ||
+                      (isHi ? "कम से कम 2 अक्षर दर्ज करें" : "Enter at least 2 characters"),
+                  })}
+                  className={`w-full px-4 py-2.5 rounded-xl border ${
+                    errors.name ? "border-rose-400" : "border-gray-300 dark:border-slate-700"
+                  } bg-gray-50 dark:bg-slate-900 text-gray-900 dark:text-white text-xs focus:ring-2 focus:ring-indigo-500 outline-none transition`}
                 />
+                <FieldError message={errors.name?.message} />
               </div>
 
               <div>
@@ -188,12 +199,20 @@ const Contact = () => {
                 </label>
                 <input
                   type="tel"
-                  placeholder={isHi ? "+91 98XXXXXXXX" : "+91 98XXXXXXXX"}
-                  value={form.phone}
-                  onChange={(e) => setForm({ ...form, phone: e.target.value })}
-                  className="w-full px-4 py-2.5 rounded-xl border border-gray-300 dark:border-slate-700 bg-gray-50 dark:bg-slate-900 text-gray-900 dark:text-white text-xs focus:ring-2 focus:ring-indigo-500 outline-none transition"
-                  required
+                  placeholder="+91 98XXXXXXXX"
+                  {...register("phone", {
+                    required: isHi ? "फ़ोन नंबर आवश्यक है" : "Phone number is required",
+                    validate: (v) =>
+                      v.replace(/\D/g, "").length >= 10 ||
+                      (isHi
+                        ? "कृपया सही 10 अंकों का फ़ोन नंबर दर्ज करें"
+                        : "Enter a valid 10-digit phone number"),
+                  })}
+                  className={`w-full px-4 py-2.5 rounded-xl border ${
+                    errors.phone ? "border-rose-400" : "border-gray-300 dark:border-slate-700"
+                  } bg-gray-50 dark:bg-slate-900 text-gray-900 dark:text-white text-xs focus:ring-2 focus:ring-indigo-500 outline-none transition`}
                 />
+                <FieldError message={errors.phone?.message} />
               </div>
 
               <div>
@@ -207,8 +226,7 @@ const Contact = () => {
                       ? "अपनी त्वचा, बाल, पाचन या अन्य स्वास्थ्य समस्या का संक्षेप में वर्णन करें..."
                       : "Briefly describe your skin, gastric, or hair concerns..."
                   }
-                  value={form.message}
-                  onChange={(e) => setForm({ ...form, message: e.target.value })}
+                  {...register("message")}
                   className="w-full px-4 py-2 rounded-xl border border-gray-300 dark:border-slate-700 bg-gray-50 dark:bg-slate-900 text-gray-900 dark:text-white text-xs focus:ring-2 focus:ring-indigo-500 outline-none transition"
                 />
               </div>

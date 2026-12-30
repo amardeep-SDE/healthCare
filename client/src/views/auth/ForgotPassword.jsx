@@ -1,73 +1,72 @@
 // src/views/auth/ForgotPassword.jsx
 import React, { useState } from "react";
+import { useForm } from "react-hook-form";
 import { Link, useNavigate } from "react-router-dom";
 import { FiKey, FiEye, FiEyeOff, FiArrowLeft, FiCheckCircle } from "react-icons/fi";
 import { api } from "../../services/api";
+import { FieldError } from "../../components/common/FieldError";
 import toast from "react-hot-toast";
 
 const ForgotPassword = () => {
   const [step, setStep] = useState("verify"); // "verify" | "reset"
   const [mode, setMode] = useState("verified-phone");
-  const [email, setEmail] = useState("");
-  const [phone, setPhone] = useState("");
-  const [resetToken, setResetToken] = useState("");
-  const [newPassword, setNewPassword] = useState("");
-  const [confirmPassword, setConfirmPassword] = useState("");
+  const [verifiedEmail, setVerifiedEmail] = useState("");
   const [showPassword, setShowPassword] = useState(false);
-  const [loading, setLoading] = useState(false);
 
   const navigate = useNavigate();
 
-  const handleVerifyAccount = async (e) => {
-    e.preventDefault();
-    if (!email.trim()) {
-      toast.error("Please enter your registered email address");
-      return;
-    }
+  const {
+    register: registerVerify,
+    handleSubmit: handleVerifySubmit,
+    formState: { errors: verifyErrors, isSubmitting: isVerifying },
+  } = useForm({
+    mode: "onTouched",
+    defaultValues: { email: "", phone: "" },
+  });
 
+  const {
+    register: registerReset,
+    handleSubmit: handleResetSubmit,
+    watch: watchReset,
+    setValue: setResetValue,
+    formState: { errors: resetErrors, isSubmitting: isResetting },
+  } = useForm({
+    mode: "onTouched",
+    defaultValues: { resetToken: "", newPassword: "", confirmPassword: "" },
+  });
+
+  const watchedNewPassword = watchReset("newPassword");
+
+  const onVerifyAccount = async (values) => {
     try {
-      setLoading(true);
+      const cleanEmail = values.email.trim();
       const data = await api.forgotPassword({
-        email: email.trim(),
-        phone: phone.trim(),
+        email: cleanEmail,
+        phone: values.phone.trim(),
       });
+      setVerifiedEmail(cleanEmail);
       setMode(data.mode || "email");
       if (data.resetToken) {
-        setResetToken(data.resetToken);
+        setResetValue("resetToken", data.resetToken);
       }
       setStep("reset");
       toast.success(data.message || "Proceed to reset your password");
     } catch (err) {
       toast.error(err?.message || "Verification failed");
-    } finally {
-      setLoading(false);
     }
   };
 
-  const handleResetPassword = async (e) => {
-    e.preventDefault();
-    if (newPassword.length < 6) {
-      toast.error("Password must be at least 6 characters");
-      return;
-    }
-    if (newPassword !== confirmPassword) {
-      toast.error("Passwords do not match");
-      return;
-    }
-
+  const onResetPassword = async (values) => {
     try {
-      setLoading(true);
       const data = await api.resetPassword({
-        email: email.trim(),
-        token: resetToken.trim(),
-        newPassword,
+        email: verifiedEmail,
+        token: values.resetToken.trim(),
+        newPassword: values.newPassword,
       });
       toast.success(data.message || "Password updated! Please sign in.");
       navigate("/login");
     } catch (err) {
       toast.error(err?.message || "Could not reset password");
-    } finally {
-      setLoading(false);
     }
   };
 
@@ -89,19 +88,26 @@ const ForgotPassword = () => {
         </div>
 
         {step === "verify" ? (
-          <form onSubmit={handleVerifyAccount} className="space-y-4">
+          <form noValidate onSubmit={handleVerifySubmit(onVerifyAccount)} className="space-y-4">
             <div>
               <label className="text-xs font-semibold text-gray-700 dark:text-gray-300">
                 Registered Email Address
               </label>
               <input
                 type="email"
-                required
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
                 placeholder="patient@example.com"
-                className="w-full mt-1 px-4 py-2.5 rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 text-sm dark:text-white focus:ring-2 focus:ring-indigo-500 outline-none"
+                {...registerVerify("email", {
+                  required: "Registered email address is required",
+                  pattern: {
+                    value: /^[^\s@]+@[^\s@]+\.[^\s@]+$/,
+                    message: "Enter a valid email address",
+                  },
+                })}
+                className={`w-full mt-1 px-4 py-2.5 rounded-xl border ${
+                  verifyErrors.email ? "border-rose-400" : "border-gray-200 dark:border-gray-700"
+                } bg-white dark:bg-gray-900 text-sm dark:text-white focus:ring-2 focus:ring-indigo-500 outline-none`}
               />
+              <FieldError message={verifyErrors.email?.message} />
             </div>
 
             <div>
@@ -110,30 +116,35 @@ const ForgotPassword = () => {
               </label>
               <input
                 type="tel"
-                required
-                value={phone}
-                onChange={(e) => setPhone(e.target.value)}
                 placeholder="+91 98765 43210"
-                className="w-full mt-1 px-4 py-2.5 rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 text-sm dark:text-white focus:ring-2 focus:ring-indigo-500 outline-none"
+                {...registerVerify("phone", {
+                  required: "Registered phone number is required",
+                  validate: (v) =>
+                    v.replace(/\D/g, "").length >= 10 || "Enter a valid 10-digit phone number",
+                })}
+                className={`w-full mt-1 px-4 py-2.5 rounded-xl border ${
+                  verifyErrors.phone ? "border-rose-400" : "border-gray-200 dark:border-gray-700"
+                } bg-white dark:bg-gray-900 text-sm dark:text-white focus:ring-2 focus:ring-indigo-500 outline-none`}
               />
+              <FieldError message={verifyErrors.phone?.message} />
             </div>
 
             <button
               type="submit"
-              disabled={loading}
+              disabled={isVerifying}
               className="w-full py-3 rounded-xl bg-gradient-to-r from-indigo-600 to-purple-600 text-white font-bold text-sm shadow-lg shadow-indigo-600/30 hover:scale-[1.02] active:scale-95 transition disabled:opacity-50"
             >
-              {loading ? "Verifying Account..." : "Verify & Continue"}
+              {isVerifying ? "Verifying Account..." : "Verify & Continue"}
             </button>
           </form>
         ) : (
-          <form onSubmit={handleResetPassword} className="space-y-4">
+          <form noValidate onSubmit={handleResetSubmit(onResetPassword)} className="space-y-4">
             <div className="p-3 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 text-xs text-emerald-700 dark:text-emerald-300 flex items-center gap-2">
               <FiCheckCircle className="shrink-0" />
               <span>
                 {mode === "email"
-                  ? `Enter the 6-digit code sent to ${email}`
-                  : `Identity verified for ${email}`}
+                  ? `Enter the 6-digit code sent to ${verifiedEmail}`
+                  : `Identity verified for ${verifiedEmail}`}
               </span>
             </div>
 
@@ -144,12 +155,17 @@ const ForgotPassword = () => {
                 </label>
                 <input
                   type="text"
-                  required
-                  value={resetToken}
-                  onChange={(e) => setResetToken(e.target.value)}
                   placeholder="Enter code from email"
-                  className="w-full mt-1 px-4 py-2.5 rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 text-sm dark:text-white focus:ring-2 focus:ring-indigo-500 outline-none"
+                  {...registerReset("resetToken", {
+                    required: "Reset code is required",
+                  })}
+                  className={`w-full mt-1 px-4 py-2.5 rounded-xl border ${
+                    resetErrors.resetToken
+                      ? "border-rose-400"
+                      : "border-gray-200 dark:border-gray-700"
+                  } bg-white dark:bg-gray-900 text-sm dark:text-white focus:ring-2 focus:ring-indigo-500 outline-none`}
                 />
+                <FieldError message={resetErrors.resetToken?.message} />
               </div>
             )}
 
@@ -160,11 +176,18 @@ const ForgotPassword = () => {
               <div className="relative mt-1">
                 <input
                   type={showPassword ? "text" : "password"}
-                  required
-                  minLength={6}
-                  value={newPassword}
-                  onChange={(e) => setNewPassword(e.target.value)}
-                  className="w-full px-4 py-2.5 rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 text-sm dark:text-white focus:ring-2 focus:ring-indigo-500 outline-none"
+                  {...registerReset("newPassword", {
+                    required: "New password is required",
+                    minLength: {
+                      value: 6,
+                      message: "Password must be at least 6 characters",
+                    },
+                  })}
+                  className={`w-full px-4 py-2.5 rounded-xl border ${
+                    resetErrors.newPassword
+                      ? "border-rose-400"
+                      : "border-gray-200 dark:border-gray-700"
+                  } bg-white dark:bg-gray-900 text-sm dark:text-white focus:ring-2 focus:ring-indigo-500 outline-none`}
                 />
                 <button
                   type="button"
@@ -174,6 +197,7 @@ const ForgotPassword = () => {
                   {showPassword ? <FiEyeOff /> : <FiEye />}
                 </button>
               </div>
+              <FieldError message={resetErrors.newPassword?.message} />
             </div>
 
             <div>
@@ -182,20 +206,25 @@ const ForgotPassword = () => {
               </label>
               <input
                 type={showPassword ? "text" : "password"}
-                required
-                minLength={6}
-                value={confirmPassword}
-                onChange={(e) => setConfirmPassword(e.target.value)}
-                className="w-full mt-1 px-4 py-2.5 rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 text-sm dark:text-white focus:ring-2 focus:ring-indigo-500 outline-none"
+                {...registerReset("confirmPassword", {
+                  required: "Please confirm your new password",
+                  validate: (val) => val === watchedNewPassword || "Passwords do not match",
+                })}
+                className={`w-full mt-1 px-4 py-2.5 rounded-xl border ${
+                  resetErrors.confirmPassword
+                    ? "border-rose-400"
+                    : "border-gray-200 dark:border-gray-700"
+                } bg-white dark:bg-gray-900 text-sm dark:text-white focus:ring-2 focus:ring-indigo-500 outline-none`}
               />
+              <FieldError message={resetErrors.confirmPassword?.message} />
             </div>
 
             <button
               type="submit"
-              disabled={loading}
+              disabled={isResetting}
               className="w-full py-3 rounded-xl bg-gradient-to-r from-indigo-600 to-purple-600 text-white font-bold text-sm shadow-lg shadow-indigo-600/30 hover:scale-[1.02] active:scale-95 transition disabled:opacity-50"
             >
-              {loading ? "Updating Password..." : "Update Password"}
+              {isResetting ? "Updating Password..." : "Update Password"}
             </button>
           </form>
         )}

@@ -1,5 +1,6 @@
 // src/views/doctor/DoctorOrdersManagement.jsx
 import React, { useState, useMemo, useCallback } from "react";
+import { useForm } from "react-hook-form";
 import { Link } from "react-router-dom";
 import {
   FiPackage,
@@ -25,7 +26,16 @@ import {
 } from "../../hooks/useAppointmentsQuery";
 import { useDebounce } from "../../hooks/useDebounce";
 import { Badge } from "../../components/common/Badge";
+import { FieldError } from "../../components/common/FieldError";
 import { formatCurrency } from "../../utils/formatters";
+import toast from "react-hot-toast";
+
+const blockInvalidNumberKeys = (allowDecimal = false) => (e) => {
+  const blocked = allowDecimal ? ["-", "+", "e", "E"] : ["-", "+", "e", "E", "."];
+  if (blocked.includes(e.key)) {
+    e.preventDefault();
+  }
+};
 
 const MEDICINE_CATEGORIES = [
   "Care Kits",
@@ -60,7 +70,22 @@ export const DoctorOrdersManagement = () => {
   const [filterStatus, setFilterStatus] = useState("All");
   const [isAddMedicineOpen, setIsAddMedicineOpen] = useState(false);
   const [editingMedicineId, setEditingMedicineId] = useState(null);
-  const [medicineForm, setMedicineForm] = useState(INITIAL_MEDICINE_FORM);
+
+  const {
+    register,
+    handleSubmit,
+    watch,
+    setValue,
+    reset,
+    trigger,
+    formState: { errors, isSubmitting },
+  } = useForm({
+    mode: "onChange",
+    defaultValues: INITIAL_MEDICINE_FORM,
+  });
+
+  const watchedPrice = watch("price");
+  const watchedOriginalPrice = watch("originalPrice");
 
   const handleStatusChange = useCallback(
     (id, status) => {
@@ -75,13 +100,13 @@ export const DoctorOrdersManagement = () => {
       return;
     }
     setEditingMedicineId(null);
-    setMedicineForm(INITIAL_MEDICINE_FORM);
+    reset(INITIAL_MEDICINE_FORM);
     setIsAddMedicineOpen(true);
   };
 
   const handleStartEditMedicine = (med) => {
     setEditingMedicineId(med.id);
-    setMedicineForm({
+    reset({
       name: med.name || "",
       category: med.category || "Care Kits",
       price: String(med.price ?? ""),
@@ -102,20 +127,22 @@ export const DoctorOrdersManagement = () => {
     });
   };
 
-  const handleAddMedicineSubmit = async (e) => {
-    e.preventDefault();
-    if (!medicineForm.name.trim() || !medicineForm.price) return;
+  const onSubmitMedicine = async (values) => {
+    const sellingNum = Math.round(Number(values.price));
+    const mrpNum =
+      values.originalPrice !== "" ? Math.round(Number(values.originalPrice)) : sellingNum;
+    const stockNum = values.stock === "" ? 0 : Math.floor(Number(values.stock));
 
     const payload = {
-      name: medicineForm.name.trim(),
-      category: medicineForm.category,
-      price: Number(medicineForm.price),
-      originalPrice: medicineForm.originalPrice ? Number(medicineForm.originalPrice) : undefined,
-      stock: Number(medicineForm.stock || 0),
-      inStock: Number(medicineForm.stock || 0) > 0,
-      tag: medicineForm.tag.trim() || "Clinic Remedy",
-      image: medicineForm.image.trim() || undefined,
-      description: medicineForm.description.trim() || undefined,
+      name: values.name.trim(),
+      category: values.category,
+      price: sellingNum,
+      originalPrice: mrpNum,
+      stock: stockNum,
+      inStock: stockNum > 0,
+      tag: values.tag.trim() || "Clinic Remedy",
+      image: values.image.trim() || undefined,
+      description: values.description.trim() || undefined,
     };
 
     if (editingMedicineId) {
@@ -124,9 +151,52 @@ export const DoctorOrdersManagement = () => {
       await addMedicineMutation.mutateAsync(payload);
     }
 
-    setMedicineForm(INITIAL_MEDICINE_FORM);
+    reset(INITIAL_MEDICINE_FORM);
     setEditingMedicineId(null);
     setIsAddMedicineOpen(false);
+  };
+
+  const discountPreview = useMemo(() => {
+    const selling = Number(watchedPrice);
+    const hasPrice = watchedPrice !== "" && Number.isFinite(selling) && selling >= 1;
+    if (!hasPrice) {
+      return { hasPrice: false, effectiveMrp: 0, selling: 0, discountAmount: 0, discountPercent: 0 };
+    }
+    const hasMrp = watchedOriginalPrice !== "" && Number.isFinite(Number(watchedOriginalPrice));
+    const mrp = hasMrp ? Number(watchedOriginalPrice) : selling;
+    const discountAmount = Math.max(0, Math.round(mrp - selling));
+    const discountPercent =
+      mrp > 0 && discountAmount > 0 ? Math.round((discountAmount / mrp) * 100) : 0;
+
+    return { hasPrice: true, effectiveMrp: mrp, selling, discountAmount, discountPercent };
+  }, [watchedPrice, watchedOriginalPrice]);
+
+  const handleApplyQuickDiscount = (percent) => {
+    const currentSelling = Number(watchedPrice);
+    const currentMrp = Number(watchedOriginalPrice);
+
+    if (Number.isFinite(currentMrp) && currentMrp >= 1) {
+      const nextSelling = Math.max(1, Math.round(currentMrp * (1 - percent / 100)));
+      setValue("price", String(nextSelling), { shouldValidate: true, shouldDirty: true });
+      trigger("originalPrice");
+      return;
+    }
+    if (Number.isFinite(currentSelling) && currentSelling >= 1) {
+      if (percent === 0) {
+        setValue("originalPrice", String(Math.round(currentSelling)), {
+          shouldValidate: true,
+          shouldDirty: true,
+        });
+      } else {
+        const computedMrp = Math.round(currentSelling / (1 - percent / 100));
+        setValue("originalPrice", String(computedMrp), {
+          shouldValidate: true,
+          shouldDirty: true,
+        });
+      }
+      return;
+    }
+    toast.error("Enter MRP or Selling Price first to apply discount.");
   };
 
   const filteredOrders = useMemo(() => {
@@ -185,7 +255,8 @@ export const DoctorOrdersManagement = () => {
         {/* Doctor Dispensary Inventory Form (POST / PATCH /api/medicines) */}
         {isAddMedicineOpen && (
           <form
-            onSubmit={handleAddMedicineSubmit}
+            noValidate
+            onSubmit={handleSubmit(onSubmitMedicine)}
             className="bg-white dark:bg-gray-800 p-6 sm:p-7 rounded-3xl border border-indigo-100 dark:border-gray-700 shadow-lg space-y-4"
           >
             <div className="flex items-center justify-between">
@@ -212,12 +283,17 @@ export const DoctorOrdersManagement = () => {
                 </label>
                 <input
                   type="text"
-                  required
                   placeholder="e.g. Graphites 200CH Eczema Care Kit"
-                  value={medicineForm.name}
-                  onChange={(e) => setMedicineForm((p) => ({ ...p, name: e.target.value }))}
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900 dark:text-white outline-none focus:ring-2 focus:ring-indigo-500"
+                  {...register("name", {
+                    required: "Remedy / Kit name is required.",
+                    validate: (val) =>
+                      val.trim().length >= 2 || "Enter at least 2 characters.",
+                  })}
+                  className={`w-full px-3.5 py-2.5 rounded-xl border ${
+                    errors.name ? "border-rose-400" : "border-gray-200 dark:border-gray-700"
+                  } bg-gray-50 dark:bg-gray-900 dark:text-white outline-none focus:ring-2 focus:ring-indigo-500`}
                 />
+                <FieldError message={errors.name?.message} />
               </div>
 
               <div>
@@ -225,8 +301,7 @@ export const DoctorOrdersManagement = () => {
                   Category *
                 </label>
                 <select
-                  value={medicineForm.category}
-                  onChange={(e) => setMedicineForm((p) => ({ ...p, category: e.target.value }))}
+                  {...register("category", { required: "Category is required." })}
                   className="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900 dark:text-white outline-none"
                 >
                   {MEDICINE_CATEGORIES.map((cat) => (
@@ -235,6 +310,7 @@ export const DoctorOrdersManagement = () => {
                     </option>
                   ))}
                 </select>
+                <FieldError message={errors.category?.message} />
               </div>
 
               <div>
@@ -244,8 +320,7 @@ export const DoctorOrdersManagement = () => {
                 <input
                   type="text"
                   placeholder="e.g. Bestseller"
-                  value={medicineForm.tag}
-                  onChange={(e) => setMedicineForm((p) => ({ ...p, tag: e.target.value }))}
+                  {...register("tag")}
                   className="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900 dark:text-white outline-none"
                 />
               </div>
@@ -257,26 +332,61 @@ export const DoctorOrdersManagement = () => {
                 <input
                   type="number"
                   min="1"
-                  required
+                  step="1"
+                  onKeyDown={blockInvalidNumberKeys(false)}
                   placeholder="350"
-                  value={medicineForm.price}
-                  onChange={(e) => setMedicineForm((p) => ({ ...p, price: e.target.value }))}
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900 dark:text-white outline-none"
+                  {...register("price", {
+                    required: "Selling price is required.",
+                    onChange: () => {
+                      trigger("originalPrice");
+                    },
+                    validate: (val) => {
+                      const num = Number(val);
+                      if (!Number.isFinite(num) || num < 1) {
+                        return "Selling price must be at least ₹1 (negative or 0 not allowed).";
+                      }
+                      if (!Number.isInteger(num)) {
+                        return "Selling price must be a whole number in ₹.";
+                      }
+                      return true;
+                    },
+                  })}
+                  className={`w-full px-3.5 py-2.5 rounded-xl border ${
+                    errors.price ? "border-rose-400" : "border-gray-200 dark:border-gray-700"
+                  } bg-gray-50 dark:bg-gray-900 dark:text-white outline-none focus:ring-2 focus:ring-indigo-500`}
                 />
+                <FieldError message={errors.price?.message} />
               </div>
 
               <div>
                 <label className="block text-gray-600 dark:text-gray-300 font-semibold mb-1">
-                  MRP / Original Price (INR)
+                  MRP / Actual Price (INR)
                 </label>
                 <input
                   type="number"
                   min="1"
+                  step="1"
+                  onKeyDown={blockInvalidNumberKeys(false)}
                   placeholder="420"
-                  value={medicineForm.originalPrice}
-                  onChange={(e) => setMedicineForm((p) => ({ ...p, originalPrice: e.target.value }))}
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900 dark:text-white outline-none"
+                  {...register("originalPrice", {
+                    validate: (val) => {
+                      if (val === "" || val === null || val === undefined) return true;
+                      const mrp = Number(val);
+                      if (!Number.isFinite(mrp) || mrp < 1) {
+                        return "MRP / Actual price must be at least ₹1 (negative or 0 not allowed).";
+                      }
+                      const selling = Number(watchedPrice);
+                      if (watchedPrice !== "" && Number.isFinite(selling) && mrp < selling) {
+                        return `MRP (₹${mrp}) cannot be less than Selling price (₹${selling}).`;
+                      }
+                      return true;
+                    },
+                  })}
+                  className={`w-full px-3.5 py-2.5 rounded-xl border ${
+                    errors.originalPrice ? "border-rose-400" : "border-gray-200 dark:border-gray-700"
+                  } bg-gray-50 dark:bg-gray-900 dark:text-white outline-none focus:ring-2 focus:ring-indigo-500`}
                 />
+                <FieldError message={errors.originalPrice?.message} />
               </div>
 
               <div>
@@ -286,10 +396,23 @@ export const DoctorOrdersManagement = () => {
                 <input
                   type="number"
                   min="0"
-                  value={medicineForm.stock}
-                  onChange={(e) => setMedicineForm((p) => ({ ...p, stock: e.target.value }))}
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900 dark:text-white outline-none"
+                  step="1"
+                  onKeyDown={blockInvalidNumberKeys(false)}
+                  {...register("stock", {
+                    validate: (val) => {
+                      if (val === "" || val === null || val === undefined) return true;
+                      const num = Number(val);
+                      if (!Number.isFinite(num) || !Number.isInteger(num) || num < 0) {
+                        return "Stock must be 0 or a positive whole number.";
+                      }
+                      return true;
+                    },
+                  })}
+                  className={`w-full px-3.5 py-2.5 rounded-xl border ${
+                    errors.stock ? "border-rose-400" : "border-gray-200 dark:border-gray-700"
+                  } bg-gray-50 dark:bg-gray-900 dark:text-white outline-none focus:ring-2 focus:ring-indigo-500`}
                 />
+                <FieldError message={errors.stock?.message} />
               </div>
 
               <div>
@@ -299,10 +422,64 @@ export const DoctorOrdersManagement = () => {
                 <input
                   type="url"
                   placeholder="https://..."
-                  value={medicineForm.image}
-                  onChange={(e) => setMedicineForm((p) => ({ ...p, image: e.target.value }))}
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900 dark:text-white outline-none"
+                  {...register("image", {
+                    validate: (val) =>
+                      !val?.trim() ||
+                      /^https?:\/\/.+/i.test(val.trim()) ||
+                      "Enter a valid http:// or https:// image URL.",
+                  })}
+                  className={`w-full px-3.5 py-2.5 rounded-xl border ${
+                    errors.image ? "border-rose-400" : "border-gray-200 dark:border-gray-700"
+                  } bg-gray-50 dark:bg-gray-900 dark:text-white outline-none`}
                 />
+                <FieldError message={errors.image?.message} />
+              </div>
+            </div>
+
+            {/* Live Pricing & Discount Summary Bar */}
+            <div className="p-3.5 rounded-2xl border bg-indigo-50/70 dark:bg-indigo-950/30 border-indigo-100 dark:border-indigo-900/60 text-gray-700 dark:text-gray-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
+              <div>
+                {discountPreview.hasPrice ? (
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="font-semibold">
+                      MRP: <strong>{formatCurrency(discountPreview.effectiveMrp)}</strong>
+                    </span>
+                    <span>•</span>
+                    <span className="font-semibold">
+                      Selling: <strong>{formatCurrency(discountPreview.selling)}</strong>
+                    </span>
+                    <span>•</span>
+                    {discountPreview.discountAmount > 0 ? (
+                      <span className="px-2 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 font-bold">
+                        Discount: {formatCurrency(discountPreview.discountAmount)} ({discountPreview.discountPercent}% OFF)
+                      </span>
+                    ) : (
+                      <span className="text-gray-500 dark:text-gray-400 font-medium">
+                        No discount (Selling at MRP)
+                      </span>
+                    )}
+                  </div>
+                ) : (
+                  <span className="text-gray-500 dark:text-gray-400">
+                    Enter Selling Price & MRP (MRP must be ≥ Selling Price) or click a quick discount:
+                  </span>
+                )}
+              </div>
+
+              <div className="flex items-center gap-1.5 flex-wrap">
+                <span className="text-[11px] font-semibold text-gray-500 dark:text-gray-400">
+                  Quick Discount:
+                </span>
+                {[0, 10, 15, 20].map((pct) => (
+                  <button
+                    key={pct}
+                    type="button"
+                    onClick={() => handleApplyQuickDiscount(pct)}
+                    className="px-2.5 py-1 rounded-lg bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 text-[11px] font-bold hover:border-indigo-500 hover:text-indigo-600 transition"
+                  >
+                    {pct === 0 ? "No Disc" : `${pct}% OFF`}
+                  </button>
+                ))}
               </div>
             </div>
 
@@ -313,8 +490,7 @@ export const DoctorOrdersManagement = () => {
               <textarea
                 rows={2}
                 placeholder="Safe constitutional dilution prepared with German/SBL mother tinctures..."
-                value={medicineForm.description}
-                onChange={(e) => setMedicineForm((p) => ({ ...p, description: e.target.value }))}
+                {...register("description")}
                 className="w-full p-3 rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900 text-xs sm:text-sm dark:text-white outline-none"
               />
             </div>
@@ -324,7 +500,7 @@ export const DoctorOrdersManagement = () => {
                 type="button"
                 onClick={() => {
                   setEditingMedicineId(null);
-                  setMedicineForm(INITIAL_MEDICINE_FORM);
+                  reset(INITIAL_MEDICINE_FORM);
                   setIsAddMedicineOpen(false);
                 }}
                 className="px-4 py-2 rounded-xl border border-gray-200 dark:border-gray-700 text-xs font-bold text-gray-600 dark:text-gray-300"
@@ -333,8 +509,12 @@ export const DoctorOrdersManagement = () => {
               </button>
               <button
                 type="submit"
-                disabled={addMedicineMutation.isPending || updateMedicineMutation.isPending}
-                className="inline-flex items-center gap-2 px-6 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-bold shadow-md disabled:opacity-50"
+                disabled={
+                  isSubmitting ||
+                  addMedicineMutation.isPending ||
+                  updateMedicineMutation.isPending
+                }
+                className="inline-flex items-center gap-2 px-6 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-bold shadow-md disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 <FiPlus />
                 {editingMedicineId
@@ -371,7 +551,14 @@ export const DoctorOrdersManagement = () => {
                         {med.name}
                       </p>
                       <span className="text-[11px] text-gray-500 dark:text-gray-400 block">
-                        {med.category} • {formatCurrency(med.price)} • Stock: {med.stock ?? 30}
+                        {med.category} • {formatCurrency(med.price)}
+                        {Number(med.originalPrice) > Number(med.price) && (
+                          <span className="ml-1 text-emerald-600 dark:text-emerald-400 font-semibold">
+                            (MRP {formatCurrency(med.originalPrice)} •{" "}
+                            {Math.round(((med.originalPrice - med.price) / med.originalPrice) * 100)}% OFF)
+                          </span>
+                        )}{" "}
+                        • Stock: {med.stock ?? 30}
                       </span>
                     </div>
                     <div className="flex items-center gap-1 shrink-0">

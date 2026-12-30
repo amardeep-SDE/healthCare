@@ -1,5 +1,6 @@
 // src/views/patient/PatientProfile.jsx
 import React, { useState, useMemo, useCallback, useEffect, memo } from "react";
+import { useForm } from "react-hook-form";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   FiUser,
@@ -21,6 +22,7 @@ import {
 import { FaHeartbeat, FaNotesMedical, FaAllergies, FaVenusMars } from "react-icons/fa";
 import { useAuthStore } from "../../store/useAuthStore";
 import { api } from "../../services/api";
+import { FieldError } from "../../components/common/FieldError";
 import toast from "react-hot-toast";
 
 const API_BASE_URL = import.meta.env.VITE_API_URL || "http://localhost:5000/api";
@@ -71,6 +73,27 @@ export const PatientProfile = () => {
     sleepQuality: "",
   });
 
+  // React Hook Form instances for Profile and Health Locker Upload
+  const {
+    register: registerProfile,
+    handleSubmit: handleProfileSubmit,
+    reset: resetProfileForm,
+    formState: { errors: profileErrors },
+  } = useForm({
+    mode: "onTouched",
+    defaultValues: profileData,
+  });
+
+  const {
+    register: registerDoc,
+    handleSubmit: handleDocSubmit,
+    reset: resetDocForm,
+    formState: { errors: docErrors },
+  } = useForm({
+    mode: "onTouched",
+    defaultValues: { uploadTitle: "", uploadType: "Lab Report (PDF)" },
+  });
+
   // Health Locker Uploaded Documents (hydrated dynamically from DB)
   const [documents, setDocuments] = useState([]);
 
@@ -103,42 +126,77 @@ export const PatientProfile = () => {
         }
       }
 
-      setProfileData((prev) => ({
-        ...prev,
+      const authUser = useAuthStore.getState().user;
+      const mergedProfile = {
+        name: "",
+        email: "",
+        phone: "",
+        age: "",
+        dob: "",
+        gender: "Female",
+        bloodGroup: "O+",
+        height: 165,
+        weight: 58,
+        address: "",
+        emergencyContact: "",
+        thermalPreference: "",
+        allergies: [],
+        chronicConditions: [],
+        familyHistory: "",
+        dietHabits: "",
+        sleepQuality: "",
+        ...(authUser
+          ? {
+              name: authUser.name || "",
+              email: authUser.email || "",
+              phone: authUser.phone || "",
+              age: authUser.age || "",
+              dob: authUser.dob || "",
+              gender: authUser.gender || "Female",
+              bloodGroup: authUser.bloodGroup || "O+",
+              height: authUser.height || 165,
+              weight: authUser.weight || 58,
+              address: authUser.address ?? "",
+              emergencyContact: authUser.emergencyContact ?? "",
+            }
+          : {}),
         ...(remoteUser
           ? {
-              name: remoteUser.name || prev.name,
-              email: remoteUser.email || prev.email,
-              phone: remoteUser.phone || prev.phone,
-              age: remoteUser.age || prev.age,
-              dob: remoteUser.dob || prev.dob,
-              gender: remoteUser.gender || prev.gender,
-              bloodGroup: remoteUser.bloodGroup || prev.bloodGroup,
-              height: remoteUser.height || prev.height,
-              weight: remoteUser.weight || prev.weight,
-              address: remoteUser.address ?? prev.address,
-              emergencyContact: remoteUser.emergencyContact ?? prev.emergencyContact,
+              name: remoteUser.name || authUser?.name || "",
+              email: remoteUser.email || authUser?.email || "",
+              phone: remoteUser.phone || authUser?.phone || "",
+              age: remoteUser.age || authUser?.age || "",
+              dob: remoteUser.dob || authUser?.dob || "",
+              gender: remoteUser.gender || authUser?.gender || "Female",
+              bloodGroup: remoteUser.bloodGroup || authUser?.bloodGroup || "O+",
+              height: remoteUser.height || authUser?.height || 165,
+              weight: remoteUser.weight || authUser?.weight || 58,
+              address: remoteUser.address ?? authUser?.address ?? "",
+              emergencyContact: remoteUser.emergencyContact ?? authUser?.emergencyContact ?? "",
             }
           : {}),
         ...(patientCase
           ? {
-              name: remoteUser?.name || patientCase.patientName || prev.name,
-              phone: remoteUser?.phone || patientCase.patientPhone || prev.phone,
-              thermalPreference: patientCase.thermalPreference || prev.thermalPreference,
+              name: remoteUser?.name || patientCase.patientName || authUser?.name || "",
+              phone: remoteUser?.phone || patientCase.patientPhone || authUser?.phone || "",
+              thermalPreference: patientCase.thermalPreference || "",
               allergies:
                 Array.isArray(patientCase.allergies) && patientCase.allergies.length > 0
                   ? patientCase.allergies
-                  : prev.allergies,
+                  : [],
               chronicConditions:
                 Array.isArray(patientCase.chronicConditions) && patientCase.chronicConditions.length > 0
                   ? patientCase.chronicConditions
-                  : prev.chronicConditions,
-              familyHistory: patientCase.familyHistory || prev.familyHistory,
-              dietHabits: patientCase.dietHabits || prev.dietHabits,
-              sleepQuality: patientCase.sleepQuality || prev.sleepQuality,
+                  : [],
+              familyHistory: patientCase.familyHistory || "",
+              dietHabits: patientCase.dietHabits || "",
+              sleepQuality: patientCase.sleepQuality || "",
             }
           : {}),
-      }));
+      };
+
+      setProfileData(mergedProfile);
+      resetProfileForm(mergedProfile);
 
       if (Array.isArray(patientCase?.documents)) {
         setDocuments(
@@ -163,11 +221,9 @@ export const PatientProfile = () => {
     return () => {
       active = false;
     };
-  }, [token]);
+  }, [token, resetProfileForm]);
 
   // Upload modal state
-  const [uploadTitle, setUploadTitle] = useState("");
-  const [uploadType, setUploadType] = useState("Lab Report (PDF)");
   const [selectedFile, setSelectedFile] = useState(null);
   const [isUploading, setIsUploading] = useState(false);
 
@@ -200,28 +256,31 @@ export const PatientProfile = () => {
   }, [profileData]);
 
   // Handlers with useCallback
-  const handleInputChange = useCallback((e) => {
-    const { name, value } = e.target;
-    setProfileData((prev) => ({ ...prev, [name]: value }));
-  }, []);
-
-  const handleSaveProfile = useCallback(
-    async (e) => {
-      e.preventDefault();
+  const onSaveProfileSubmit = useCallback(
+    async (values) => {
+      const nextProfile = {
+        ...profileData,
+        ...values,
+        name: values.name?.trim() || "",
+        phone: values.phone?.trim() || "",
+        height: Number(values.height) || profileData.height,
+        weight: Number(values.weight) || profileData.weight,
+      };
       setIsSaving(true);
       try {
         const result = await api.savePatientProfile({
-          profileData,
+          profileData: nextProfile,
           patientCaseId,
           token,
         });
 
+        setProfileData(nextProfile);
         if (user) {
           login(
             {
               ...user,
-              name: profileData.name,
-              phone: profileData.phone,
+              name: nextProfile.name,
+              phone: nextProfile.phone,
             },
             token
           );
@@ -240,11 +299,8 @@ export const PatientProfile = () => {
     [profileData, patientCaseId, token, user, login]
   );
 
-  const handleAddDocument = useCallback(
-    async (e) => {
-      e.preventDefault();
-      if (!uploadTitle.trim()) return;
-
+  const onAddDocumentSubmit = useCallback(
+    async (values) => {
       setIsUploading(true);
       try {
         let fileUrl = null;
@@ -261,8 +317,8 @@ export const PatientProfile = () => {
         }
 
         const docPayload = {
-          title: uploadTitle.trim(),
-          type: uploadType,
+          title: values.uploadTitle.trim(),
+          type: values.uploadType,
           size: calculatedSize,
           fileUrl,
           doctorNotes: "Uploaded by patient for case evaluation.",
@@ -291,7 +347,7 @@ export const PatientProfile = () => {
           ]);
         }
 
-        setUploadTitle("");
+        resetDocForm({ uploadTitle: "", uploadType: values.uploadType });
         setSelectedFile(null);
         toast.success(
           result.synced
@@ -302,7 +358,7 @@ export const PatientProfile = () => {
         setIsUploading(false);
       }
     },
-    [uploadTitle, uploadType, selectedFile, patientCaseId]
+    [selectedFile, patientCaseId, resetDocForm]
   );
 
   const handleDeleteDocument = useCallback(
@@ -441,56 +497,73 @@ export const PatientProfile = () => {
 
         {/* Tab 1: Personal & Contact */}
         {activeTab === "vitals" && (
-          <form onSubmit={handleSaveProfile} className="bg-white dark:bg-gray-800 rounded-3xl p-6 sm:p-8 border border-gray-100 dark:border-gray-700 shadow-sm space-y-6">
+          <form
+            noValidate
+            onSubmit={handleProfileSubmit(onSaveProfileSubmit)}
+            className="bg-white dark:bg-gray-800 rounded-3xl p-6 sm:p-8 border border-gray-100 dark:border-gray-700 shadow-sm space-y-6"
+          >
             <h3 className="text-lg font-bold text-gray-900 dark:text-white flex items-center gap-2">
               <FiUser className="text-indigo-600" /> Personal & Emergency Details
             </h3>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-5 text-xs sm:text-sm">
               <div>
-                <label className="block text-gray-500 font-semibold mb-1">Full Name</label>
+                <label className="block text-gray-500 font-semibold mb-1">Full Name *</label>
                 <input
                   type="text"
-                  name="name"
                   disabled={!isEditing}
-                  value={profileData.name}
-                  onChange={handleInputChange}
-                  className="w-full px-4 py-2.5 rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900 dark:text-white disabled:opacity-75 outline-none"
+                  {...registerProfile("name", {
+                    required: "Full name is required",
+                    validate: (v) => v.trim().length >= 2 || "Enter at least 2 characters",
+                  })}
+                  className={`w-full px-4 py-2.5 rounded-xl border ${
+                    profileErrors.name ? "border-rose-400" : "border-gray-200 dark:border-gray-700"
+                  } bg-gray-50 dark:bg-gray-900 dark:text-white disabled:opacity-75 outline-none`}
                 />
+                <FieldError message={profileErrors.name?.message} />
               </div>
 
               <div>
                 <label className="block text-gray-500 font-semibold mb-1">Email Address</label>
                 <input
                   type="email"
-                  name="email"
                   disabled={!isEditing}
-                  value={profileData.email}
-                  onChange={handleInputChange}
-                  className="w-full px-4 py-2.5 rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900 dark:text-white disabled:opacity-75 outline-none"
+                  {...registerProfile("email", {
+                    pattern: {
+                      value: /^[^\s@]+@[^\s@]+\.[^\s@]+$/,
+                      message: "Enter a valid email address",
+                    },
+                  })}
+                  className={`w-full px-4 py-2.5 rounded-xl border ${
+                    profileErrors.email ? "border-rose-400" : "border-gray-200 dark:border-gray-700"
+                  } bg-gray-50 dark:bg-gray-900 dark:text-white disabled:opacity-75 outline-none`}
                 />
+                <FieldError message={profileErrors.email?.message} />
               </div>
 
               <div>
-                <label className="block text-gray-500 font-semibold mb-1">Phone / WhatsApp</label>
+                <label className="block text-gray-500 font-semibold mb-1">Phone / WhatsApp *</label>
                 <input
                   type="tel"
-                  name="phone"
                   disabled={!isEditing}
-                  value={profileData.phone}
-                  onChange={handleInputChange}
-                  className="w-full px-4 py-2.5 rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900 dark:text-white disabled:opacity-75 outline-none"
+                  {...registerProfile("phone", {
+                    required: "Phone number is required",
+                    validate: (v) =>
+                      v.replace(/\D/g, "").length >= 10 || "Enter a valid 10-digit phone number",
+                  })}
+                  className={`w-full px-4 py-2.5 rounded-xl border ${
+                    profileErrors.phone ? "border-rose-400" : "border-gray-200 dark:border-gray-700"
+                  } bg-gray-50 dark:bg-gray-900 dark:text-white disabled:opacity-75 outline-none`}
                 />
+                <FieldError message={profileErrors.phone?.message} />
               </div>
 
               <div>
                 <label className="block text-gray-500 font-semibold mb-1">Date of Birth</label>
                 <input
                   type="date"
-                  name="dob"
                   disabled={!isEditing}
-                  value={profileData.dob}
-                  onChange={handleInputChange}
+                  {...registerProfile("dob")}
                   className="w-full px-4 py-2.5 rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900 dark:text-white disabled:opacity-75 outline-none"
                 />
               </div>
@@ -498,10 +571,8 @@ export const PatientProfile = () => {
               <div>
                 <label className="block text-gray-500 font-semibold mb-1">Gender</label>
                 <select
-                  name="gender"
                   disabled={!isEditing}
-                  value={profileData.gender}
-                  onChange={handleInputChange}
+                  {...registerProfile("gender")}
                   className="w-full px-4 py-2.5 rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900 dark:text-white disabled:opacity-75 outline-none"
                 >
                   <option value="Female">Female</option>
@@ -513,10 +584,8 @@ export const PatientProfile = () => {
               <div>
                 <label className="block text-gray-500 font-semibold mb-1">Blood Group</label>
                 <select
-                  name="bloodGroup"
                   disabled={!isEditing}
-                  value={profileData.bloodGroup}
-                  onChange={handleInputChange}
+                  {...registerProfile("bloodGroup")}
                   className="w-full px-4 py-2.5 rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900 dark:text-white disabled:opacity-75 outline-none"
                 >
                   <option value="A+">A+</option>
@@ -534,34 +603,54 @@ export const PatientProfile = () => {
                 <label className="block text-gray-500 font-semibold mb-1">Height (cm)</label>
                 <input
                   type="number"
-                  name="height"
+                  min="30"
+                  max="250"
                   disabled={!isEditing}
-                  value={profileData.height}
-                  onChange={handleInputChange}
-                  className="w-full px-4 py-2.5 rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900 dark:text-white disabled:opacity-75 outline-none"
+                  {...registerProfile("height", {
+                    validate: (v) => {
+                      const num = Number(v);
+                      return (
+                        (Number.isFinite(num) && num >= 30 && num <= 250) ||
+                        "Height must be between 30 and 250 cm"
+                      );
+                    },
+                  })}
+                  className={`w-full px-4 py-2.5 rounded-xl border ${
+                    profileErrors.height ? "border-rose-400" : "border-gray-200 dark:border-gray-700"
+                  } bg-gray-50 dark:bg-gray-900 dark:text-white disabled:opacity-75 outline-none`}
                 />
+                <FieldError message={profileErrors.height?.message} />
               </div>
 
               <div>
                 <label className="block text-gray-500 font-semibold mb-1">Weight (kg)</label>
                 <input
                   type="number"
-                  name="weight"
+                  min="2"
+                  max="300"
                   disabled={!isEditing}
-                  value={profileData.weight}
-                  onChange={handleInputChange}
-                  className="w-full px-4 py-2.5 rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900 dark:text-white disabled:opacity-75 outline-none"
+                  {...registerProfile("weight", {
+                    validate: (v) => {
+                      const num = Number(v);
+                      return (
+                        (Number.isFinite(num) && num >= 2 && num <= 300) ||
+                        "Weight must be between 2 and 300 kg"
+                      );
+                    },
+                  })}
+                  className={`w-full px-4 py-2.5 rounded-xl border ${
+                    profileErrors.weight ? "border-rose-400" : "border-gray-200 dark:border-gray-700"
+                  } bg-gray-50 dark:bg-gray-900 dark:text-white disabled:opacity-75 outline-none`}
                 />
+                <FieldError message={profileErrors.weight?.message} />
               </div>
 
               <div>
                 <label className="block text-gray-500 font-semibold mb-1">Emergency Contact</label>
                 <input
                   type="text"
-                  name="emergencyContact"
                   disabled={!isEditing}
-                  value={profileData.emergencyContact}
-                  onChange={handleInputChange}
+                  {...registerProfile("emergencyContact")}
                   className="w-full px-4 py-2.5 rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900 dark:text-white disabled:opacity-75 outline-none"
                 />
               </div>
@@ -573,10 +662,8 @@ export const PatientProfile = () => {
               </label>
               <textarea
                 rows={2}
-                name="address"
                 disabled={!isEditing}
-                value={profileData.address}
-                onChange={handleInputChange}
+                {...registerProfile("address")}
                 className="w-full p-3 rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900 text-xs sm:text-sm dark:text-white disabled:opacity-75 outline-none"
               />
             </div>
@@ -713,21 +800,26 @@ export const PatientProfile = () => {
                 Attach blood test reports, allergy panels, or close-up photos of your skin/hair condition. Dr. Rashi inspects these before consultations.
               </p>
 
-              <form onSubmit={handleAddDocument} className="space-y-3">
+              <form noValidate onSubmit={handleDocSubmit(onAddDocumentSubmit)} className="space-y-3">
                 <div className="flex flex-col sm:flex-row gap-3">
-                  <input
-                    type="text"
-                    required
-                    placeholder="Document Title (e.g. Thyroid Panel Nov 2026)"
-                    value={uploadTitle}
-                    onChange={(e) => setUploadTitle(e.target.value)}
-                    className="flex-1 px-4 py-2.5 rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900 text-xs sm:text-sm dark:text-white outline-none focus:ring-2 focus:ring-indigo-500"
-                  />
+                  <div className="flex-1">
+                    <input
+                      type="text"
+                      placeholder="Document Title (e.g. Thyroid Panel Nov 2026)"
+                      {...registerDoc("uploadTitle", {
+                        required: "Document title is required",
+                        validate: (v) => v.trim().length >= 3 || "Enter at least 3 characters",
+                      })}
+                      className={`w-full px-4 py-2.5 rounded-xl border ${
+                        docErrors.uploadTitle ? "border-rose-400" : "border-gray-200 dark:border-gray-700"
+                      } bg-gray-50 dark:bg-gray-900 text-xs sm:text-sm dark:text-white outline-none focus:ring-2 focus:ring-indigo-500`}
+                    />
+                    <FieldError message={docErrors.uploadTitle?.message} />
+                  </div>
 
                   <select
-                    value={uploadType}
-                    onChange={(e) => setUploadType(e.target.value)}
-                    className="px-4 py-2.5 rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900 text-xs sm:text-sm dark:text-white outline-none"
+                    {...registerDoc("uploadType")}
+                    className="px-4 py-2.5 rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900 text-xs sm:text-sm dark:text-white outline-none h-[42px]"
                   >
                     <option value="Lab Report (PDF)">Lab Report (PDF)</option>
                     <option value="Clinical Photo (JPG)">Condition Photo (JPG/PNG)</option>

@@ -2,6 +2,46 @@
 import Medicine from "../models/medicineModel.js";
 import { findDocByIdOrCode } from "../utils/mongoLookup.js";
 
+const validateMedicineFields = ({ price, originalPrice, stock, requirePrice = false }) => {
+  if (requirePrice || price !== undefined) {
+    const numericPrice = Number(price);
+    if (!Number.isFinite(numericPrice) || numericPrice < 1) {
+      return {
+        ok: false,
+        message: "Selling price must be at least ₹1 and cannot be negative.",
+      };
+    }
+  }
+
+  if (originalPrice !== undefined && originalPrice !== null && originalPrice !== "") {
+    const numericMrp = Number(originalPrice);
+    if (!Number.isFinite(numericMrp) || numericMrp < 1) {
+      return {
+        ok: false,
+        message: "MRP / Original price must be at least ₹1 and cannot be negative.",
+      };
+    }
+    if (price !== undefined && numericMrp < Number(price)) {
+      return {
+        ok: false,
+        message: "MRP / Original price cannot be less than Selling price.",
+      };
+    }
+  }
+
+  if (stock !== undefined && stock !== null && stock !== "") {
+    const numericStock = Number(stock);
+    if (!Number.isFinite(numericStock) || !Number.isInteger(numericStock) || numericStock < 0) {
+      return {
+        ok: false,
+        message: "Stock units must be a whole number of 0 or greater.",
+      };
+    }
+  }
+
+  return { ok: true };
+};
+
 // @desc    Get all remedies & care kits
 // @route   GET /api/medicines
 // @access  Public
@@ -35,20 +75,29 @@ export const getMedicines = async (req, res) => {
 export const addMedicine = async (req, res) => {
   try {
     const { name, category, price, originalPrice, stock, tag, image, description } = req.body || {};
-    const numericPrice = Number(price);
 
-    if (!name || !String(name).trim() || !category || !Number.isFinite(numericPrice) || numericPrice <= 0) {
+    if (!name || !String(name).trim() || !category) {
       return res.status(400).json({
-        message: "Valid medicine name, category, and positive price are required.",
+        message: "Valid medicine name and category are required.",
       });
     }
 
-    const numericStock = Number.isFinite(Number(stock)) ? Math.max(0, Number(stock)) : 30;
+    const check = validateMedicineFields({ price, originalPrice, stock, requirePrice: true });
+    if (!check.ok) {
+      return res.status(400).json({ message: check.message });
+    }
+
+    const numericPrice = Math.round(Number(price));
+    const hasMrp = originalPrice !== undefined && originalPrice !== null && originalPrice !== "";
+    const resolvedMrp = hasMrp ? Math.round(Number(originalPrice)) : numericPrice;
+    const numericStock =
+      stock !== undefined && stock !== null && stock !== "" ? Number(stock) : 30;
+
     const newMedicine = new Medicine({
       name: String(name).trim(),
       category,
       price: numericPrice,
-      originalPrice: Number(originalPrice) > numericPrice ? Number(originalPrice) : Math.round(numericPrice * 1.15),
+      originalPrice: resolvedMrp,
       stock: numericStock,
       inStock: numericStock > 0,
       tag: tag ? String(tag).trim() : "Clinic Remedy",
@@ -56,7 +105,9 @@ export const addMedicine = async (req, res) => {
         image && String(image).trim()
           ? String(image).trim()
           : "https://images.unsplash.com/photo-1584308666744-24d5c474f2ae?auto=format&fit=crop&w=400&q=80",
-      description: description ? String(description).trim() : "Classical homeopathic formulation prepared at Dr. Rashi's Clinic.",
+      description: description
+        ? String(description).trim()
+        : "Classical homeopathic formulation prepared at Dr. Rashi's Clinic.",
     });
 
     const saved = await newMedicine.save();
@@ -71,20 +122,12 @@ export const addMedicine = async (req, res) => {
 // @access  Doctor
 export const updateMedicine = async (req, res) => {
   try {
-    const { name, category, price, originalPrice, stock, inStock, tag, image, description } = req.body || {};
+    const { name, category, price, originalPrice, stock, inStock, tag, image, description } =
+      req.body || {};
 
-    if (price !== undefined) {
-      const numericPrice = Number(price);
-      if (!Number.isFinite(numericPrice) || numericPrice <= 0) {
-        return res.status(400).json({ message: "Price must be a positive number." });
-      }
-    }
-
-    if (stock !== undefined) {
-      const numericStock = Number(stock);
-      if (!Number.isFinite(numericStock) || numericStock < 0) {
-        return res.status(400).json({ message: "Stock cannot be negative." });
-      }
+    const check = validateMedicineFields({ price, originalPrice, stock, requirePrice: false });
+    if (!check.ok) {
+      return res.status(400).json({ message: check.message });
     }
 
     const medicine = await findDocByIdOrCode(Medicine, req.params.id);
@@ -92,18 +135,27 @@ export const updateMedicine = async (req, res) => {
       return res.status(404).json({ message: "Remedy not found" });
     }
 
+    const nextPrice = price !== undefined ? Math.round(Number(price)) : medicine.price;
+    const hasIncomingMrp =
+      originalPrice !== undefined && originalPrice !== null && originalPrice !== "";
+    const nextMrp = hasIncomingMrp
+      ? Math.round(Number(originalPrice))
+      : originalPrice === ""
+        ? nextPrice
+        : medicine.originalPrice;
+
+    if (nextMrp && nextMrp < nextPrice) {
+      return res.status(400).json({
+        message: "MRP / Original price cannot be less than Selling price.",
+      });
+    }
+
     if (name !== undefined && String(name).trim()) medicine.name = String(name).trim();
     if (category !== undefined) medicine.category = category;
-    if (price !== undefined) {
-      medicine.price = Number(price);
-      if (originalPrice === undefined && (!medicine.originalPrice || medicine.originalPrice < medicine.price)) {
-        medicine.originalPrice = Math.round(medicine.price * 1.15);
-      }
-    }
-    if (originalPrice !== undefined && Number(originalPrice) > 0) {
-      medicine.originalPrice = Number(originalPrice);
-    }
-    if (stock !== undefined) {
+    medicine.price = nextPrice;
+    if (nextMrp !== undefined) medicine.originalPrice = nextMrp;
+
+    if (stock !== undefined && stock !== "") {
       medicine.stock = Number(stock);
       if (typeof inStock !== "boolean") {
         medicine.inStock = medicine.stock > 0;

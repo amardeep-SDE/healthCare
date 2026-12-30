@@ -13,7 +13,7 @@ import { placeOrder, updateOrderStatus } from "../controllers/orderController.js
 import { isDoctorUser, isPatientOwner, buildPatientScopeQuery } from "../utils/ownershipHelper.js";
 import { formatPatientCaseRecord } from "../utils/patientCaseHelper.js";
 import { createPatientCase } from "../controllers/patientCaseController.js";
-import { updateMedicine } from "../controllers/medicineController.js";
+import { addMedicine, updateMedicine } from "../controllers/medicineController.js";
 import { forgotPassword, resetPassword } from "../controllers/authController.js";
 
 import orderRoutes from "../routes/orderRoutes.js";
@@ -286,10 +286,35 @@ test("patientCaseHelper formats EMR aliases and validates required createPatient
   assert.equal(badCaseRes.statusCode, 400);
 });
 
-test("updateMedicine validates positive price and non-negative stock", async () => {
+test("addMedicine and updateMedicine reject negative values, decimal stock, and MRP < selling price", async () => {
+  const negPriceRes = createMockRes();
+  await addMedicine({ body: { name: "Kit", category: "Care Kits", price: -50 } }, negPriceRes);
+  assert.equal(negPriceRes.statusCode, 400);
+
+  const mrpBelowSellingRes = createMockRes();
+  await addMedicine(
+    { body: { name: "Kit", category: "Care Kits", price: 450, originalPrice: 300, stock: 10 } },
+    mrpBelowSellingRes
+  );
+  assert.equal(mrpBelowSellingRes.statusCode, 400);
+
+  const decimalStockRes = createMockRes();
+  await addMedicine(
+    { body: { name: "Kit", category: "Care Kits", price: 300, stock: 2.5 } },
+    decimalStockRes
+  );
+  assert.equal(decimalStockRes.statusCode, 400);
+
   const badPriceRes = createMockRes();
   await updateMedicine({ params: { id: "med1" }, body: { price: -10 } }, badPriceRes);
   assert.equal(badPriceRes.statusCode, 400);
+
+  const badMrpUpdateRes = createMockRes();
+  await updateMedicine(
+    { params: { id: "med1" }, body: { price: 500, originalPrice: 400 } },
+    badMrpUpdateRes
+  );
+  assert.equal(badMrpUpdateRes.statusCode, 400);
 
   const badStockRes = createMockRes();
   await updateMedicine({ params: { id: "med1" }, body: { stock: -5 } }, badStockRes);

@@ -26,6 +26,10 @@ const FALLBACK_REMEDY_IMAGE =
 // Memoized Product Card
 const ProductCard = memo(({ product, onAddToCart }) => {
   const isOutOfStock = product.inStock === false || Number(product.stock ?? 30) <= 0;
+  const hasDiscount = Number(product.originalPrice) > Number(product.price);
+  const discountPercent = hasDiscount
+    ? Math.round(((Number(product.originalPrice) - Number(product.price)) / Number(product.originalPrice)) * 100)
+    : 0;
 
   return (
     <div className="bg-white dark:bg-gray-800 rounded-3xl p-5 border border-gray-100 dark:border-gray-700 shadow-sm hover:shadow-xl transition-all duration-300 flex flex-col justify-between group">
@@ -45,10 +49,16 @@ const ProductCard = memo(({ product, onAddToCart }) => {
           <span className="absolute top-2.5 left-2.5 px-2.5 py-1 rounded-full text-[10px] font-bold bg-white/90 dark:bg-gray-900/90 text-indigo-700 dark:text-indigo-300 shadow-sm">
             {product.tag}
           </span>
-          {isOutOfStock && (
+          {isOutOfStock ? (
             <span className="absolute top-2.5 right-2.5 px-2.5 py-1 rounded-full text-[10px] font-bold bg-rose-600 text-white shadow-sm">
               Out of Stock
             </span>
+          ) : (
+            hasDiscount && (
+              <span className="absolute top-2.5 right-2.5 px-2.5 py-1 rounded-full text-[10px] font-bold bg-emerald-600 text-white shadow-sm">
+                {discountPercent}% OFF
+              </span>
+            )
           )}
         </div>
 
@@ -69,9 +79,11 @@ const ProductCard = memo(({ product, onAddToCart }) => {
 
       <div className="mt-5 pt-4 border-t border-gray-100 dark:border-gray-700 flex items-center justify-between">
         <div>
-          <span className="text-xs text-gray-400 line-through mr-1.5">
-            {formatCurrency(product.originalPrice)}
-          </span>
+          {hasDiscount && (
+            <span className="text-xs text-gray-400 line-through mr-1.5">
+              {formatCurrency(product.originalPrice)}
+            </span>
+          )}
           <span className="text-lg font-black text-indigo-600 dark:text-indigo-400">
             {formatCurrency(product.price)}
           </span>

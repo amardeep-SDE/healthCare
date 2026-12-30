@@ -1,5 +1,6 @@
 // src/views/doctor/DoctorPatientsDirectory.jsx
 import React, { useState, useMemo, useCallback, memo } from "react";
+import { useForm } from "react-hook-form";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   FiSearch,
@@ -27,6 +28,7 @@ import {
 import { useDebounce } from "../../hooks/useDebounce";
 import { PrescriptionPadModal } from "./PrescriptionPadModal";
 import { Modal } from "../../components/common/Modal";
+import { FieldError } from "../../components/common/FieldError";
 
 const PatientAvatar = ({ avatar, name, sizeClass = "w-14 h-14", borderClass = "border-2 border-indigo-100 dark:border-indigo-900" }) => {
   if (avatar) {
@@ -290,29 +292,32 @@ export const DoctorPatientsDirectory = () => {
   const debouncedSearch = useDebounce(searchQuery, 300);
   const [filterStatus, setFilterStatus] = useState("All");
   const [isNewCaseOpen, setIsNewCaseOpen] = useState(false);
-  const [newCaseForm, setNewCaseForm] = useState({
-    patientName: "",
-    patientPhone: "",
-    primaryCondition: "",
-    currentRemedy: "",
-    treatmentStatus: "Active Treatment",
-    doctorNotes: "",
-  });
 
-  const handleCreateCase = async (e) => {
-    e.preventDefault();
-    if (!newCaseForm.patientName.trim() || !newCaseForm.patientPhone.trim() || !newCaseForm.primaryCondition.trim()) {
-      return;
-    }
-    await createCaseMutation.mutateAsync(newCaseForm);
-    setNewCaseForm({
+  const {
+    register: registerCase,
+    handleSubmit: handleCaseSubmit,
+    reset: resetCaseForm,
+    formState: { errors: caseErrors },
+  } = useForm({
+    mode: "onTouched",
+    defaultValues: {
       patientName: "",
       patientPhone: "",
       primaryCondition: "",
       currentRemedy: "",
       treatmentStatus: "Active Treatment",
       doctorNotes: "",
+    },
+  });
+
+  const handleCreateCase = async (values) => {
+    await createCaseMutation.mutateAsync({
+      ...values,
+      patientName: values.patientName.trim(),
+      patientPhone: values.patientPhone.trim(),
+      primaryCondition: values.primaryCondition.trim(),
     });
+    resetCaseForm();
     setIsNewCaseOpen(false);
   };
 
@@ -539,7 +544,7 @@ export const DoctorPatientsDirectory = () => {
         title="Add New Patient Case Record"
         maxWidth="max-w-lg"
       >
-        <form onSubmit={handleCreateCase} className="space-y-4">
+        <form noValidate onSubmit={handleCaseSubmit(handleCreateCase)} className="space-y-4">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <label className="block text-xs font-bold text-gray-600 dark:text-gray-300 mb-1">
@@ -547,12 +552,16 @@ export const DoctorPatientsDirectory = () => {
               </label>
               <input
                 type="text"
-                required
-                value={newCaseForm.patientName}
-                onChange={(e) => setNewCaseForm((prev) => ({ ...prev, patientName: e.target.value }))}
                 placeholder="Full Name"
-                className="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 text-sm dark:text-white outline-none focus:ring-2 focus:ring-indigo-500"
+                {...registerCase("patientName", {
+                  required: "Patient name is required.",
+                  validate: (v) => v.trim().length >= 2 || "Enter at least 2 characters.",
+                })}
+                className={`w-full px-3.5 py-2.5 rounded-xl border ${
+                  caseErrors.patientName ? "border-rose-400" : "border-gray-200 dark:border-gray-700"
+                } bg-gray-50 dark:bg-gray-800 text-sm dark:text-white outline-none focus:ring-2 focus:ring-indigo-500`}
               />
+              <FieldError message={caseErrors.patientName?.message} />
             </div>
             <div>
               <label className="block text-xs font-bold text-gray-600 dark:text-gray-300 mb-1">
@@ -560,12 +569,17 @@ export const DoctorPatientsDirectory = () => {
               </label>
               <input
                 type="tel"
-                required
-                value={newCaseForm.patientPhone}
-                onChange={(e) => setNewCaseForm((prev) => ({ ...prev, patientPhone: e.target.value }))}
                 placeholder="+91 98765 43210"
-                className="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 text-sm dark:text-white outline-none focus:ring-2 focus:ring-indigo-500"
+                {...registerCase("patientPhone", {
+                  required: "Phone number is required.",
+                  validate: (v) =>
+                    v.replace(/\D/g, "").length >= 10 || "Enter a valid 10-digit phone number.",
+                })}
+                className={`w-full px-3.5 py-2.5 rounded-xl border ${
+                  caseErrors.patientPhone ? "border-rose-400" : "border-gray-200 dark:border-gray-700"
+                } bg-gray-50 dark:bg-gray-800 text-sm dark:text-white outline-none focus:ring-2 focus:ring-indigo-500`}
               />
+              <FieldError message={caseErrors.patientPhone?.message} />
             </div>
           </div>
 
@@ -575,12 +589,18 @@ export const DoctorPatientsDirectory = () => {
             </label>
             <input
               type="text"
-              required
-              value={newCaseForm.primaryCondition}
-              onChange={(e) => setNewCaseForm((prev) => ({ ...prev, primaryCondition: e.target.value }))}
               placeholder="e.g. Chronic Allergic Rhinitis / Skin Eczema"
-              className="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 text-sm dark:text-white outline-none focus:ring-2 focus:ring-indigo-500"
+              {...registerCase("primaryCondition", {
+                required: "Primary condition is required.",
+                validate: (v) => v.trim().length >= 3 || "Describe the primary condition.",
+              })}
+              className={`w-full px-3.5 py-2.5 rounded-xl border ${
+                caseErrors.primaryCondition
+                  ? "border-rose-400"
+                  : "border-gray-200 dark:border-gray-700"
+              } bg-gray-50 dark:bg-gray-800 text-sm dark:text-white outline-none focus:ring-2 focus:ring-indigo-500`}
             />
+            <FieldError message={caseErrors.primaryCondition?.message} />
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -590,9 +610,8 @@ export const DoctorPatientsDirectory = () => {
               </label>
               <input
                 type="text"
-                value={newCaseForm.currentRemedy}
-                onChange={(e) => setNewCaseForm((prev) => ({ ...prev, currentRemedy: e.target.value }))}
                 placeholder="e.g. Sulphur 200CH"
+                {...registerCase("currentRemedy")}
                 className="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 text-sm dark:text-white outline-none focus:ring-2 focus:ring-indigo-500"
               />
             </div>
@@ -601,8 +620,7 @@ export const DoctorPatientsDirectory = () => {
                 Treatment Status
               </label>
               <select
-                value={newCaseForm.treatmentStatus}
-                onChange={(e) => setNewCaseForm((prev) => ({ ...prev, treatmentStatus: e.target.value }))}
+                {...registerCase("treatmentStatus")}
                 className="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 text-sm dark:text-white outline-none focus:ring-2 focus:ring-indigo-500"
               >
                 <option value="Active Treatment">Active Treatment</option>
@@ -619,9 +637,8 @@ export const DoctorPatientsDirectory = () => {
             </label>
             <textarea
               rows={3}
-              value={newCaseForm.doctorNotes}
-              onChange={(e) => setNewCaseForm((prev) => ({ ...prev, doctorNotes: e.target.value }))}
               placeholder="Constitutional observations, modalities..."
+              {...registerCase("doctorNotes")}
               className="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 text-sm dark:text-white outline-none focus:ring-2 focus:ring-indigo-500"
             />
           </div>

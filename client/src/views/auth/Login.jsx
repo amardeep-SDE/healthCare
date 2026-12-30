@@ -1,39 +1,37 @@
 // src/views/auth/Login.jsx
 import React, { useState } from "react";
+import { useForm } from "react-hook-form";
 import { Link, useNavigate } from "react-router-dom";
 import { FiEye, FiEyeOff, FiShield } from "react-icons/fi";
 import { useAuthStore } from "../../store/useAuthStore";
 import { api } from "../../services/api";
+import { FieldError } from "../../components/common/FieldError";
 import toast from "react-hot-toast";
 
 const Login = () => {
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
-  const [loading, setLoading] = useState(false);
-  const [errors, setErrors] = useState({});
 
   const navigate = useNavigate();
   const { login } = useAuthStore();
 
-  const validate = () => {
-    const err = {};
-    if (!email) err.email = "Email is required";
-    else if (!/\S+@\S+\.\S+/.test(email)) err.email = "Enter a valid email";
+  const {
+    register,
+    handleSubmit,
+    formState: { errors, isSubmitting },
+  } = useForm({
+    mode: "onTouched",
+    defaultValues: {
+      email: "",
+      password: "",
+    },
+  });
 
-    if (!password) err.password = "Password is required";
-
-    setErrors(err);
-    return Object.keys(err).length === 0;
-  };
-
-  const handleSubmit = async (e) => {
-    e.preventDefault();
-    if (!validate()) return;
-
+  const onSubmit = async (values) => {
     try {
-      setLoading(true);
-      const userData = await api.loginUser({ email: email.trim(), password });
+      const userData = await api.loginUser({
+        email: values.email.trim(),
+        password: values.password,
+      });
       login(userData, userData.token);
 
       if (userData.role === "doctor") {
@@ -45,8 +43,6 @@ const Login = () => {
       }
     } catch (err) {
       toast.error(err?.message || "Invalid email or password");
-    } finally {
-      setLoading(false);
     }
   };
 
@@ -66,7 +62,7 @@ const Login = () => {
           </p>
         </div>
 
-        <form onSubmit={handleSubmit} className="space-y-4">
+        <form noValidate onSubmit={handleSubmit(onSubmit)} className="space-y-4">
           {/* Email */}
           <div>
             <label className="text-xs font-semibold text-gray-700 dark:text-gray-300">
@@ -74,13 +70,18 @@ const Login = () => {
             </label>
             <input
               type="email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
+              {...register("email", {
+                required: "Email is required",
+                pattern: {
+                  value: /^[^\s@]+@[^\s@]+\.[^\s@]+$/,
+                  message: "Enter a valid email address",
+                },
+              })}
               className={`w-full mt-1 px-4 py-2.5 rounded-xl border ${
-                errors.email ? "border-red-400" : "border-gray-200 dark:border-gray-700"
+                errors.email ? "border-rose-400" : "border-gray-200 dark:border-gray-700"
               } bg-white dark:bg-gray-900 text-sm dark:text-white focus:ring-2 focus:ring-indigo-500 outline-none`}
             />
-            {errors.email && <p className="text-red-500 text-xs mt-1">{errors.email}</p>}
+            <FieldError message={errors.email?.message} />
           </div>
 
           {/* Password */}
@@ -99,10 +100,11 @@ const Login = () => {
             <div className="relative mt-1">
               <input
                 type={showPassword ? "text" : "password"}
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
+                {...register("password", {
+                  required: "Password is required",
+                })}
                 className={`w-full px-4 py-2.5 rounded-xl border ${
-                  errors.password ? "border-red-400" : "border-gray-200 dark:border-gray-700"
+                  errors.password ? "border-rose-400" : "border-gray-200 dark:border-gray-700"
                 } bg-white dark:bg-gray-900 text-sm dark:text-white focus:ring-2 focus:ring-indigo-500 outline-none`}
               />
               <button
@@ -113,15 +115,15 @@ const Login = () => {
                 {showPassword ? <FiEyeOff /> : <FiEye />}
               </button>
             </div>
-            {errors.password && <p className="text-red-500 text-xs mt-1">{errors.password}</p>}
+            <FieldError message={errors.password?.message} />
           </div>
 
           <button
             type="submit"
-            disabled={loading}
+            disabled={isSubmitting}
             className="w-full py-3 rounded-xl bg-gradient-to-r from-indigo-600 to-purple-600 text-white font-bold text-sm shadow-lg shadow-indigo-600/30 hover:scale-[1.02] active:scale-95 transition disabled:opacity-50"
           >
-            {loading ? "Signing in..." : "Sign In to Clinic"}
+            {isSubmitting ? "Signing in..." : "Sign In to Clinic"}
           </button>
         </form>
 

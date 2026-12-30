@@ -1,49 +1,40 @@
 // src/views/auth/Register.jsx
 import React, { useState } from "react";
+import { useForm } from "react-hook-form";
 import { Link, useNavigate } from "react-router-dom";
-import { FiEye, FiEyeOff, FiUserPlus, FiPhone } from "react-icons/fi";
+import { FiEye, FiEyeOff, FiUserPlus } from "react-icons/fi";
 import { useAuthStore } from "../../store/useAuthStore";
 import { api } from "../../services/api";
+import { FieldError } from "../../components/common/FieldError";
 import toast from "react-hot-toast";
 
 const Register = () => {
-  const [form, setForm] = useState({
-    name: "",
-    email: "",
-    phone: "",
-    password: "",
-  });
   const [showPassword, setShowPassword] = useState(false);
-  const [errors, setErrors] = useState({});
-  const [loading, setLoading] = useState(false);
 
   const navigate = useNavigate();
   const { login } = useAuthStore();
 
-  const validate = () => {
-    const err = {};
-    if (!form.name.trim()) err.name = "Full name is required";
-    if (!form.email.trim()) err.email = "Email is required";
-    else if (!/\S+@\S+\.\S+/.test(form.email)) err.email = "Enter a valid email";
-    if (!form.phone.trim()) err.phone = "Phone number is required";
-    if (!form.password) err.password = "Password is required";
-    else if (form.password.length < 6) err.password = "Minimum 6 characters required";
+  const {
+    register,
+    handleSubmit,
+    formState: { errors, isSubmitting },
+  } = useForm({
+    mode: "onTouched",
+    defaultValues: {
+      name: "",
+      email: "",
+      phone: "",
+      password: "",
+    },
+  });
 
-    setErrors(err);
-    return Object.keys(err).length === 0;
-  };
-
-  const handleSubmit = async (e) => {
-    e.preventDefault();
-    if (!validate()) return;
-
+  const onSubmit = async (values) => {
     try {
-      setLoading(true);
       const createdUser = await api.registerUser({
-        name: form.name.trim(),
-        email: form.email.trim(),
-        phone: form.phone.trim(),
-        password: form.password,
+        name: values.name.trim(),
+        email: values.email.trim(),
+        phone: values.phone.trim(),
+        password: values.password,
       });
 
       login(createdUser, createdUser.token);
@@ -51,8 +42,6 @@ const Register = () => {
       navigate("/patient/dashboard");
     } catch (err) {
       toast.error(err?.message || "Failed to create account. Please try again.");
-    } finally {
-      setLoading(false);
     }
   };
 
@@ -71,7 +60,7 @@ const Register = () => {
           </p>
         </div>
 
-        <form onSubmit={handleSubmit} className="space-y-4">
+        <form noValidate onSubmit={handleSubmit(onSubmit)} className="space-y-4">
           <div>
             <label className="text-xs font-semibold text-gray-700 dark:text-gray-300">
               Full Name
@@ -79,12 +68,15 @@ const Register = () => {
             <input
               type="text"
               placeholder="Enter your full name"
-              value={form.name}
-              onChange={(e) => setForm({ ...form, name: e.target.value })}
-              className={`w-full mt-1 px-4 py-2.5 rounded-xl border ${errors.name ? "border-red-400" : "border-gray-200 dark:border-gray-700"
-                } bg-white dark:bg-gray-900 text-sm dark:text-white focus:ring-2 focus:ring-indigo-500 outline-none`}
+              {...register("name", {
+                required: "Full name is required",
+                validate: (v) => v.trim().length >= 2 || "Enter at least 2 characters",
+              })}
+              className={`w-full mt-1 px-4 py-2.5 rounded-xl border ${
+                errors.name ? "border-rose-400" : "border-gray-200 dark:border-gray-700"
+              } bg-white dark:bg-gray-900 text-sm dark:text-white focus:ring-2 focus:ring-indigo-500 outline-none`}
             />
-            {errors.name && <p className="text-red-500 text-xs mt-1">{errors.name}</p>}
+            <FieldError message={errors.name?.message} />
           </div>
 
           <div>
@@ -94,12 +86,18 @@ const Register = () => {
             <input
               type="email"
               placeholder="you@email.com"
-              value={form.email}
-              onChange={(e) => setForm({ ...form, email: e.target.value })}
-              className={`w-full mt-1 px-4 py-2.5 rounded-xl border ${errors.email ? "border-red-400" : "border-gray-200 dark:border-gray-700"
-                } bg-white dark:bg-gray-900 text-sm dark:text-white focus:ring-2 focus:ring-indigo-500 outline-none`}
+              {...register("email", {
+                required: "Email address is required",
+                pattern: {
+                  value: /^[^\s@]+@[^\s@]+\.[^\s@]+$/,
+                  message: "Enter a valid email address",
+                },
+              })}
+              className={`w-full mt-1 px-4 py-2.5 rounded-xl border ${
+                errors.email ? "border-rose-400" : "border-gray-200 dark:border-gray-700"
+              } bg-white dark:bg-gray-900 text-sm dark:text-white focus:ring-2 focus:ring-indigo-500 outline-none`}
             />
-            {errors.email && <p className="text-red-500 text-xs mt-1">{errors.email}</p>}
+            <FieldError message={errors.email?.message} />
           </div>
 
           <div>
@@ -109,12 +107,16 @@ const Register = () => {
             <input
               type="tel"
               placeholder="+91 98XXXXXXXX"
-              value={form.phone}
-              onChange={(e) => setForm({ ...form, phone: e.target.value })}
-              className={`w-full mt-1 px-4 py-2.5 rounded-xl border ${errors.phone ? "border-red-400" : "border-gray-200 dark:border-gray-700"
-                } bg-white dark:bg-gray-900 text-sm dark:text-white focus:ring-2 focus:ring-indigo-500 outline-none`}
+              {...register("phone", {
+                required: "Phone number is required",
+                validate: (v) =>
+                  v.replace(/\D/g, "").length >= 10 || "Enter a valid 10-digit phone number",
+              })}
+              className={`w-full mt-1 px-4 py-2.5 rounded-xl border ${
+                errors.phone ? "border-rose-400" : "border-gray-200 dark:border-gray-700"
+              } bg-white dark:bg-gray-900 text-sm dark:text-white focus:ring-2 focus:ring-indigo-500 outline-none`}
             />
-            {errors.phone && <p className="text-red-500 text-xs mt-1">{errors.phone}</p>}
+            <FieldError message={errors.phone?.message} />
           </div>
 
           <div>
@@ -125,10 +127,16 @@ const Register = () => {
               <input
                 type={showPassword ? "text" : "password"}
                 placeholder="Choose secure password"
-                value={form.password}
-                onChange={(e) => setForm({ ...form, password: e.target.value })}
-                className={`w-full px-4 py-2.5 rounded-xl border ${errors.password ? "border-red-400" : "border-gray-200 dark:border-gray-700"
-                  } bg-white dark:bg-gray-900 text-sm dark:text-white focus:ring-2 focus:ring-indigo-500 outline-none`}
+                {...register("password", {
+                  required: "Password is required",
+                  minLength: {
+                    value: 6,
+                    message: "Minimum 6 characters required",
+                  },
+                })}
+                className={`w-full px-4 py-2.5 rounded-xl border ${
+                  errors.password ? "border-rose-400" : "border-gray-200 dark:border-gray-700"
+                } bg-white dark:bg-gray-900 text-sm dark:text-white focus:ring-2 focus:ring-indigo-500 outline-none`}
               />
               <button
                 type="button"
@@ -138,15 +146,15 @@ const Register = () => {
                 {showPassword ? <FiEyeOff /> : <FiEye />}
               </button>
             </div>
-            {errors.password && <p className="text-red-500 text-xs mt-1">{errors.password}</p>}
+            <FieldError message={errors.password?.message} />
           </div>
 
           <button
             type="submit"
-            disabled={loading}
+            disabled={isSubmitting}
             className="w-full py-3 rounded-xl bg-gradient-to-r from-indigo-600 to-purple-600 text-white font-bold text-sm shadow-lg shadow-indigo-600/30 hover:scale-[1.02] active:scale-95 transition disabled:opacity-50 mt-2"
           >
-            {loading ? "Creating Account..." : "Create Patient Account"}
+            {isSubmitting ? "Creating Account..." : "Create Patient Account"}
           </button>
         </form>
 
