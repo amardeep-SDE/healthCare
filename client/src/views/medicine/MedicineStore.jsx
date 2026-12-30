@@ -25,6 +25,8 @@ const FALLBACK_REMEDY_IMAGE =
 
 // Memoized Product Card
 const ProductCard = memo(({ product, onAddToCart }) => {
+  const isOutOfStock = product.inStock === false || Number(product.stock ?? 30) <= 0;
+
   return (
     <div className="bg-white dark:bg-gray-800 rounded-3xl p-5 border border-gray-100 dark:border-gray-700 shadow-sm hover:shadow-xl transition-all duration-300 flex flex-col justify-between group">
       <div>
@@ -36,11 +38,18 @@ const ProductCard = memo(({ product, onAddToCart }) => {
               e.currentTarget.onerror = null;
               e.currentTarget.src = FALLBACK_REMEDY_IMAGE;
             }}
-            className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+            className={`w-full h-full object-cover transition-transform duration-500 ${
+              isOutOfStock ? "opacity-60 grayscale" : "group-hover:scale-105"
+            }`}
           />
           <span className="absolute top-2.5 left-2.5 px-2.5 py-1 rounded-full text-[10px] font-bold bg-white/90 dark:bg-gray-900/90 text-indigo-700 dark:text-indigo-300 shadow-sm">
             {product.tag}
           </span>
+          {isOutOfStock && (
+            <span className="absolute top-2.5 right-2.5 px-2.5 py-1 rounded-full text-[10px] font-bold bg-rose-600 text-white shadow-sm">
+              Out of Stock
+            </span>
+          )}
         </div>
 
         <div className="flex items-center gap-1 text-amber-500 text-xs mb-1">
@@ -69,10 +78,15 @@ const ProductCard = memo(({ product, onAddToCart }) => {
         </div>
 
         <button
+          disabled={isOutOfStock}
           onClick={() => onAddToCart(product)}
-          className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-md shadow-indigo-600/20 transition hover:scale-105 active:scale-95"
+          className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-bold shadow-md transition ${
+            isOutOfStock
+              ? "bg-gray-300 dark:bg-gray-700 text-gray-500 dark:text-gray-400 cursor-not-allowed shadow-none"
+              : "bg-indigo-600 hover:bg-indigo-700 text-white shadow-indigo-600/20 hover:scale-105 active:scale-95"
+          }`}
         >
-          <FiShoppingCart /> Add to Cart
+          <FiShoppingCart /> {isOutOfStock ? "Out of Stock" : "Add to Cart"}
         </button>
       </div>
     </div>
@@ -99,6 +113,10 @@ export const MedicineStore = () => {
     (product) => {
       if (isDoctor()) {
         toast.error("Doctor Admin mode active — switch to Patient mode to order medicines.");
+        return;
+      }
+      if (product.inStock === false || Number(product.stock ?? 30) <= 0) {
+        toast.error(`${product.name} is currently out of stock.`);
         return;
       }
       addToCart(product);

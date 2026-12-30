@@ -13,6 +13,7 @@ import { placeOrder, updateOrderStatus } from "../controllers/orderController.js
 import { isDoctorUser, isPatientOwner, buildPatientScopeQuery } from "../utils/ownershipHelper.js";
 import { formatPatientCaseRecord } from "../utils/patientCaseHelper.js";
 import { createPatientCase } from "../controllers/patientCaseController.js";
+import { updateMedicine } from "../controllers/medicineController.js";
 
 import orderRoutes from "../routes/orderRoutes.js";
 import medicineRoutes from "../routes/medicineRoutes.js";
@@ -169,6 +170,7 @@ test("protected routes register auth and doctorOnly middleware layers", () => {
   assert.ok(getMiddlewareNames(orderRoutes, "/all", "get").includes("doctorOnly"));
   assert.ok(getMiddlewareNames(orderRoutes, "/:id/status", "patch").includes("doctorOnly"));
   assert.ok(getMiddlewareNames(medicineRoutes, "/", "post").includes("doctorOnly"));
+  assert.ok(getMiddlewareNames(medicineRoutes, "/:id", "patch").includes("doctorOnly"));
   assert.ok(getMiddlewareNames(medicineRoutes, "/:id", "delete").includes("doctorOnly"));
   assert.ok(getMiddlewareNames(prescriptionRoutes, "/", "post").includes("doctorOnly"));
   assert.ok(getMiddlewareNames(patientRoutes, "/:id/notes", "patch").includes("doctorOnly"));
@@ -279,4 +281,14 @@ test("patientCaseHelper formats EMR aliases and validates required createPatient
   const badCaseRes = createMockRes();
   await createPatientCase({ body: { patientName: "Only Name" } }, badCaseRes);
   assert.equal(badCaseRes.statusCode, 400);
+});
+
+test("updateMedicine validates positive price and non-negative stock", async () => {
+  const badPriceRes = createMockRes();
+  await updateMedicine({ params: { id: "med1" }, body: { price: -10 } }, badPriceRes);
+  assert.equal(badPriceRes.statusCode, 400);
+
+  const badStockRes = createMockRes();
+  await updateMedicine({ params: { id: "med1" }, body: { stock: -5 } }, badStockRes);
+  assert.equal(badStockRes.statusCode, 400);
 });

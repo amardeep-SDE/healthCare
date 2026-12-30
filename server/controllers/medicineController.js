@@ -66,6 +66,66 @@ export const addMedicine = async (req, res) => {
   }
 };
 
+// @desc    Update remedy details or stock availability
+// @route   PATCH /api/medicines/:id
+// @access  Doctor
+export const updateMedicine = async (req, res) => {
+  try {
+    const { name, category, price, originalPrice, stock, inStock, tag, image, description } = req.body || {};
+
+    if (price !== undefined) {
+      const numericPrice = Number(price);
+      if (!Number.isFinite(numericPrice) || numericPrice <= 0) {
+        return res.status(400).json({ message: "Price must be a positive number." });
+      }
+    }
+
+    if (stock !== undefined) {
+      const numericStock = Number(stock);
+      if (!Number.isFinite(numericStock) || numericStock < 0) {
+        return res.status(400).json({ message: "Stock cannot be negative." });
+      }
+    }
+
+    const medicine = await findDocByIdOrCode(Medicine, req.params.id);
+    if (!medicine) {
+      return res.status(404).json({ message: "Remedy not found" });
+    }
+
+    if (name !== undefined && String(name).trim()) medicine.name = String(name).trim();
+    if (category !== undefined) medicine.category = category;
+    if (price !== undefined) {
+      medicine.price = Number(price);
+      if (originalPrice === undefined && (!medicine.originalPrice || medicine.originalPrice < medicine.price)) {
+        medicine.originalPrice = Math.round(medicine.price * 1.15);
+      }
+    }
+    if (originalPrice !== undefined && Number(originalPrice) > 0) {
+      medicine.originalPrice = Number(originalPrice);
+    }
+    if (stock !== undefined) {
+      medicine.stock = Number(stock);
+      if (typeof inStock !== "boolean") {
+        medicine.inStock = medicine.stock > 0;
+      }
+    }
+    if (typeof inStock === "boolean") {
+      medicine.inStock = inStock;
+      if (inStock && medicine.stock === 0 && stock === undefined) {
+        medicine.stock = 10;
+      }
+    }
+    if (tag !== undefined) medicine.tag = String(tag).trim() || "Clinic Remedy";
+    if (image !== undefined && String(image).trim()) medicine.image = String(image).trim();
+    if (description !== undefined) medicine.description = String(description).trim();
+
+    const updated = await medicine.save();
+    res.json(updated);
+  } catch (error) {
+    res.status(500).json({ message: error.message });
+  }
+};
+
 // @desc    Delete a remedy from dispensary
 // @route   DELETE /api/medicines/:id
 // @access  Doctor

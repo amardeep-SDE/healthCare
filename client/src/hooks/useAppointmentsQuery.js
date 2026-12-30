@@ -140,6 +140,22 @@ export const useDeleteMedicineMutation = () => {
   });
 };
 
+// 8d. Update Remedy Price / Stock / Details (Doctor Admin)
+export const useUpdateMedicineMutation = () => {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: api.updateMedicine,
+    onSuccess: (updated) => {
+      queryClient.invalidateQueries({ queryKey: QUERY_KEYS.MEDICINES });
+      toast.success(`${updated?.name || "Remedy"} updated in Dispensary!`);
+    },
+    onError: (err) => {
+      toast.error(err?.message || "Failed to update remedy");
+    },
+  });
+};
+
 // 9. Patients Directory Query (1000+ Patient Management for Dr. Rashi)
 export const usePatientsDirectoryQuery = () => {
   return useQuery({

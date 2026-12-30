@@ -371,6 +371,45 @@ export const api = {
     return { id };
   },
 
+  async updateMedicine({ id, ...updates }) {
+    try {
+      const headers = await getAuthHeaders({ "Content-Type": "application/json" });
+      const res = await fetch(`${API_BASE_URL}/medicines/${id}`, {
+        method: "PATCH",
+        headers,
+        body: JSON.stringify(updates),
+        signal: AbortSignal.timeout(5000),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (res.ok) {
+        const updated = { ...data, id: data._id || data.id };
+        const existing = getStoredData("hp_medicines_api", []);
+        setStoredData(
+          "hp_medicines_api",
+          existing.map((m) => ((m._id || m.id) === id ? updated : m))
+        );
+        return updated;
+      }
+      if (res.status >= 400 && res.status < 500) {
+        throw new Error(data.message || "Unable to update remedy");
+      }
+    } catch (err) {
+      if (
+        err.name !== "TypeError" &&
+        err.name !== "TimeoutError" &&
+        err.name !== "AbortError"
+      ) {
+        throw err;
+      }
+      console.warn("⚠️ Update medicine offline fallback:", err.message);
+    }
+
+    const existing = getStoredData("hp_medicines_api", []);
+    const nextList = existing.map((m) => ((m._id || m.id) === id ? { ...m, ...updates } : m));
+    setStoredData("hp_medicines_api", nextList);
+    return { id, ...updates };
+  },
+
   // ==========================================
   // 5. Patients Directory (For Dr. Rashi's EMR / 1000+ Patients)
   // ==========================================

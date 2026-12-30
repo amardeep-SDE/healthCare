@@ -12,6 +12,7 @@ import {
   FiPlus,
   FiX,
   FiTrash2,
+  FiEdit2,
 } from "react-icons/fi";
 import { FaPills, FaShippingFast } from "react-icons/fa";
 import {
@@ -19,6 +20,7 @@ import {
   useUpdateOrderStatusMutation,
   useMedicinesQuery,
   useAddMedicineMutation,
+  useUpdateMedicineMutation,
   useDeleteMedicineMutation,
 } from "../../hooks/useAppointmentsQuery";
 import { useDebounce } from "../../hooks/useDebounce";
@@ -50,12 +52,14 @@ export const DoctorOrdersManagement = () => {
   const { data: medicines = [] } = useMedicinesQuery();
   const updateStatusMutation = useUpdateOrderStatusMutation();
   const addMedicineMutation = useAddMedicineMutation();
+  const updateMedicineMutation = useUpdateMedicineMutation();
   const deleteMedicineMutation = useDeleteMedicineMutation();
 
   const [searchQuery, setSearchQuery] = useState("");
   const debouncedSearch = useDebounce(searchQuery, 300);
   const [filterStatus, setFilterStatus] = useState("All");
   const [isAddMedicineOpen, setIsAddMedicineOpen] = useState(false);
+  const [editingMedicineId, setEditingMedicineId] = useState(null);
   const [medicineForm, setMedicineForm] = useState(INITIAL_MEDICINE_FORM);
 
   const handleStatusChange = useCallback(
@@ -65,22 +69,63 @@ export const DoctorOrdersManagement = () => {
     [updateStatusMutation]
   );
 
+  const handleOpenAddForm = () => {
+    if (isAddMedicineOpen && !editingMedicineId) {
+      setIsAddMedicineOpen(false);
+      return;
+    }
+    setEditingMedicineId(null);
+    setMedicineForm(INITIAL_MEDICINE_FORM);
+    setIsAddMedicineOpen(true);
+  };
+
+  const handleStartEditMedicine = (med) => {
+    setEditingMedicineId(med.id);
+    setMedicineForm({
+      name: med.name || "",
+      category: med.category || "Care Kits",
+      price: String(med.price ?? ""),
+      originalPrice: med.originalPrice ? String(med.originalPrice) : "",
+      stock: String(med.stock ?? 30),
+      tag: med.tag || "Clinic Remedy",
+      image: med.image || "",
+      description: med.description || "",
+    });
+    setIsAddMedicineOpen(true);
+  };
+
+  const handleToggleStock = (med) => {
+    const currentlyInStock = med.inStock !== false && Number(med.stock ?? 30) > 0;
+    updateMedicineMutation.mutate({
+      id: med.id,
+      inStock: !currentlyInStock,
+    });
+  };
+
   const handleAddMedicineSubmit = async (e) => {
     e.preventDefault();
     if (!medicineForm.name.trim() || !medicineForm.price) return;
 
-    await addMedicineMutation.mutateAsync({
+    const payload = {
       name: medicineForm.name.trim(),
       category: medicineForm.category,
       price: Number(medicineForm.price),
       originalPrice: medicineForm.originalPrice ? Number(medicineForm.originalPrice) : undefined,
-      stock: Number(medicineForm.stock || 25),
+      stock: Number(medicineForm.stock || 0),
+      inStock: Number(medicineForm.stock || 0) > 0,
       tag: medicineForm.tag.trim() || "Clinic Remedy",
       image: medicineForm.image.trim() || undefined,
       description: medicineForm.description.trim() || undefined,
-    });
+    };
+
+    if (editingMedicineId) {
+      await updateMedicineMutation.mutateAsync({ id: editingMedicineId, ...payload });
+    } else {
+      await addMedicineMutation.mutateAsync(payload);
+    }
 
     setMedicineForm(INITIAL_MEDICINE_FORM);
+    setEditingMedicineId(null);
     setIsAddMedicineOpen(false);
   };
 
@@ -128,16 +173,16 @@ export const DoctorOrdersManagement = () => {
 
             <button
               type="button"
-              onClick={() => setIsAddMedicineOpen((prev) => !prev)}
+              onClick={handleOpenAddForm}
               className="inline-flex items-center gap-2 px-5 py-3 rounded-2xl bg-emerald-500 hover:bg-emerald-600 text-white font-bold text-xs sm:text-sm shadow-lg shadow-emerald-600/30 transition hover:scale-105"
             >
-              {isAddMedicineOpen ? <FiX /> : <FiPlus />}
-              {isAddMedicineOpen ? "Close Inventory Form" : "Add Remedy to Dispensary"}
+              {isAddMedicineOpen && !editingMedicineId ? <FiX /> : <FiPlus />}
+              {isAddMedicineOpen && !editingMedicineId ? "Close Inventory Form" : "Add Remedy to Dispensary"}
             </button>
           </div>
         </div>
 
-        {/* Doctor Dispensary Inventory Form (POST /api/medicines) */}
+        {/* Doctor Dispensary Inventory Form (POST / PATCH /api/medicines) */}
         {isAddMedicineOpen && (
           <form
             onSubmit={handleAddMedicineSubmit}
@@ -146,10 +191,13 @@ export const DoctorOrdersManagement = () => {
             <div className="flex items-center justify-between">
               <div>
                 <h2 className="text-lg font-extrabold text-gray-900 dark:text-white flex items-center gap-2">
-                  <FaPills className="text-indigo-600" /> Add New Homeopathic Remedy to Store
+                  <FaPills className="text-indigo-600" />{" "}
+                  {editingMedicineId ? "Edit Dispensary Remedy" : "Add New Homeopathic Remedy to Store"}
                 </h2>
                 <p className="text-xs text-gray-500 dark:text-gray-400">
-                  Added remedies appear immediately in the live Patient Dispensary catalog.
+                  {editingMedicineId
+                    ? "Update price, stock count, or description for this live remedy."
+                    : "Added remedies appear immediately in the live Patient Dispensary catalog."}
                 </p>
               </div>
               <span className="text-xs font-bold px-3 py-1 rounded-full bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300">
@@ -274,60 +322,95 @@ export const DoctorOrdersManagement = () => {
             <div className="flex justify-end gap-3 pt-2">
               <button
                 type="button"
-                onClick={() => setIsAddMedicineOpen(false)}
+                onClick={() => {
+                  setEditingMedicineId(null);
+                  setMedicineForm(INITIAL_MEDICINE_FORM);
+                  setIsAddMedicineOpen(false);
+                }}
                 className="px-4 py-2 rounded-xl border border-gray-200 dark:border-gray-700 text-xs font-bold text-gray-600 dark:text-gray-300"
               >
                 Cancel
               </button>
               <button
                 type="submit"
-                disabled={addMedicineMutation.isPending}
+                disabled={addMedicineMutation.isPending || updateMedicineMutation.isPending}
                 className="inline-flex items-center gap-2 px-6 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-bold shadow-md disabled:opacity-50"
               >
                 <FiPlus />
-                {addMedicineMutation.isPending ? "Adding Remedy..." : "Publish to Dispensary"}
+                {editingMedicineId
+                  ? updateMedicineMutation.isPending
+                    ? "Saving Changes..."
+                    : "Save Changes"
+                  : addMedicineMutation.isPending
+                    ? "Adding Remedy..."
+                    : "Publish to Dispensary"}
               </button>
             </div>
           </form>
         )}
 
-        {/* Active Dispensary Inventory List (Admin Manage / Delete) */}
+        {/* Active Dispensary Inventory List (Admin Manage / Edit / Stock / Delete) */}
         {medicines.length > 0 && (
           <div className="bg-white dark:bg-gray-800 p-5 rounded-3xl border border-gray-100 dark:border-gray-700 shadow-sm space-y-3">
             <div className="flex items-center justify-between">
               <h3 className="text-sm font-extrabold text-gray-900 dark:text-white flex items-center gap-2">
                 <FaPills className="text-indigo-600" /> Published Dispensary Catalog ({medicines.length})
               </h3>
-              <span className="text-[11px] text-gray-400">Admin managed inventory</span>
+              <span className="text-[11px] text-gray-400">Edit price, stock, or delete</span>
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-              {medicines.map((med) => (
-                <div
-                  key={med.id}
-                  className="p-3 rounded-2xl bg-gray-50 dark:bg-gray-900/70 border border-gray-100 dark:border-gray-700 flex items-center justify-between gap-3"
-                >
-                  <div className="min-w-0">
-                    <p className="text-xs font-bold text-gray-900 dark:text-white truncate">
-                      {med.name}
-                    </p>
-                    <span className="text-[11px] text-gray-500 dark:text-gray-400 block">
-                      {med.category} • {formatCurrency(med.price)} • Stock: {med.stock ?? 30}
-                    </span>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      if (window.confirm(`Delete "${med.name}" from Dispensary?`)) {
-                        deleteMedicineMutation.mutate(med.id);
-                      }
-                    }}
-                    className="p-2 rounded-xl text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition shrink-0"
-                    title="Delete remedy"
+              {medicines.map((med) => {
+                const isAvailable = med.inStock !== false && Number(med.stock ?? 30) > 0;
+                return (
+                  <div
+                    key={med.id}
+                    className="p-3 rounded-2xl bg-gray-50 dark:bg-gray-900/70 border border-gray-100 dark:border-gray-700 flex items-center justify-between gap-2"
                   >
-                    <FiTrash2 size={15} />
-                  </button>
-                </div>
-              ))}
+                    <div className="min-w-0">
+                      <p className="text-xs font-bold text-gray-900 dark:text-white truncate">
+                        {med.name}
+                      </p>
+                      <span className="text-[11px] text-gray-500 dark:text-gray-400 block">
+                        {med.category} • {formatCurrency(med.price)} • Stock: {med.stock ?? 30}
+                      </span>
+                    </div>
+                    <div className="flex items-center gap-1 shrink-0">
+                      <button
+                        type="button"
+                        onClick={() => handleToggleStock(med)}
+                        className={`px-2 py-1 rounded-lg text-[10px] font-bold transition ${
+                          isAvailable
+                            ? "bg-emerald-100 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300"
+                            : "bg-rose-100 dark:bg-rose-950/50 text-rose-700 dark:text-rose-300"
+                        }`}
+                        title="Toggle stock availability"
+                      >
+                        {isAvailable ? "In Stock" : "Out"}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleStartEditMedicine(med)}
+                        className="p-2 rounded-xl text-indigo-600 hover:bg-indigo-50 dark:hover:bg-indigo-950/40 transition"
+                        title="Edit remedy"
+                      >
+                        <FiEdit2 size={14} />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (window.confirm(`Delete "${med.name}" from Dispensary?`)) {
+                            deleteMedicineMutation.mutate(med.id);
+                          }
+                        }}
+                        className="p-2 rounded-xl text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition"
+                        title="Delete remedy"
+                      >
+                        <FiTrash2 size={15} />
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
             </div>
           </div>
         )}

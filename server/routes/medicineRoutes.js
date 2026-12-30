@@ -1,11 +1,19 @@
 // routes/medicineRoutes.js
 import express from "express";
-import { getMedicines, addMedicine, deleteMedicine } from "../controllers/medicineController.js";
+import {
+  getMedicines,
+  addMedicine,
+  updateMedicine,
+  deleteMedicine,
+} from "../controllers/medicineController.js";
 import { protect, doctorOnly } from "../middleware/authMiddleware.js";
 
 const router = express.Router();
 
 router.route("/").get(getMedicines).post(protect, doctorOnly, addMedicine);
-router.delete("/:id", protect, doctorOnly, deleteMedicine);
+router
+  .route("/:id")
+  .patch(protect, doctorOnly, updateMedicine)
+  .delete(protect, doctorOnly, deleteMedicine);
 
 export default router;
