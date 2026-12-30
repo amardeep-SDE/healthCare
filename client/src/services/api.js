@@ -851,6 +851,48 @@ export const api = {
     }
   },
 
+  async forgotPassword({ email, phone }) {
+    try {
+      const res = await fetch(`${API_BASE_URL}/auth/forgot-password`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email, phone }),
+        signal: AbortSignal.timeout(8000),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        throw new Error(data.message || "Unable to verify account for password reset");
+      }
+      return data;
+    } catch (err) {
+      if (err.name === "TypeError" || err.name === "TimeoutError" || err.name === "AbortError") {
+        throw new Error("Clinic server is currently unreachable. Please try again shortly.");
+      }
+      throw err;
+    }
+  },
+
+  async resetPassword({ email, token, newPassword }) {
+    try {
+      const res = await fetch(`${API_BASE_URL}/auth/reset-password`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email, token, newPassword }),
+        signal: AbortSignal.timeout(8000),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        throw new Error(data.message || "Unable to reset password");
+      }
+      return data;
+    } catch (err) {
+      if (err.name === "TypeError" || err.name === "TimeoutError" || err.name === "AbortError") {
+        throw new Error("Clinic server is currently unreachable. Please try again shortly.");
+      }
+      throw err;
+    }
+  },
+
   async uploadClinicalFile(file) {
     const serverOrigin = API_BASE_URL.replace(/\/api\/?$/, "");
     try {

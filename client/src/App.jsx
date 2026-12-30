@@ -22,6 +22,7 @@ const PatientProfile = lazy(() => import("./views/patient/PatientProfile"));
 const ConsultationRoom = lazy(() => import("./views/consultation/ConsultationRoom"));
 const Login = lazy(() => import("./views/auth/Login"));
 const Register = lazy(() => import("./views/auth/Register"));
+const ForgotPassword = lazy(() => import("./views/auth/ForgotPassword"));
 const NotFound = lazy(() => import("./views/NotFound"));
 
 // Fast medical loader fallback
@@ -106,6 +107,10 @@ const appRouter = createBrowserRouter([
       {
         path: "/register",
         element: withSuspense(Register),
+      },
+      {
+        path: "/forgot-password",
+        element: withSuspense(ForgotPassword),
       },
       {
         path: "*",

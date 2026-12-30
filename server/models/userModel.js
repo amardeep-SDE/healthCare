@@ -24,6 +24,8 @@ const userSchema = new mongoose.Schema(
     weight: { type: Number, default: 58 }, // kg
     address: { type: String, default: "" },
     emergencyContact: { type: String, default: "" },
+    resetPasswordToken: { type: String },
+    resetPasswordExpires: { type: Date },
   },
   { timestamps: true }
 );

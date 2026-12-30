@@ -14,6 +14,7 @@ import { isDoctorUser, isPatientOwner, buildPatientScopeQuery } from "../utils/o
 import { formatPatientCaseRecord } from "../utils/patientCaseHelper.js";
 import { createPatientCase } from "../controllers/patientCaseController.js";
 import { updateMedicine } from "../controllers/medicineController.js";
+import { forgotPassword, resetPassword } from "../controllers/authController.js";
 
 import orderRoutes from "../routes/orderRoutes.js";
 import medicineRoutes from "../routes/medicineRoutes.js";
@@ -154,6 +155,8 @@ test("authRoutes exposes real auth endpoints without demo-session bypass", () =>
 
   assert.ok(paths.includes("/register"));
   assert.ok(paths.includes("/login"));
+  assert.ok(paths.includes("/forgot-password"));
+  assert.ok(paths.includes("/reset-password"));
   assert.ok(paths.includes("/profile"));
   assert.equal(paths.includes("/demo-session"), false);
 });
@@ -291,4 +294,17 @@ test("updateMedicine validates positive price and non-negative stock", async () 
   const badStockRes = createMockRes();
   await updateMedicine({ params: { id: "med1" }, body: { stock: -5 } }, badStockRes);
   assert.equal(badStockRes.statusCode, 400);
+});
+
+test("forgotPassword and resetPassword validate required inputs cleanly", async () => {
+  const missingEmailRes = createMockRes();
+  await forgotPassword({ body: {} }, missingEmailRes);
+  assert.equal(missingEmailRes.statusCode, 400);
+
+  const shortPasswordRes = createMockRes();
+  await resetPassword(
+    { body: { email: "pat@example.com", token: "abc", newPassword: "123" } },
+    shortPasswordRes
+  );
+  assert.equal(shortPasswordRes.statusCode, 400);
 });

@@ -85,9 +85,17 @@ const Login = () => {
 
           {/* Password */}
           <div>
-            <label className="text-xs font-semibold text-gray-700 dark:text-gray-300">
-              Password
-            </label>
+            <div className="flex items-center justify-between">
+              <label className="text-xs font-semibold text-gray-700 dark:text-gray-300">
+                Password
+              </label>
+              <Link
+                to="/forgot-password"
+                className="text-xs font-semibold text-indigo-600 dark:text-indigo-400 hover:underline"
+              >
+                Forgot password?
+              </Link>
+            </div>
             <div className="relative mt-1">
               <input
                 type={showPassword ? "text" : "password"}
