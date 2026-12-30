@@ -6,6 +6,14 @@ import { FiEye, FiEyeOff, FiUserPlus } from "react-icons/fi";
 import { useAuthStore } from "../../store/useAuthStore";
 import { api } from "../../services/api";
 import { FieldError } from "../../components/common/FieldError";
+import { PhoneField } from "../../components/common/PhoneField";
+import {
+  FIELD_LIMITS,
+  formatPhoneE164Like,
+  getEmailRules,
+  getNameRules,
+  getPasswordRules,
+} from "../../utils/formValidation";
 import toast from "react-hot-toast";
 
 const Register = () => {
@@ -16,6 +24,7 @@ const Register = () => {
 
   const {
     register,
+    control,
     handleSubmit,
     formState: { errors, isSubmitting },
   } = useForm({
@@ -33,7 +42,7 @@ const Register = () => {
       const createdUser = await api.registerUser({
         name: values.name.trim(),
         email: values.email.trim(),
-        phone: values.phone.trim(),
+        phone: formatPhoneE164Like(values.phone),
         password: values.password,
       });
 
@@ -67,11 +76,9 @@ const Register = () => {
             </label>
             <input
               type="text"
+              maxLength={FIELD_LIMITS.NAME_MAX}
               placeholder="Enter your full name"
-              {...register("name", {
-                required: "Full name is required",
-                validate: (v) => v.trim().length >= 2 || "Enter at least 2 characters",
-              })}
+              {...register("name", getNameRules())}
               className={`w-full mt-1 px-4 py-2.5 rounded-xl border ${
                 errors.name ? "border-rose-400" : "border-gray-200 dark:border-gray-700"
               } bg-white dark:bg-gray-900 text-sm dark:text-white focus:ring-2 focus:ring-indigo-500 outline-none`}
@@ -85,14 +92,9 @@ const Register = () => {
             </label>
             <input
               type="email"
+              maxLength={FIELD_LIMITS.EMAIL_MAX}
               placeholder="you@email.com"
-              {...register("email", {
-                required: "Email address is required",
-                pattern: {
-                  value: /^[^\s@]+@[^\s@]+\.[^\s@]+$/,
-                  message: "Enter a valid email address",
-                },
-              })}
+              {...register("email", getEmailRules())}
               className={`w-full mt-1 px-4 py-2.5 rounded-xl border ${
                 errors.email ? "border-rose-400" : "border-gray-200 dark:border-gray-700"
               } bg-white dark:bg-gray-900 text-sm dark:text-white focus:ring-2 focus:ring-indigo-500 outline-none`}
@@ -101,22 +103,10 @@ const Register = () => {
           </div>
 
           <div>
-            <label className="text-xs font-semibold text-gray-700 dark:text-gray-300">
+            <label className="text-xs font-semibold text-gray-700 dark:text-gray-300 block mb-1">
               WhatsApp Phone Number
             </label>
-            <input
-              type="tel"
-              placeholder="+91 98XXXXXXXX"
-              {...register("phone", {
-                required: "Phone number is required",
-                validate: (v) =>
-                  v.replace(/\D/g, "").length >= 10 || "Enter a valid 10-digit phone number",
-              })}
-              className={`w-full mt-1 px-4 py-2.5 rounded-xl border ${
-                errors.phone ? "border-rose-400" : "border-gray-200 dark:border-gray-700"
-              } bg-white dark:bg-gray-900 text-sm dark:text-white focus:ring-2 focus:ring-indigo-500 outline-none`}
-            />
-            <FieldError message={errors.phone?.message} />
+            <PhoneField name="phone" control={control} error={errors.phone?.message} />
           </div>
 
           <div>
@@ -126,14 +116,9 @@ const Register = () => {
             <div className="relative mt-1">
               <input
                 type={showPassword ? "text" : "password"}
-                placeholder="Choose secure password"
-                {...register("password", {
-                  required: "Password is required",
-                  minLength: {
-                    value: 6,
-                    message: "Minimum 6 characters required",
-                  },
-                })}
+                maxLength={FIELD_LIMITS.PASSWORD_MAX}
+                placeholder="Choose secure password (6–64 chars)"
+                {...register("password", getPasswordRules())}
                 className={`w-full px-4 py-2.5 rounded-xl border ${
                   errors.password ? "border-rose-400" : "border-gray-200 dark:border-gray-700"
                 } bg-white dark:bg-gray-900 text-sm dark:text-white focus:ring-2 focus:ring-indigo-500 outline-none`}

@@ -23,6 +23,14 @@ import { FaHeartbeat, FaNotesMedical, FaAllergies, FaVenusMars } from "react-ico
 import { useAuthStore } from "../../store/useAuthStore";
 import { api } from "../../services/api";
 import { FieldError } from "../../components/common/FieldError";
+import { PhoneField } from "../../components/common/PhoneField";
+import {
+  FIELD_LIMITS,
+  VALIDATION_ERRORS,
+  formatPhoneE164Like,
+  getEmailRules,
+  getNameRules,
+} from "../../utils/formValidation";
 import toast from "react-hot-toast";
 
 const API_BASE_URL = import.meta.env.VITE_API_URL || "http://localhost:5000/api";
@@ -76,6 +84,7 @@ export const PatientProfile = () => {
   // React Hook Form instances for Profile and Health Locker Upload
   const {
     register: registerProfile,
+    control: profileControl,
     handleSubmit: handleProfileSubmit,
     reset: resetProfileForm,
     formState: { errors: profileErrors },
@@ -262,7 +271,7 @@ export const PatientProfile = () => {
         ...profileData,
         ...values,
         name: values.name?.trim() || "",
-        phone: values.phone?.trim() || "",
+        phone: formatPhoneE164Like(values.phone),
         height: Number(values.height) || profileData.height,
         weight: Number(values.weight) || profileData.weight,
       };
@@ -511,11 +520,9 @@ export const PatientProfile = () => {
                 <label className="block text-gray-500 font-semibold mb-1">Full Name *</label>
                 <input
                   type="text"
+                  maxLength={FIELD_LIMITS.NAME_MAX}
                   disabled={!isEditing}
-                  {...registerProfile("name", {
-                    required: "Full name is required",
-                    validate: (v) => v.trim().length >= 2 || "Enter at least 2 characters",
-                  })}
+                  {...registerProfile("name", getNameRules())}
                   className={`w-full px-4 py-2.5 rounded-xl border ${
                     profileErrors.name ? "border-rose-400" : "border-gray-200 dark:border-gray-700"
                   } bg-gray-50 dark:bg-gray-900 dark:text-white disabled:opacity-75 outline-none`}
@@ -527,13 +534,9 @@ export const PatientProfile = () => {
                 <label className="block text-gray-500 font-semibold mb-1">Email Address</label>
                 <input
                   type="email"
+                  maxLength={FIELD_LIMITS.EMAIL_MAX}
                   disabled={!isEditing}
-                  {...registerProfile("email", {
-                    pattern: {
-                      value: /^[^\s@]+@[^\s@]+\.[^\s@]+$/,
-                      message: "Enter a valid email address",
-                    },
-                  })}
+                  {...registerProfile("email", getEmailRules({ required: false }))}
                   className={`w-full px-4 py-2.5 rounded-xl border ${
                     profileErrors.email ? "border-rose-400" : "border-gray-200 dark:border-gray-700"
                   } bg-gray-50 dark:bg-gray-900 dark:text-white disabled:opacity-75 outline-none`}
@@ -543,19 +546,12 @@ export const PatientProfile = () => {
 
               <div>
                 <label className="block text-gray-500 font-semibold mb-1">Phone / WhatsApp *</label>
-                <input
-                  type="tel"
+                <PhoneField
+                  name="phone"
+                  control={profileControl}
                   disabled={!isEditing}
-                  {...registerProfile("phone", {
-                    required: "Phone number is required",
-                    validate: (v) =>
-                      v.replace(/\D/g, "").length >= 10 || "Enter a valid 10-digit phone number",
-                  })}
-                  className={`w-full px-4 py-2.5 rounded-xl border ${
-                    profileErrors.phone ? "border-rose-400" : "border-gray-200 dark:border-gray-700"
-                  } bg-gray-50 dark:bg-gray-900 dark:text-white disabled:opacity-75 outline-none`}
+                  error={profileErrors.phone?.message}
                 />
-                <FieldError message={profileErrors.phone?.message} />
               </div>
 
               <div>
@@ -611,7 +607,7 @@ export const PatientProfile = () => {
                       const num = Number(v);
                       return (
                         (Number.isFinite(num) && num >= 30 && num <= 250) ||
-                        "Height must be between 30 and 250 cm"
+                        VALIDATION_ERRORS.HEIGHT_RANGE
                       );
                     },
                   })}
@@ -634,7 +630,7 @@ export const PatientProfile = () => {
                       const num = Number(v);
                       return (
                         (Number.isFinite(num) && num >= 2 && num <= 300) ||
-                        "Weight must be between 2 and 300 kg"
+                        VALIDATION_ERRORS.WEIGHT_RANGE
                       );
                     },
                   })}
@@ -649,10 +645,17 @@ export const PatientProfile = () => {
                 <label className="block text-gray-500 font-semibold mb-1">Emergency Contact</label>
                 <input
                   type="text"
+                  maxLength={FIELD_LIMITS.NAME_MAX}
                   disabled={!isEditing}
-                  {...registerProfile("emergencyContact")}
+                  {...registerProfile("emergencyContact", {
+                    maxLength: {
+                      value: FIELD_LIMITS.NAME_MAX,
+                      message: `Cannot exceed ${FIELD_LIMITS.NAME_MAX} characters`,
+                    },
+                  })}
                   className="w-full px-4 py-2.5 rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900 dark:text-white disabled:opacity-75 outline-none"
                 />
+                <FieldError message={profileErrors.emergencyContact?.message} />
               </div>
             </div>
 
@@ -662,10 +665,17 @@ export const PatientProfile = () => {
               </label>
               <textarea
                 rows={2}
+                maxLength={FIELD_LIMITS.NOTES_MAX}
                 disabled={!isEditing}
-                {...registerProfile("address")}
+                {...registerProfile("address", {
+                  maxLength: {
+                    value: FIELD_LIMITS.NOTES_MAX,
+                    message: VALIDATION_ERRORS.NOTES_MAX,
+                  },
+                })}
                 className="w-full p-3 rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900 text-xs sm:text-sm dark:text-white disabled:opacity-75 outline-none"
               />
+              <FieldError message={profileErrors.address?.message} />
             </div>
 
             {isEditing && (
@@ -805,10 +815,21 @@ export const PatientProfile = () => {
                   <div className="flex-1">
                     <input
                       type="text"
+                      maxLength={FIELD_LIMITS.TITLE_MAX}
                       placeholder="Document Title (e.g. Thyroid Panel Nov 2026)"
                       {...registerDoc("uploadTitle", {
-                        required: "Document title is required",
-                        validate: (v) => v.trim().length >= 3 || "Enter at least 3 characters",
+                        required: VALIDATION_ERRORS.REQUIRED_DOC_TITLE,
+                        minLength: {
+                          value: FIELD_LIMITS.TITLE_MIN,
+                          message: VALIDATION_ERRORS.DOC_TITLE_MIN,
+                        },
+                        maxLength: {
+                          value: FIELD_LIMITS.TITLE_MAX,
+                          message: VALIDATION_ERRORS.DOC_TITLE_MAX,
+                        },
+                        validate: (v) =>
+                          v.trim().length >= FIELD_LIMITS.TITLE_MIN ||
+                          VALIDATION_ERRORS.DOC_TITLE_MIN,
                       })}
                       className={`w-full px-4 py-2.5 rounded-xl border ${
                         docErrors.uploadTitle ? "border-rose-400" : "border-gray-200 dark:border-gray-700"

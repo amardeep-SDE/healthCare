@@ -29,6 +29,13 @@ import { useDebounce } from "../../hooks/useDebounce";
 import { PrescriptionPadModal } from "./PrescriptionPadModal";
 import { Modal } from "../../components/common/Modal";
 import { FieldError } from "../../components/common/FieldError";
+import { PhoneField } from "../../components/common/PhoneField";
+import {
+  FIELD_LIMITS,
+  VALIDATION_ERRORS,
+  formatPhoneE164Like,
+  getNameRules,
+} from "../../utils/formValidation";
 
 const PatientAvatar = ({ avatar, name, sizeClass = "w-14 h-14", borderClass = "border-2 border-indigo-100 dark:border-indigo-900" }) => {
   if (avatar) {
@@ -295,6 +302,7 @@ export const DoctorPatientsDirectory = () => {
 
   const {
     register: registerCase,
+    control: caseControl,
     handleSubmit: handleCaseSubmit,
     reset: resetCaseForm,
     formState: { errors: caseErrors },
@@ -314,7 +322,7 @@ export const DoctorPatientsDirectory = () => {
     await createCaseMutation.mutateAsync({
       ...values,
       patientName: values.patientName.trim(),
-      patientPhone: values.patientPhone.trim(),
+      patientPhone: formatPhoneE164Like(values.patientPhone),
       primaryCondition: values.primaryCondition.trim(),
     });
     resetCaseForm();
@@ -552,11 +560,9 @@ export const DoctorPatientsDirectory = () => {
               </label>
               <input
                 type="text"
+                maxLength={FIELD_LIMITS.NAME_MAX}
                 placeholder="Full Name"
-                {...registerCase("patientName", {
-                  required: "Patient name is required.",
-                  validate: (v) => v.trim().length >= 2 || "Enter at least 2 characters.",
-                })}
+                {...registerCase("patientName", getNameRules("Patient name is required."))}
                 className={`w-full px-3.5 py-2.5 rounded-xl border ${
                   caseErrors.patientName ? "border-rose-400" : "border-gray-200 dark:border-gray-700"
                 } bg-gray-50 dark:bg-gray-800 text-sm dark:text-white outline-none focus:ring-2 focus:ring-indigo-500`}
@@ -567,19 +573,11 @@ export const DoctorPatientsDirectory = () => {
               <label className="block text-xs font-bold text-gray-600 dark:text-gray-300 mb-1">
                 Phone Number *
               </label>
-              <input
-                type="tel"
-                placeholder="+91 98765 43210"
-                {...registerCase("patientPhone", {
-                  required: "Phone number is required.",
-                  validate: (v) =>
-                    v.replace(/\D/g, "").length >= 10 || "Enter a valid 10-digit phone number.",
-                })}
-                className={`w-full px-3.5 py-2.5 rounded-xl border ${
-                  caseErrors.patientPhone ? "border-rose-400" : "border-gray-200 dark:border-gray-700"
-                } bg-gray-50 dark:bg-gray-800 text-sm dark:text-white outline-none focus:ring-2 focus:ring-indigo-500`}
+              <PhoneField
+                name="patientPhone"
+                control={caseControl}
+                error={caseErrors.patientPhone?.message}
               />
-              <FieldError message={caseErrors.patientPhone?.message} />
             </div>
           </div>
 
@@ -589,10 +587,20 @@ export const DoctorPatientsDirectory = () => {
             </label>
             <input
               type="text"
+              maxLength={FIELD_LIMITS.CONDITION_MAX}
               placeholder="e.g. Chronic Allergic Rhinitis / Skin Eczema"
               {...registerCase("primaryCondition", {
-                required: "Primary condition is required.",
-                validate: (v) => v.trim().length >= 3 || "Describe the primary condition.",
+                required: VALIDATION_ERRORS.REQUIRED_CONDITION,
+                minLength: {
+                  value: FIELD_LIMITS.CONDITION_MIN,
+                  message: VALIDATION_ERRORS.CONDITION_MIN,
+                },
+                maxLength: {
+                  value: FIELD_LIMITS.CONDITION_MAX,
+                  message: VALIDATION_ERRORS.CONDITION_MAX,
+                },
+                validate: (v) =>
+                  v.trim().length >= FIELD_LIMITS.CONDITION_MIN || VALIDATION_ERRORS.CONDITION_MIN,
               })}
               className={`w-full px-3.5 py-2.5 rounded-xl border ${
                 caseErrors.primaryCondition
@@ -610,6 +618,7 @@ export const DoctorPatientsDirectory = () => {
               </label>
               <input
                 type="text"
+                maxLength={FIELD_LIMITS.TITLE_MAX}
                 placeholder="e.g. Sulphur 200CH"
                 {...registerCase("currentRemedy")}
                 className="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 text-sm dark:text-white outline-none focus:ring-2 focus:ring-indigo-500"
@@ -637,10 +646,17 @@ export const DoctorPatientsDirectory = () => {
             </label>
             <textarea
               rows={3}
+              maxLength={FIELD_LIMITS.NOTES_MAX}
               placeholder="Constitutional observations, modalities..."
-              {...registerCase("doctorNotes")}
+              {...registerCase("doctorNotes", {
+                maxLength: {
+                  value: FIELD_LIMITS.NOTES_MAX,
+                  message: VALIDATION_ERRORS.NOTES_MAX,
+                },
+              })}
               className="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 text-sm dark:text-white outline-none focus:ring-2 focus:ring-indigo-500"
             />
+            <FieldError message={caseErrors.doctorNotes?.message} />
           </div>
 
           <div className="flex justify-end gap-2 pt-2">

@@ -5,6 +5,7 @@ import { FiPlus, FiTrash2, FiSend } from "react-icons/fi";
 import { FaPills } from "react-icons/fa";
 import { Modal } from "../../components/common/Modal";
 import { FieldError } from "../../components/common/FieldError";
+import { FIELD_LIMITS, VALIDATION_ERRORS } from "../../utils/formValidation";
 import { useAddPrescriptionMutation } from "../../hooks/useAppointmentsQuery";
 
 const getDefaultFollowUpDate = () => {
@@ -92,10 +93,20 @@ export const PrescriptionPadModal = memo(({ isOpen, onClose, appointment }) => {
           </label>
           <input
             type="text"
+            maxLength={FIELD_LIMITS.CONDITION_MAX}
             placeholder="e.g. Chronic Eczema / Migraine / IBS"
             {...register("diagnosis", {
-              required: "Clinical diagnosis is required",
-              validate: (v) => v.trim().length >= 3 || "Enter a valid clinical diagnosis",
+              required: VALIDATION_ERRORS.REQUIRED_CONDITION,
+              minLength: {
+                value: FIELD_LIMITS.CONDITION_MIN,
+                message: VALIDATION_ERRORS.CONDITION_MIN,
+              },
+              maxLength: {
+                value: FIELD_LIMITS.CONDITION_MAX,
+                message: VALIDATION_ERRORS.CONDITION_MAX,
+              },
+              validate: (v) =>
+                v.trim().length >= FIELD_LIMITS.CONDITION_MIN || VALIDATION_ERRORS.CONDITION_MIN,
             })}
             className={`w-full px-4 py-2.5 rounded-xl border ${
               errors.diagnosis ? "border-rose-400" : "border-gray-200 dark:border-gray-700"
@@ -139,9 +150,14 @@ export const PrescriptionPadModal = memo(({ isOpen, onClose, appointment }) => {
                     <div>
                       <input
                         type="text"
+                        maxLength={FIELD_LIMITS.TITLE_MAX}
                         placeholder="Remedy Name (e.g. Nux Vomica)"
                         {...register(`medicines.${idx}.name`, {
-                          required: "Remedy name is required",
+                          required: VALIDATION_ERRORS.REQUIRED_REMEDY_NAME,
+                          maxLength: {
+                            value: FIELD_LIMITS.TITLE_MAX,
+                            message: VALIDATION_ERRORS.REMEDY_NAME_MAX,
+                          },
                         })}
                         className={`w-full px-3 py-2 rounded-lg border ${
                           rowErrors.name ? "border-rose-400" : "border-gray-200 dark:border-gray-700"
@@ -176,9 +192,14 @@ export const PrescriptionPadModal = memo(({ isOpen, onClose, appointment }) => {
                     <div>
                       <input
                         type="text"
+                        maxLength={FIELD_LIMITS.DOSAGE_MAX}
                         placeholder="Dosage (e.g. 4 pills morning & night)"
                         {...register(`medicines.${idx}.dosage`, {
-                          required: "Dosage instruction is required",
+                          required: VALIDATION_ERRORS.REQUIRED_DOSAGE,
+                          maxLength: {
+                            value: FIELD_LIMITS.DOSAGE_MAX,
+                            message: VALIDATION_ERRORS.DOSAGE_MAX,
+                          },
                         })}
                         className={`w-full px-3 py-2 rounded-lg border ${
                           rowErrors.dosage
@@ -191,6 +212,7 @@ export const PrescriptionPadModal = memo(({ isOpen, onClose, appointment }) => {
                     <div className="flex items-start gap-2">
                       <input
                         type="text"
+                        maxLength={FIELD_LIMITS.CONDITION_MAX}
                         placeholder="Special instructions (e.g. empty stomach)"
                         {...register(`medicines.${idx}.instructions`)}
                         className="w-full px-3 py-2 rounded-lg border border-gray-200 dark:border-gray-700 text-xs dark:bg-gray-900 dark:text-white"
@@ -219,9 +241,16 @@ export const PrescriptionPadModal = memo(({ isOpen, onClose, appointment }) => {
           </label>
           <textarea
             rows={2}
-            {...register("dietRules")}
+            maxLength={FIELD_LIMITS.NOTES_MAX}
+            {...register("dietRules", {
+              maxLength: {
+                value: FIELD_LIMITS.NOTES_MAX,
+                message: VALIDATION_ERRORS.NOTES_MAX,
+              },
+            })}
             className="w-full p-3 rounded-xl border border-gray-200 dark:border-gray-700 text-xs bg-white dark:bg-gray-800 dark:text-white outline-none"
           />
+          <FieldError message={errors.dietRules?.message} />
         </div>
 
         {/* Follow-up Date */}

@@ -6,6 +6,7 @@ import { FiEye, FiEyeOff, FiShield } from "react-icons/fi";
 import { useAuthStore } from "../../store/useAuthStore";
 import { api } from "../../services/api";
 import { FieldError } from "../../components/common/FieldError";
+import { FIELD_LIMITS, getEmailRules, getPasswordRules } from "../../utils/formValidation";
 import toast from "react-hot-toast";
 
 const Login = () => {
@@ -70,13 +71,8 @@ const Login = () => {
             </label>
             <input
               type="email"
-              {...register("email", {
-                required: "Email is required",
-                pattern: {
-                  value: /^[^\s@]+@[^\s@]+\.[^\s@]+$/,
-                  message: "Enter a valid email address",
-                },
-              })}
+              maxLength={FIELD_LIMITS.EMAIL_MAX}
+              {...register("email", getEmailRules())}
               className={`w-full mt-1 px-4 py-2.5 rounded-xl border ${
                 errors.email ? "border-rose-400" : "border-gray-200 dark:border-gray-700"
               } bg-white dark:bg-gray-900 text-sm dark:text-white focus:ring-2 focus:ring-indigo-500 outline-none`}
@@ -100,9 +96,8 @@ const Login = () => {
             <div className="relative mt-1">
               <input
                 type={showPassword ? "text" : "password"}
-                {...register("password", {
-                  required: "Password is required",
-                })}
+                maxLength={FIELD_LIMITS.PASSWORD_MAX}
+                {...register("password", getPasswordRules({ enforceLength: false }))}
                 className={`w-full px-4 py-2.5 rounded-xl border ${
                   errors.password ? "border-rose-400" : "border-gray-200 dark:border-gray-700"
                 } bg-white dark:bg-gray-900 text-sm dark:text-white focus:ring-2 focus:ring-indigo-500 outline-none`}

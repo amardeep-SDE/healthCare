@@ -29,6 +29,13 @@ import { initiateRazorpayPayment } from "../../utils/razorpayCheckout";
 import { downloadPaymentReceipt } from "../../utils/receiptDownload";
 import { CouponBox } from "../../components/common/CouponBox";
 import { FieldError } from "../../components/common/FieldError";
+import { PhoneField } from "../../components/common/PhoneField";
+import {
+  FIELD_LIMITS,
+  VALIDATION_ERRORS,
+  formatPhoneE164Like,
+  getNameRules,
+} from "../../utils/formValidation";
 import toast from "react-hot-toast";
 
 // Memoized Slot Button to prevent re-rendering all buttons on single slot click
@@ -87,6 +94,7 @@ export const AppointmentBooking = () => {
 
   const {
     register,
+    control,
     handleSubmit,
     formState: { errors },
   } = useForm({
@@ -157,7 +165,7 @@ export const AppointmentBooking = () => {
       ...prev,
       ...values,
       name: values.name.trim(),
-      phone: values.phone.trim(),
+      phone: formatPhoneE164Like(values.phone),
     }));
     setStep(3);
   };
@@ -671,11 +679,9 @@ export const AppointmentBooking = () => {
                       <FiUser className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400" />
                       <input
                         type="text"
+                        maxLength={FIELD_LIMITS.NAME_MAX}
                         placeholder="Enter patient's full name"
-                        {...register("name", {
-                          required: "Patient full name is required.",
-                          validate: (v) => v.trim().length >= 2 || "Enter at least 2 characters.",
-                        })}
+                        {...register("name", getNameRules())}
                         className={`w-full pl-10 pr-4 py-2.5 rounded-xl border ${
                           errors.name ? "border-rose-400" : "border-gray-200 dark:border-gray-700"
                         } bg-white dark:bg-gray-900 text-sm focus:ring-2 focus:ring-indigo-500 dark:text-white outline-none`}
@@ -688,23 +694,7 @@ export const AppointmentBooking = () => {
                     <label className="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">
                       WhatsApp Phone Number *
                     </label>
-                    <div className="relative">
-                      <FiPhone className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400" />
-                      <input
-                        type="tel"
-                        placeholder="+91 98XXXXXXXX"
-                        {...register("phone", {
-                          required: "WhatsApp phone number is required.",
-                          validate: (v) =>
-                            v.replace(/[^\d]/g, "").length >= 10 ||
-                            "Enter a valid 10-digit WhatsApp phone number.",
-                        })}
-                        className={`w-full pl-10 pr-4 py-2.5 rounded-xl border ${
-                          errors.phone ? "border-rose-400" : "border-gray-200 dark:border-gray-700"
-                        } bg-white dark:bg-gray-900 text-sm focus:ring-2 focus:ring-indigo-500 dark:text-white outline-none`}
-                      />
-                    </div>
-                    <FieldError message={errors.phone?.message} />
+                    <PhoneField name="phone" control={control} error={errors.phone?.message} />
                   </div>
 
                   <div>
@@ -723,7 +713,7 @@ export const AppointmentBooking = () => {
                             const num = Number(v);
                             return (
                               (Number.isFinite(num) && num >= 1 && num <= 120) ||
-                              "Age must be between 1 and 120"
+                              VALIDATION_ERRORS.AGE_RANGE
                             );
                           },
                         })}
@@ -749,10 +739,17 @@ export const AppointmentBooking = () => {
                     </label>
                     <input
                       type="text"
+                      maxLength={FIELD_LIMITS.DURATION_MAX}
                       placeholder="e.g. 2 months, 1 year"
-                      {...register("duration")}
+                      {...register("duration", {
+                        maxLength: {
+                          value: FIELD_LIMITS.DURATION_MAX,
+                          message: `Cannot exceed ${FIELD_LIMITS.DURATION_MAX} characters.`,
+                        },
+                      })}
                       className="w-full px-4 py-2.5 rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 text-sm dark:text-white outline-none"
                     />
+                    <FieldError message={errors.duration?.message} />
                   </div>
                 </div>
 
@@ -762,10 +759,17 @@ export const AppointmentBooking = () => {
                   </label>
                   <textarea
                     rows={3}
-                    {...register("symptoms")}
+                    maxLength={FIELD_LIMITS.NOTES_MAX}
+                    {...register("symptoms", {
+                      maxLength: {
+                        value: FIELD_LIMITS.NOTES_MAX,
+                        message: VALIDATION_ERRORS.NOTES_MAX,
+                      },
+                    })}
                     placeholder="Describe sensations, what makes it better or worse, previous treatments taken..."
                     className="w-full p-3.5 rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 text-sm dark:text-white outline-none focus:ring-2 focus:ring-indigo-500"
                   />
+                  <FieldError message={errors.symptoms?.message} />
                 </div>
 
                 <div className="flex flex-col-reverse sm:flex-row justify-between gap-3 pt-4 border-t border-gray-100 dark:border-gray-700">

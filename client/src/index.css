@@ -29,3 +29,67 @@ body {
 .footer-link:hover::after {
   width: 100%;
 }
+
+/* react-phone-input-2 Clinic Theme Integration */
+.clinic-phone-wrapper .react-tel-input .form-control {
+  width: 100%;
+  height: 42px;
+  border-radius: 0.75rem;
+  font-size: 0.875rem;
+  padding-left: 52px;
+  border-color: #e5e7eb;
+  background-color: #ffffff;
+  color: #111827;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.clinic-phone-wrapper.has-error .react-tel-input .form-control,
+.clinic-phone-wrapper.has-error .react-tel-input .flag-dropdown {
+  border-color: #fb7185;
+}
+
+.clinic-phone-wrapper .react-tel-input .form-control:focus {
+  border-color: #6366f1;
+  box-shadow: 0 0 0 2px rgba(99, 102, 241, 0.25);
+}
+
+.clinic-phone-wrapper .react-tel-input .flag-dropdown {
+  border-top-left-radius: 0.75rem;
+  border-bottom-left-radius: 0.75rem;
+  border-color: #e5e7eb;
+  background-color: #f9fafb;
+}
+
+.dark .clinic-phone-wrapper .react-tel-input .form-control {
+  background-color: #111827;
+  border-color: #374151;
+  color: #ffffff;
+}
+
+.dark .clinic-phone-wrapper .react-tel-input .flag-dropdown,
+.dark .clinic-phone-wrapper .react-tel-input .selected-flag:hover,
+.dark .clinic-phone-wrapper .react-tel-input .flag-dropdown.open .selected-flag {
+  background-color: #1f2937;
+  border-color: #374151;
+}
+
+.dark .clinic-phone-wrapper .react-tel-input .country-list {
+  background-color: #111827;
+  color: #f9fafb;
+  border: 1px solid #374151;
+}
+
+.dark .clinic-phone-wrapper .react-tel-input .country-list .country:hover,
+.dark .clinic-phone-wrapper .react-tel-input .country-list .country.highlight {
+  background-color: #1f2937;
+}
+
+.dark .clinic-phone-wrapper .react-tel-input .country-list .search {
+  background-color: #111827;
+}
+
+.dark .clinic-phone-wrapper .react-tel-input .country-list .search-box {
+  background-color: #1f2937;
+  color: #ffffff;
+  border-color: #374151;
+}

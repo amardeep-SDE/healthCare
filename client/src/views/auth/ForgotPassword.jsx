@@ -5,6 +5,14 @@ import { Link, useNavigate } from "react-router-dom";
 import { FiKey, FiEye, FiEyeOff, FiArrowLeft, FiCheckCircle } from "react-icons/fi";
 import { api } from "../../services/api";
 import { FieldError } from "../../components/common/FieldError";
+import { PhoneField } from "../../components/common/PhoneField";
+import {
+  FIELD_LIMITS,
+  VALIDATION_ERRORS,
+  formatPhoneE164Like,
+  getEmailRules,
+  getPasswordRules,
+} from "../../utils/formValidation";
 import toast from "react-hot-toast";
 
 const ForgotPassword = () => {
@@ -17,6 +25,7 @@ const ForgotPassword = () => {
 
   const {
     register: registerVerify,
+    control: verifyControl,
     handleSubmit: handleVerifySubmit,
     formState: { errors: verifyErrors, isSubmitting: isVerifying },
   } = useForm({
@@ -42,7 +51,7 @@ const ForgotPassword = () => {
       const cleanEmail = values.email.trim();
       const data = await api.forgotPassword({
         email: cleanEmail,
-        phone: values.phone.trim(),
+        phone: formatPhoneE164Like(values.phone),
       });
       setVerifiedEmail(cleanEmail);
       setMode(data.mode || "email");
@@ -83,7 +92,7 @@ const ForgotPassword = () => {
           <p className="text-xs sm:text-sm text-gray-500 dark:text-gray-400 mt-1">
             {step === "verify"
               ? "Verify your patient email & registered phone to reset access"
-              : "Choose a strong password (minimum 6 characters)"}
+              : "Choose a strong password (6–64 characters)"}
           </p>
         </div>
 
@@ -95,14 +104,9 @@ const ForgotPassword = () => {
               </label>
               <input
                 type="email"
+                maxLength={FIELD_LIMITS.EMAIL_MAX}
                 placeholder="patient@example.com"
-                {...registerVerify("email", {
-                  required: "Registered email address is required",
-                  pattern: {
-                    value: /^[^\s@]+@[^\s@]+\.[^\s@]+$/,
-                    message: "Enter a valid email address",
-                  },
-                })}
+                {...registerVerify("email", getEmailRules())}
                 className={`w-full mt-1 px-4 py-2.5 rounded-xl border ${
                   verifyErrors.email ? "border-rose-400" : "border-gray-200 dark:border-gray-700"
                 } bg-white dark:bg-gray-900 text-sm dark:text-white focus:ring-2 focus:ring-indigo-500 outline-none`}
@@ -111,22 +115,14 @@ const ForgotPassword = () => {
             </div>
 
             <div>
-              <label className="text-xs font-semibold text-gray-700 dark:text-gray-300">
+              <label className="text-xs font-semibold text-gray-700 dark:text-gray-300 block mb-1">
                 Registered Phone Number
               </label>
-              <input
-                type="tel"
-                placeholder="+91 98765 43210"
-                {...registerVerify("phone", {
-                  required: "Registered phone number is required",
-                  validate: (v) =>
-                    v.replace(/\D/g, "").length >= 10 || "Enter a valid 10-digit phone number",
-                })}
-                className={`w-full mt-1 px-4 py-2.5 rounded-xl border ${
-                  verifyErrors.phone ? "border-rose-400" : "border-gray-200 dark:border-gray-700"
-                } bg-white dark:bg-gray-900 text-sm dark:text-white focus:ring-2 focus:ring-indigo-500 outline-none`}
+              <PhoneField
+                name="phone"
+                control={verifyControl}
+                error={verifyErrors.phone?.message}
               />
-              <FieldError message={verifyErrors.phone?.message} />
             </div>
 
             <button
@@ -155,9 +151,11 @@ const ForgotPassword = () => {
                 </label>
                 <input
                   type="text"
+                  maxLength={64}
                   placeholder="Enter code from email"
                   {...registerReset("resetToken", {
-                    required: "Reset code is required",
+                    required: VALIDATION_ERRORS.REQUIRED_RESET_CODE,
+                    maxLength: { value: 64, message: VALIDATION_ERRORS.RESET_CODE_MAX },
                   })}
                   className={`w-full mt-1 px-4 py-2.5 rounded-xl border ${
                     resetErrors.resetToken
@@ -176,13 +174,8 @@ const ForgotPassword = () => {
               <div className="relative mt-1">
                 <input
                   type={showPassword ? "text" : "password"}
-                  {...registerReset("newPassword", {
-                    required: "New password is required",
-                    minLength: {
-                      value: 6,
-                      message: "Password must be at least 6 characters",
-                    },
-                  })}
+                  maxLength={FIELD_LIMITS.PASSWORD_MAX}
+                  {...registerReset("newPassword", getPasswordRules())}
                   className={`w-full px-4 py-2.5 rounded-xl border ${
                     resetErrors.newPassword
                       ? "border-rose-400"
@@ -206,9 +199,11 @@ const ForgotPassword = () => {
               </label>
               <input
                 type={showPassword ? "text" : "password"}
+                maxLength={FIELD_LIMITS.PASSWORD_MAX}
                 {...registerReset("confirmPassword", {
-                  required: "Please confirm your new password",
-                  validate: (val) => val === watchedNewPassword || "Passwords do not match",
+                  required: VALIDATION_ERRORS.REQUIRED_PASSWORD,
+                  validate: (val) =>
+                    val === watchedNewPassword || VALIDATION_ERRORS.PASSWORD_MISMATCH,
                 })}
                 className={`w-full mt-1 px-4 py-2.5 rounded-xl border ${
                   resetErrors.confirmPassword

@@ -15,6 +15,8 @@ import {
 } from "react-icons/fi";
 import { FaWhatsapp } from "react-icons/fa";
 import { FieldError } from "../components/common/FieldError";
+import { PhoneField } from "../components/common/PhoneField";
+import { FIELD_LIMITS, getNameRules, VALIDATION_ERRORS } from "../utils/formValidation";
 import toast from "react-hot-toast";
 
 const Contact = () => {
@@ -23,6 +25,7 @@ const Contact = () => {
 
   const {
     register,
+    control,
     handleSubmit,
     reset,
     formState: { errors },
@@ -179,13 +182,9 @@ const Contact = () => {
                 </label>
                 <input
                   type="text"
+                  maxLength={FIELD_LIMITS.NAME_MAX}
                   placeholder={isHi ? "पूरा नाम दर्ज करें" : "Enter your full name"}
-                  {...register("name", {
-                    required: isHi ? "कृपया अपना पूरा नाम दर्ज करें" : "Full name is required",
-                    validate: (v) =>
-                      v.trim().length >= 2 ||
-                      (isHi ? "कम से कम 2 अक्षर दर्ज करें" : "Enter at least 2 characters"),
-                  })}
+                  {...register("name", getNameRules(isHi ? "कृपया अपना पूरा नाम दर्ज करें" : undefined))}
                   className={`w-full px-4 py-2.5 rounded-xl border ${
                     errors.name ? "border-rose-400" : "border-gray-300 dark:border-slate-700"
                   } bg-gray-50 dark:bg-slate-900 text-gray-900 dark:text-white text-xs focus:ring-2 focus:ring-indigo-500 outline-none transition`}
@@ -197,22 +196,7 @@ const Contact = () => {
                 <label className="block text-xs font-bold text-gray-700 dark:text-gray-300 mb-1">
                   {isHi ? "फ़ोन नंबर *" : "Phone Number *"}
                 </label>
-                <input
-                  type="tel"
-                  placeholder="+91 98XXXXXXXX"
-                  {...register("phone", {
-                    required: isHi ? "फ़ोन नंबर आवश्यक है" : "Phone number is required",
-                    validate: (v) =>
-                      v.replace(/\D/g, "").length >= 10 ||
-                      (isHi
-                        ? "कृपया सही 10 अंकों का फ़ोन नंबर दर्ज करें"
-                        : "Enter a valid 10-digit phone number"),
-                  })}
-                  className={`w-full px-4 py-2.5 rounded-xl border ${
-                    errors.phone ? "border-rose-400" : "border-gray-300 dark:border-slate-700"
-                  } bg-gray-50 dark:bg-slate-900 text-gray-900 dark:text-white text-xs focus:ring-2 focus:ring-indigo-500 outline-none transition`}
-                />
-                <FieldError message={errors.phone?.message} />
+                <PhoneField name="phone" control={control} error={errors.phone?.message} />
               </div>
 
               <div>
@@ -221,14 +205,21 @@ const Contact = () => {
                 </label>
                 <textarea
                   rows="3"
+                  maxLength={FIELD_LIMITS.NOTES_MAX}
                   placeholder={
                     isHi
                       ? "अपनी त्वचा, बाल, पाचन या अन्य स्वास्थ्य समस्या का संक्षेप में वर्णन करें..."
                       : "Briefly describe your skin, gastric, or hair concerns..."
                   }
-                  {...register("message")}
+                  {...register("message", {
+                    maxLength: {
+                      value: FIELD_LIMITS.NOTES_MAX,
+                      message: VALIDATION_ERRORS.NOTES_MAX,
+                    },
+                  })}
                   className="w-full px-4 py-2 rounded-xl border border-gray-300 dark:border-slate-700 bg-gray-50 dark:bg-slate-900 text-gray-900 dark:text-white text-xs focus:ring-2 focus:ring-indigo-500 outline-none transition"
                 />
+                <FieldError message={errors.message?.message} />
               </div>
 
               <button

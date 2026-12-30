@@ -27,6 +27,7 @@ import {
 import { useDebounce } from "../../hooks/useDebounce";
 import { Badge } from "../../components/common/Badge";
 import { FieldError } from "../../components/common/FieldError";
+import { FIELD_LIMITS, VALIDATION_ERRORS } from "../../utils/formValidation";
 import { formatCurrency } from "../../utils/formatters";
 import toast from "react-hot-toast";
 
@@ -283,11 +284,20 @@ export const DoctorOrdersManagement = () => {
                 </label>
                 <input
                   type="text"
+                  maxLength={FIELD_LIMITS.TITLE_MAX}
                   placeholder="e.g. Graphites 200CH Eczema Care Kit"
                   {...register("name", {
-                    required: "Remedy / Kit name is required.",
+                    required: VALIDATION_ERRORS.REQUIRED_REMEDY_NAME,
+                    minLength: {
+                      value: FIELD_LIMITS.NAME_MIN,
+                      message: VALIDATION_ERRORS.NAME_MIN,
+                    },
+                    maxLength: {
+                      value: FIELD_LIMITS.TITLE_MAX,
+                      message: VALIDATION_ERRORS.REMEDY_NAME_MAX,
+                    },
                     validate: (val) =>
-                      val.trim().length >= 2 || "Enter at least 2 characters.",
+                      val.trim().length >= FIELD_LIMITS.NAME_MIN || VALIDATION_ERRORS.NAME_MIN,
                   })}
                   className={`w-full px-3.5 py-2.5 rounded-xl border ${
                     errors.name ? "border-rose-400" : "border-gray-200 dark:border-gray-700"
@@ -319,10 +329,17 @@ export const DoctorOrdersManagement = () => {
                 </label>
                 <input
                   type="text"
+                  maxLength={FIELD_LIMITS.TAG_MAX}
                   placeholder="e.g. Bestseller"
-                  {...register("tag")}
+                  {...register("tag", {
+                    maxLength: {
+                      value: FIELD_LIMITS.TAG_MAX,
+                      message: `Tag cannot exceed ${FIELD_LIMITS.TAG_MAX} characters.`,
+                    },
+                  })}
                   className="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900 dark:text-white outline-none"
                 />
+                <FieldError message={errors.tag?.message} />
               </div>
 
               <div>
@@ -331,22 +348,26 @@ export const DoctorOrdersManagement = () => {
                 </label>
                 <input
                   type="number"
-                  min="1"
+                  min={FIELD_LIMITS.PRICE_MIN}
+                  max={FIELD_LIMITS.PRICE_MAX}
                   step="1"
                   onKeyDown={blockInvalidNumberKeys(false)}
                   placeholder="350"
                   {...register("price", {
-                    required: "Selling price is required.",
+                    required: VALIDATION_ERRORS.REQUIRED_PRICE,
                     onChange: () => {
                       trigger("originalPrice");
                     },
                     validate: (val) => {
                       const num = Number(val);
-                      if (!Number.isFinite(num) || num < 1) {
-                        return "Selling price must be at least ₹1 (negative or 0 not allowed).";
+                      if (!Number.isFinite(num) || num < FIELD_LIMITS.PRICE_MIN) {
+                        return VALIDATION_ERRORS.PRICE_MIN;
                       }
                       if (!Number.isInteger(num)) {
-                        return "Selling price must be a whole number in ₹.";
+                        return VALIDATION_ERRORS.PRICE_INTEGER;
+                      }
+                      if (num > FIELD_LIMITS.PRICE_MAX) {
+                        return VALIDATION_ERRORS.PRICE_MAX;
                       }
                       return true;
                     },
@@ -364,7 +385,8 @@ export const DoctorOrdersManagement = () => {
                 </label>
                 <input
                   type="number"
-                  min="1"
+                  min={FIELD_LIMITS.PRICE_MIN}
+                  max={FIELD_LIMITS.PRICE_MAX}
                   step="1"
                   onKeyDown={blockInvalidNumberKeys(false)}
                   placeholder="420"
@@ -372,12 +394,15 @@ export const DoctorOrdersManagement = () => {
                     validate: (val) => {
                       if (val === "" || val === null || val === undefined) return true;
                       const mrp = Number(val);
-                      if (!Number.isFinite(mrp) || mrp < 1) {
-                        return "MRP / Actual price must be at least ₹1 (negative or 0 not allowed).";
+                      if (!Number.isFinite(mrp) || mrp < FIELD_LIMITS.PRICE_MIN) {
+                        return VALIDATION_ERRORS.MRP_MIN;
+                      }
+                      if (mrp > FIELD_LIMITS.PRICE_MAX) {
+                        return VALIDATION_ERRORS.PRICE_MAX;
                       }
                       const selling = Number(watchedPrice);
                       if (watchedPrice !== "" && Number.isFinite(selling) && mrp < selling) {
-                        return `MRP (₹${mrp}) cannot be less than Selling price (₹${selling}).`;
+                        return VALIDATION_ERRORS.MRP_BELOW_SELLING(mrp, selling);
                       }
                       return true;
                     },
@@ -395,15 +420,21 @@ export const DoctorOrdersManagement = () => {
                 </label>
                 <input
                   type="number"
-                  min="0"
+                  min={FIELD_LIMITS.STOCK_MIN}
+                  max={FIELD_LIMITS.STOCK_MAX}
                   step="1"
                   onKeyDown={blockInvalidNumberKeys(false)}
                   {...register("stock", {
                     validate: (val) => {
                       if (val === "" || val === null || val === undefined) return true;
                       const num = Number(val);
-                      if (!Number.isFinite(num) || !Number.isInteger(num) || num < 0) {
-                        return "Stock must be 0 or a positive whole number.";
+                      if (
+                        !Number.isFinite(num) ||
+                        !Number.isInteger(num) ||
+                        num < FIELD_LIMITS.STOCK_MIN ||
+                        num > FIELD_LIMITS.STOCK_MAX
+                      ) {
+                        return VALIDATION_ERRORS.STOCK_INVALID;
                       }
                       return true;
                     },
@@ -421,12 +452,17 @@ export const DoctorOrdersManagement = () => {
                 </label>
                 <input
                   type="url"
+                  maxLength={FIELD_LIMITS.URL_MAX}
                   placeholder="https://..."
                   {...register("image", {
+                    maxLength: {
+                      value: FIELD_LIMITS.URL_MAX,
+                      message: VALIDATION_ERRORS.URL_MAX,
+                    },
                     validate: (val) =>
                       !val?.trim() ||
                       /^https?:\/\/.+/i.test(val.trim()) ||
-                      "Enter a valid http:// or https:// image URL.",
+                      VALIDATION_ERRORS.INVALID_URL,
                   })}
                   className={`w-full px-3.5 py-2.5 rounded-xl border ${
                     errors.image ? "border-rose-400" : "border-gray-200 dark:border-gray-700"
@@ -489,10 +525,17 @@ export const DoctorOrdersManagement = () => {
               </label>
               <textarea
                 rows={2}
+                maxLength={FIELD_LIMITS.NOTES_MAX}
                 placeholder="Safe constitutional dilution prepared with German/SBL mother tinctures..."
-                {...register("description")}
+                {...register("description", {
+                  maxLength: {
+                    value: FIELD_LIMITS.NOTES_MAX,
+                    message: VALIDATION_ERRORS.NOTES_MAX,
+                  },
+                })}
                 className="w-full p-3 rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900 text-xs sm:text-sm dark:text-white outline-none"
               />
+              <FieldError message={errors.description?.message} />
             </div>
 
             <div className="flex justify-end gap-3 pt-2">
