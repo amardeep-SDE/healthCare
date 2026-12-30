@@ -12,7 +12,10 @@ export const getPatientsDirectory = async (req, res) => {
     const query = {};
 
     if (!isDoctorUser(req.user)) {
-      query.patient = req.user?._id || null;
+      if (!req.user?._id) {
+        return res.json({ patients: [], page: Number(page), totalPages: 0, totalPatients: 0 });
+      }
+      query.patient = req.user._id;
     }
 
     if (status && status !== "All") {

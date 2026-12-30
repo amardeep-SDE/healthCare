@@ -274,8 +274,10 @@ export const DoctorPatientsDirectory = () => {
   const handleOpenPrescription = useCallback((pat) => {
     setSelectedForRx({
       id: `DIR-${pat.id}`,
-      patientName: pat.name,
-      concern: pat.condition,
+      patientId: pat.patient,
+      patientCaseId: pat.id,
+      patientName: pat.name || pat.patientName,
+      concern: pat.condition || pat.primaryCondition,
     });
     setIsRxModalOpen(true);
   }, []);

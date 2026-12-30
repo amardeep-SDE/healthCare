@@ -32,7 +32,7 @@ export const isPatientOwner = (doc, user) => {
  */
 export const buildPatientScopeQuery = (user, { allowEmailFallback = false } = {}) => {
   if (isDoctorUser(user)) return {};
-  if (!user?._id) return { patient: null };
+  if (!user?._id) return { _id: null };
 
   if (allowEmailFallback && user.email) {
     const emailPattern = new RegExp(`^${escapeRegex(user.email.trim())}$`, "i");

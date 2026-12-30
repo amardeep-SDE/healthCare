@@ -10,6 +10,7 @@ import { protect, doctorOnly, optionalProtect } from "../middleware/authMiddlewa
 import authRoutes from "../routes/authRoutes.js";
 import { bookAppointment, updateAppointmentStatus } from "../controllers/appointmentController.js";
 import { placeOrder, updateOrderStatus } from "../controllers/orderController.js";
+import { isDoctorUser, isPatientOwner, buildPatientScopeQuery } from "../utils/ownershipHelper.js";
 
 import orderRoutes from "../routes/orderRoutes.js";
 import medicineRoutes from "../routes/medicineRoutes.js";
@@ -216,4 +217,41 @@ test("invalid status updates are rejected with 400", async () => {
   const orderStatusRes = createMockRes();
   await updateOrderStatus({ params: { id: "ORD-1" }, body: { status: "InvalidState" } }, orderStatusRes);
   assert.equal(orderStatusRes.statusCode, 400);
+});
+
+test("ownershipHelper isolates records per patient and permits doctor access", () => {
+  const doctorUser = { _id: "doc1", role: "doctor", email: "dr.rashi.homeopathy@gmail.com" };
+  const patientA = { _id: "patA", role: "patient", email: "a@example.com" };
+  const patientB = { _id: "patB", role: "patient", email: "b@example.com" };
+
+  const ownedByA = { patient: "patA", patientEmail: "a@example.com" };
+  const unownedGuest = { patient: null, patientEmail: "guest@example.com" };
+  const unownedAnonymous = { patient: null };
+
+  assert.equal(isDoctorUser(doctorUser), true);
+  assert.equal(isDoctorUser(patientA), false);
+
+  // Doctor can access all records
+  assert.equal(isPatientOwner(ownedByA, doctorUser), true);
+  assert.equal(isPatientOwner(unownedAnonymous, doctorUser), true);
+
+  // Patient A owns own record, Patient B is blocked
+  assert.equal(isPatientOwner(ownedByA, patientA), true);
+  assert.equal(isPatientOwner(ownedByA, patientB), false);
+
+  // Unowned guest records never leak to unrelated patients
+  assert.equal(isPatientOwner(unownedGuest, patientA), false);
+  assert.equal(isPatientOwner(unownedAnonymous, patientA), false);
+  assert.equal(
+    isPatientOwner({ patient: null, patientEmail: "A@Example.com" }, patientA),
+    true
+  );
+
+  // Scope queries isolate patient queries cleanly
+  assert.deepEqual(buildPatientScopeQuery(null), { _id: null });
+  assert.deepEqual(buildPatientScopeQuery(doctorUser), {});
+  assert.deepEqual(buildPatientScopeQuery(patientA), { patient: "patA" });
+  const scopedWithEmail = buildPatientScopeQuery(patientA, { allowEmailFallback: true });
+  assert.equal(Array.isArray(scopedWithEmail.$or), true);
+  assert.deepEqual(scopedWithEmail.$or[0], { patient: "patA" });
 });

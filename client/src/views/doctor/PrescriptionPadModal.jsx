@@ -58,6 +58,8 @@ export const PrescriptionPadModal = memo(({ isOpen, onClose, appointment }) => {
 
     const payload = {
       appointmentId: appointment?.id,
+      patientId: appointment?.patient || appointment?.patientId,
+      patientCaseId: appointment?.patientCaseId,
       patientName: appointment?.patientName || "Patient",
       diagnosis,
       medicines,
