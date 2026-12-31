@@ -15,10 +15,16 @@ import {
   FiActivity,
   FiPlus,
   FiShield,
+  FiPhoneCall,
 } from "react-icons/fi";
 import { FaUserMd, FaHospitalUser, FaPills } from "react-icons/fa";
 import { DOCTOR_INFO } from "../../data/homeopathyData";
-import { useAppointmentsQuery, useUpdateAppointmentMutation } from "../../hooks/useAppointmentsQuery";
+import {
+  useAppointmentsQuery,
+  useUpdateAppointmentMutation,
+  useInquiriesQuery,
+  useUpdateInquiryStatusMutation,
+} from "../../hooks/useAppointmentsQuery";
 import { useDebounce } from "../../hooks/useDebounce";
 import { Badge } from "../../components/common/Badge";
 import { PrescriptionPadModal } from "./PrescriptionPadModal";
@@ -104,7 +110,18 @@ export const DoctorDashboard = () => {
   const { i18n } = useTranslation();
   const isHi = i18n.language?.startsWith("hi");
   const { data: appointments = [], isLoading } = useAppointmentsQuery();
+  const { data: inquiries = [] } = useInquiriesQuery();
   const updateMutation = useUpdateAppointmentMutation();
+  const updateInquiryMutation = useUpdateInquiryStatusMutation();
+
+  const callbackRequests = useMemo(
+    () => inquiries.filter((inq) => inq.type !== "newsletter"),
+    [inquiries]
+  );
+  const newsletterCount = useMemo(
+    () => inquiries.filter((inq) => inq.type === "newsletter").length,
+    [inquiries]
+  );
 
   const [searchQuery, setSearchQuery] = useState("");
   const debouncedSearch = useDebounce(searchQuery, 300);
@@ -314,6 +331,60 @@ export const DoctorDashboard = () => {
             </div>
           )}
         </div>
+
+        {/* Patient Callback Requests & Subscribers */}
+        {(callbackRequests.length > 0 || newsletterCount > 0) && (
+          <div className="bg-white dark:bg-gray-800 rounded-3xl p-5 sm:p-6 border border-gray-100 dark:border-gray-700 shadow-sm space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h2 className="text-lg font-extrabold text-gray-900 dark:text-white flex items-center gap-2">
+                  <FiPhoneCall className="text-indigo-600" /> Callback & Clinic Inquiries ({callbackRequests.length})
+                </h2>
+                <p className="text-xs text-gray-500 dark:text-gray-400">
+                  Patients requesting callback from Contact form • {newsletterCount} Newsletter subscriber(s)
+                </p>
+              </div>
+            </div>
+
+            {callbackRequests.length > 0 && (
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                {callbackRequests.map((inq) => (
+                  <div
+                    key={inq._id}
+                    className="p-4 rounded-2xl bg-gray-50 dark:bg-gray-900/60 border border-gray-100 dark:border-gray-700 flex flex-col justify-between gap-3"
+                  >
+                    <div className="flex items-start justify-between gap-2">
+                      <div>
+                        <p className="text-sm font-bold text-gray-900 dark:text-white">{inq.name}</p>
+                        <p className="text-xs font-mono text-indigo-600 dark:text-indigo-400">{inq.phone}</p>
+                        {inq.message && (
+                          <p className="text-xs text-gray-600 dark:text-gray-300 mt-1.5 line-clamp-2">
+                            {inq.message}
+                          </p>
+                        )}
+                      </div>
+                      <Badge status={inq.status || "New"} />
+                    </div>
+
+                    <div className="flex items-center gap-2 pt-2 border-t border-gray-200/70 dark:border-gray-700/70">
+                      <select
+                        value={inq.status || "New"}
+                        onChange={(e) =>
+                          updateInquiryMutation.mutate({ id: inq._id, status: e.target.value })
+                        }
+                        className="px-3 py-1.5 rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 text-xs font-bold dark:text-white outline-none"
+                      >
+                        <option value="New">New</option>
+                        <option value="Contacted">Contacted</option>
+                        <option value="Resolved">Resolved</option>
+                      </select>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
       </div>
 
       {/* Prescription Pad Modal */}

@@ -16,7 +16,13 @@ import {
 import { FaWhatsapp } from "react-icons/fa";
 import { FieldError } from "../components/common/FieldError";
 import { PhoneField } from "../components/common/PhoneField";
-import { FIELD_LIMITS, getNameRules, VALIDATION_ERRORS } from "../utils/formValidation";
+import { api } from "../services/api";
+import {
+  FIELD_LIMITS,
+  VALIDATION_ERRORS,
+  formatPhoneE164Like,
+  getNameRules,
+} from "../utils/formValidation";
 import toast from "react-hot-toast";
 
 const Contact = () => {
@@ -28,19 +34,29 @@ const Contact = () => {
     control,
     handleSubmit,
     reset,
-    formState: { errors },
+    formState: { errors, isSubmitting },
   } = useForm({
     mode: "onTouched",
     defaultValues: { name: "", phone: "", message: "" },
   });
 
-  const onSubmit = () => {
-    toast.success(
-      isHi
-        ? "धन्यवाद! डॉ. राशी का क्लिनिक रिसेप्शन आपसे शीघ्र संपर्क करेगा।"
-        : "Thank you! Dr. Rashi's clinic reception will contact you shortly."
-    );
-    reset();
+  const onSubmit = async (values) => {
+    try {
+      await api.submitInquiry({
+        type: "callback",
+        name: values.name.trim(),
+        phone: formatPhoneE164Like(values.phone),
+        message: values.message?.trim() || "",
+      });
+      toast.success(
+        isHi
+          ? "धन्यवाद! डॉ. राशी का क्लिनिक रिसेप्शन आपसे शीघ्र संपर्क करेगा।"
+          : "Thank you! Dr. Rashi's clinic reception will contact you shortly."
+      );
+      reset();
+    } catch (err) {
+      toast.error(err?.message || "Unable to submit callback request.");
+    }
   };
 
   return (
@@ -224,9 +240,17 @@ const Contact = () => {
 
               <button
                 type="submit"
-                className="w-full py-3 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs flex items-center justify-center gap-2 shadow-lg shadow-indigo-500/20 transition hover:scale-[1.01]"
+                disabled={isSubmitting}
+                className="w-full py-3 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs flex items-center justify-center gap-2 shadow-lg shadow-indigo-500/20 transition hover:scale-[1.01] disabled:opacity-50"
               >
-                <FiSend /> {isHi ? "कॉलबैक का अनुरोध भेजें" : "Request Callback"}
+                <FiSend />{" "}
+                {isSubmitting
+                  ? isHi
+                    ? "भेजा जा रहा है..."
+                    : "Sending..."
+                  : isHi
+                    ? "कॉलबैक का अनुरोध भेजें"
+                    : "Request Callback"}
               </button>
             </form>
 

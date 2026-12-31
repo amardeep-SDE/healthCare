@@ -1074,4 +1074,72 @@ export const api = {
     setStoredData("hp_patient_documents", nextDocs);
     return { synced: false, documents: nextDocs };
   },
+
+  // ==========================================
+  // 11. Clinic Inquiries (Callbacks & Newsletter)
+  // ==========================================
+  async submitInquiry(payload) {
+    try {
+      const res = await fetch(`${API_BASE_URL}/inquiries`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+        signal: AbortSignal.timeout(6000),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (res.ok) return data;
+      if (res.status >= 400 && res.status < 500) {
+        throw new Error(data.message || "Unable to submit request.");
+      }
+    } catch (err) {
+      if (
+        err.name !== "TypeError" &&
+        err.name !== "TimeoutError" &&
+        err.name !== "AbortError"
+      ) {
+        throw err;
+      }
+      console.warn("⚠️ Inquiry submit offline fallback:", err.message);
+    }
+
+    return {
+      offline: true,
+      message:
+        payload?.type === "newsletter"
+          ? "Subscribed to Dr. Rashi's Holistic Care Tips!"
+          : "Thank you! Dr. Rashi's clinic reception will contact you shortly.",
+    };
+  },
+
+  async fetchInquiries() {
+    try {
+      const headers = await getAuthHeaders();
+      const res = await fetch(`${API_BASE_URL}/inquiries`, {
+        headers,
+        signal: AbortSignal.timeout(6000),
+      });
+      if (res.ok) {
+        const data = await res.json();
+        return Array.isArray(data) ? data : [];
+      }
+    } catch (err) {
+      console.warn("⚠️ Fetch inquiries skipped:", err.message);
+    }
+    return [];
+  },
+
+  async updateInquiryStatus({ id, status }) {
+    const headers = await getAuthHeaders({ "Content-Type": "application/json" });
+    const res = await fetch(`${API_BASE_URL}/inquiries/${id}/status`, {
+      method: "PATCH",
+      headers,
+      body: JSON.stringify({ status }),
+      signal: AbortSignal.timeout(6000),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      throw new Error(data.message || "Failed to update inquiry status");
+    }
+    return data;
+  },
 };

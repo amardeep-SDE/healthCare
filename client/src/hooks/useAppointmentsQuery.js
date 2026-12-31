@@ -11,6 +11,7 @@ export const QUERY_KEYS = {
   PATIENTS_DIRECTORY: ["patients_directory"],
   DOCTOR_ORDERS: ["doctor_orders"],
   MY_ORDERS: ["my_orders"],
+  INQUIRIES: ["clinic_inquiries"],
 };
 
 // 1. Appointments Query
@@ -219,6 +220,29 @@ export const useUpdateOrderStatusMutation = () => {
       queryClient.invalidateQueries({ queryKey: QUERY_KEYS.DOCTOR_ORDERS });
       queryClient.invalidateQueries({ queryKey: QUERY_KEYS.MY_ORDERS });
       toast.success("Order status updated successfully!");
+    },
+  });
+};
+
+// 13. Clinic Callback & Newsletter Inquiries (Doctor Admin)
+export const useInquiriesQuery = () => {
+  return useQuery({
+    queryKey: QUERY_KEYS.INQUIRIES,
+    queryFn: api.fetchInquiries,
+  });
+};
+
+export const useUpdateInquiryStatusMutation = () => {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: api.updateInquiryStatus,
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: QUERY_KEYS.INQUIRIES });
+      toast.success("Callback inquiry status updated");
+    },
+    onError: (err) => {
+      toast.error(err?.message || "Could not update inquiry");
     },
   });
 };

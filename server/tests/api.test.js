@@ -14,8 +14,10 @@ import { placeOrder, updateOrderStatus } from "../controllers/orderController.js
 import { isDoctorUser, isPatientOwner, buildPatientScopeQuery } from "../utils/ownershipHelper.js";
 import { formatPatientCaseRecord } from "../utils/patientCaseHelper.js";
 import { createPatientCase } from "../controllers/patientCaseController.js";
-import { addMedicine, updateMedicine } from "../controllers/medicineController.js";
+import { updateMedicine, addMedicine } from "../controllers/medicineController.js";
 import { forgotPassword, resetPassword } from "../controllers/authController.js";
+import inquiryRoutes from "../routes/inquiryRoutes.js";
+import { createInquiry, updateInquiryStatus } from "../controllers/inquiryController.js";
 
 import orderRoutes from "../routes/orderRoutes.js";
 import medicineRoutes from "../routes/medicineRoutes.js";
@@ -185,6 +187,8 @@ test("protected routes register auth and doctorOnly middleware layers", () => {
   assert.ok(getMiddlewareNames(appointmentRoutes, "/booked-slots", "get").length > 0);
   assert.ok(getMiddlewareNames(chatRoutes, "/", "post").includes("protect"));
   assert.ok(getMiddlewareNames(uploadRoutes, "/", "post").includes("protect"));
+  assert.ok(getMiddlewareNames(inquiryRoutes, "/", "get").includes("doctorOnly"));
+  assert.ok(getMiddlewareNames(inquiryRoutes, "/:id/status", "patch").includes("doctorOnly"));
 });
 
 test("doctor role cannot self-book appointments or place dispensary orders", async () => {
@@ -353,4 +357,18 @@ test("single active session validation rejects stale JWTs after newer login or l
     validateSessionMatch({ _id: "u1", activeSessionId: null }, { id: "u1", sid: "sid-old-1" }),
     false
   );
+});
+
+test("inquiryController validates callback leads, newsletter emails, and status transitions", async () => {
+  const badNewsletterRes = createMockRes();
+  await createInquiry({ body: { type: "newsletter", email: "invalid-email" } }, badNewsletterRes);
+  assert.equal(badNewsletterRes.statusCode, 400);
+
+  const badCallbackRes = createMockRes();
+  await createInquiry({ body: { type: "callback", name: "A", phone: "123" } }, badCallbackRes);
+  assert.equal(badCallbackRes.statusCode, 400);
+
+  const badStatusRes = createMockRes();
+  await updateInquiryStatus({ params: { id: "inq1" }, body: { status: "Bogus" } }, badStatusRes);
+  assert.equal(badStatusRes.statusCode, 400);
 });

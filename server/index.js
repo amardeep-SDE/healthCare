@@ -23,6 +23,7 @@ import chatRoutes from "./routes/chatRoutes.js";
 import uploadRoutes from "./routes/uploadRoutes.js";
 import paymentRoutes from "./routes/paymentRoutes.js";
 import aiRoutes from "./routes/aiRoutes.js";
+import inquiryRoutes from "./routes/inquiryRoutes.js";
 
 // Load Environment Variables
 dotenv.config();
@@ -91,6 +92,7 @@ app.use("/api/chat", chatRoutes);
 app.use("/api/upload", uploadRoutes);
 app.use("/api/payments", paymentRoutes);
 app.use("/api/ai", aiRoutes);
+app.use("/api/inquiries", inquiryRoutes);
 
 // Error Handling Middleware
 app.use(notFound);

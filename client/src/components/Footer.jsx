@@ -1,5 +1,6 @@
 // src/components/Footer.jsx
-import React, { useState } from "react";
+import React from "react";
+import { useForm } from "react-hook-form";
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import {
@@ -19,26 +20,43 @@ import {
   FiTag,
 } from "react-icons/fi";
 import { DOCTOR_INFO } from "../data/homeopathyData";
+import { api } from "../services/api";
+import { FieldError } from "./common/FieldError";
+import { FIELD_LIMITS, getEmailRules } from "../utils/formValidation";
 import toast from "react-hot-toast";
 
 export const Footer = () => {
   const { t, i18n } = useTranslation();
   const isHi = i18n.language?.startsWith("hi");
-  const [email, setEmail] = useState("");
 
-  const handleSubscribe = (e) => {
-    e.preventDefault();
-    if (!email.trim() || !email.includes("@")) {
-      toast.error(isHi ? "कृपया सही ईमेल दर्ज करें" : "Please enter a valid email address");
-      return;
+  const {
+    register,
+    handleSubmit,
+    reset,
+    formState: { errors, isSubmitting },
+  } = useForm({
+    mode: "onTouched",
+    defaultValues: { email: "" },
+  });
+
+  const onSubscribe = async (values) => {
+    try {
+      const result = await api.submitInquiry({
+        type: "newsletter",
+        email: values.email.trim(),
+      });
+      toast.success(
+        isHi
+          ? result?.alreadySubscribed
+            ? "आप पहले से ही क्लिनिक अपडेट्स से जुड़े हैं!"
+            : "डॉ. राशी के हेल्थ टिप्स से जुड़ने के लिए धन्यवाद!"
+          : result?.message || "Subscribed to Dr. Rashi's Holistic Care Tips!",
+        { icon: "🌿" }
+      );
+      reset();
+    } catch (err) {
+      toast.error(err?.message || "Could not subscribe right now.");
     }
-    toast.success(
-      isHi
-        ? "डॉ. राशी के हेल्थ टिप्स से जुड़ने के लिए धन्यवाद!"
-        : "Subscribed to Dr. Rashi's Holistic Care Tips!",
-      { icon: "🌿" }
-    );
-    setEmail("");
   };
 
   return (
@@ -221,21 +239,27 @@ export const Footer = () => {
                   "Get seasonal homeopathic immunity guides and clinic updates."}
               </p>
 
-              <form onSubmit={handleSubscribe} className="flex items-center">
-                <input
-                  type="email"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  className="w-full px-3.5 py-2.5 rounded-l-xl text-xs border border-gray-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-gray-800 dark:text-gray-100 focus:ring-2 focus:ring-indigo-500 outline-none placeholder:text-gray-400"
-                  placeholder={t("footer.newsletter.placeholder") || "Enter your email..."}
-                />
-                <button
-                  type="submit"
-                  className="px-3.5 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-r-xl transition flex items-center justify-center shrink-0"
-                  aria-label="Subscribe"
-                >
-                  <FaArrowRight className="text-sm" />
-                </button>
+              <form noValidate onSubmit={handleSubmit(onSubscribe)} className="space-y-1">
+                <div className="flex items-center">
+                  <input
+                    type="email"
+                    maxLength={FIELD_LIMITS.EMAIL_MAX}
+                    {...register("email", getEmailRules())}
+                    className={`w-full px-3.5 py-2.5 rounded-l-xl text-xs border ${
+                      errors.email ? "border-rose-400" : "border-gray-300 dark:border-slate-700"
+                    } bg-white dark:bg-slate-900 text-gray-800 dark:text-gray-100 focus:ring-2 focus:ring-indigo-500 outline-none placeholder:text-gray-400`}
+                    placeholder={t("footer.newsletter.placeholder") || "Enter your email..."}
+                  />
+                  <button
+                    type="submit"
+                    disabled={isSubmitting}
+                    className="px-3.5 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-r-xl transition flex items-center justify-center shrink-0 disabled:opacity-50"
+                    aria-label="Subscribe"
+                  >
+                    <FaArrowRight className="text-sm" />
+                  </button>
+                </div>
+                <FieldError message={errors.email?.message} />
               </form>
             </div>
 
