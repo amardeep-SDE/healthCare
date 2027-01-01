@@ -23,10 +23,10 @@ const HeroSection = () => {
   const typewriterWords = Array.isArray(t("hero.typewriter", { returnObjects: true }))
     ? t("hero.typewriter", { returnObjects: true })
     : [
-        "Dr. Rashi Shrivastava",
-        "Classical Homeopathy",
-        "Zero Side-Effects",
-        "Constitutional Care",
+        "Dr. Rashi (BHMS)",
+        "Pure Homeopathy",
+        "Zero Steroids",
+        "Root-Cause Care",
       ];
 
   return (
@@ -70,9 +70,8 @@ const HeroSection = () => {
               {t("hero.headline1") || "Gentle Root-Cause"}{" "}
               <span className="bg-gradient-to-r from-indigo-600 via-purple-600 to-indigo-700 bg-clip-text text-transparent dark:from-indigo-400 dark:via-purple-300 dark:to-indigo-300">
                 {t("hero.headlineHighlight") || "Healing With"}
-              </span>{" "}
-              <br className="hidden sm:inline" />
-              <span className="text-indigo-600 dark:text-indigo-400 font-serif italic">
+              </span>
+              <span className="block mt-1 text-2xl sm:text-4xl md:text-5xl lg:text-[3.25rem] min-h-[1.3em] whitespace-nowrap text-indigo-600 dark:text-indigo-400 font-serif italic">
                 <Typewriter
                   key={i18n.language}
                   words={typewriterWords}
