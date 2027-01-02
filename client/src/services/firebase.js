@@ -55,6 +55,7 @@ export const signInWithFacebook = async () => {
 };
 
 let activeRecaptcha = null;
+let activeContainerId = null;
 
 export const resetFirebaseRecaptcha = () => {
   if (activeRecaptcha) {
@@ -64,6 +65,10 @@ export const resetFirebaseRecaptcha = () => {
       // ignore stale widget cleanup errors
     }
     activeRecaptcha = null;
+  }
+  if (activeContainerId && typeof document !== "undefined") {
+    const prevContainer = document.getElementById(activeContainerId);
+    if (prevContainer) prevContainer.innerHTML = "";
   }
 };
 
@@ -75,15 +80,33 @@ export const sendFirebasePhoneOtp = async (phoneE164, containerId = "recaptcha-c
   if (!containerEl) {
     throw new Error("Verification widget container missing. Please refresh and retry.");
   }
-  containerEl.innerHTML = "";
 
-  activeRecaptcha = new RecaptchaVerifier(auth, containerId, {
+  // Mount into a fresh child node every attempt so grecaptcha never collides with a prior widget
+  containerEl.innerHTML = "";
+  const freshMount = document.createElement("div");
+  containerEl.appendChild(freshMount);
+  activeContainerId = containerId;
+
+  activeRecaptcha = new RecaptchaVerifier(auth, freshMount, {
     size: "invisible",
   });
 
   const normalized = String(phoneE164 || "").replace(/\s+/g, "");
-  const confirmationResult = await signInWithPhoneNumber(auth, normalized, activeRecaptcha);
-  return confirmationResult;
+  try {
+    const confirmationResult = await signInWithPhoneNumber(auth, normalized, activeRecaptcha);
+    return confirmationResult;
+  } catch (err) {
+    resetFirebaseRecaptcha();
+    if (err?.code === "auth/billing-not-enabled") {
+      throw new Error(
+        "Real SMS OTP requires Firebase Blaze plan. For free testing, add this number under Firebase Phone > Test phone numbers."
+      );
+    }
+    if (err?.code === "auth/operation-not-allowed") {
+      throw new Error("Phone Sign-In is not enabled in Firebase Authentication yet.");
+    }
+    throw err;
+  }
 };
 
 export const confirmFirebasePhoneOtp = async (confirmationResult, otpCode) => {
