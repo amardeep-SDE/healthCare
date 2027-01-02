@@ -15,7 +15,16 @@ import { isDoctorUser, isPatientOwner, buildPatientScopeQuery } from "../utils/o
 import { formatPatientCaseRecord } from "../utils/patientCaseHelper.js";
 import { createPatientCase } from "../controllers/patientCaseController.js";
 import { updateMedicine, addMedicine } from "../controllers/medicineController.js";
-import { forgotPassword, resetPassword } from "../controllers/authController.js";
+import {
+  forgotPassword,
+  resetPassword,
+  registerUser,
+  loginUser,
+  sendVerificationOtp,
+  verifyAccountOtp,
+  firebaseSocialOrPhoneAuth,
+} from "../controllers/authController.js";
+import User from "../models/userModel.js";
 import inquiryRoutes from "../routes/inquiryRoutes.js";
 import { createInquiry, updateInquiryStatus } from "../controllers/inquiryController.js";
 
@@ -371,4 +380,75 @@ test("inquiryController validates callback leads, newsletter emails, and status 
   const badStatusRes = createMockRes();
   await updateInquiryStatus({ params: { id: "inq1" }, body: { status: "Bogus" } }, badStatusRes);
   assert.equal(badStatusRes.statusCode, 400);
+});
+
+test("User model keeps optional blank email sparse and normalizes phoneDigits", async () => {
+  const elderlyPatient = new User({
+    name: "Kamla Devi",
+    email: "",
+    phone: "+91 98765 43210",
+    password: "password123",
+  });
+  await elderlyPatient.validate();
+  assert.equal(elderlyPatient.email, undefined);
+  assert.equal(elderlyPatient.phoneDigits, "9876543210");
+  assert.equal(await elderlyPatient.matchPassword("wrong"), false);
+
+  const socialPatient = new User({
+    name: "Social User",
+    phone: "Not Provided",
+    authProviders: ["google"],
+  });
+  await socialPatient.validate();
+  assert.equal(socialPatient.phoneDigits, undefined);
+  assert.equal(await socialPatient.matchPassword("anything"), false);
+});
+
+test("Stage 1 auth routes and validation guards work cleanly", async () => {
+  const routePaths = authRoutes.stack
+    .filter((layer) => layer.route)
+    .map((layer) => layer.route.path);
+  assert.ok(routePaths.includes("/send-otp"));
+  assert.ok(routePaths.includes("/verify-otp"));
+  assert.ok(routePaths.includes("/firebase"));
+
+  const badPhoneReg = createMockRes();
+  await registerUser({ body: { name: "Ravi", phone: "123", password: "password123" } }, badPhoneReg);
+  assert.equal(badPhoneReg.statusCode, 400);
+
+  const badEmailReg = createMockRes();
+  await registerUser(
+    { body: { name: "Ravi", phone: "9876543210", email: "not-an-email", password: "password123" } },
+    badEmailReg
+  );
+  assert.equal(badEmailReg.statusCode, 400);
+
+  const missingLoginCreds = createMockRes();
+  await loginUser({ body: { identifier: "" } }, missingLoginCreds);
+  assert.equal(missingLoginCreds.statusCode, 400);
+
+  const badSendOtp = createMockRes();
+  await sendVerificationOtp({ body: { email: "bad-email" } }, badSendOtp);
+  assert.equal(badSendOtp.statusCode, 400);
+
+  const badVerifyOtp = createMockRes();
+  await verifyAccountOtp({ body: { email: "ravi@example.com", otp: "12" } }, badVerifyOtp);
+  assert.equal(badVerifyOtp.statusCode, 400);
+
+  const missingFirebaseToken = createMockRes();
+  await firebaseSocialOrPhoneAuth({ body: {} }, missingFirebaseToken);
+  assert.equal(missingFirebaseToken.statusCode, 400);
+
+  const prevJson = process.env.FIREBASE_SERVICE_ACCOUNT_JSON;
+  const prevPid = process.env.FIREBASE_PROJECT_ID;
+  delete process.env.FIREBASE_SERVICE_ACCOUNT_JSON;
+  delete process.env.FIREBASE_PROJECT_ID;
+  try {
+    const unconfiguredFirebase = createMockRes();
+    await firebaseSocialOrPhoneAuth({ body: { idToken: "dummy-token" } }, unconfiguredFirebase);
+    assert.equal(unconfiguredFirebase.statusCode, 503);
+  } finally {
+    if (prevJson !== undefined) process.env.FIREBASE_SERVICE_ACCOUNT_JSON = prevJson;
+    if (prevPid !== undefined) process.env.FIREBASE_PROJECT_ID = prevPid;
+  }
 });
