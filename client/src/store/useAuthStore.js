@@ -79,6 +79,17 @@ export const useAuthStore = create(
         });
       },
 
+      updateVerificationStatus: (patch = {}) => {
+        const currentUser = get().user;
+        if (!currentUser) return;
+        set({
+          user: {
+            ...currentUser,
+            ...patch,
+          },
+        });
+      },
+
       isDoctor: () => get().user?.role === "doctor" && !isPlaceholderToken(get().token),
       isLoggedIn: () => Boolean(get().user && !isPlaceholderToken(get().token)),
     }),

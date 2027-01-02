@@ -30,6 +30,9 @@ export const VALIDATION_ERRORS = {
   REQUIRED_EMAIL: "Email address is required.",
   INVALID_EMAIL: "Enter a valid email address.",
   EMAIL_MAX: `Email cannot exceed ${FIELD_LIMITS.EMAIL_MAX} characters.`,
+  REQUIRED_IDENTIFIER: "Email or 10-digit mobile number is required.",
+  INVALID_IDENTIFIER: "Enter a valid email address or 10-digit mobile number.",
+  INVALID_OTP: "Enter the 6-digit verification OTP.",
   REQUIRED_PHONE: "Phone number is required.",
   INVALID_PHONE_IN: "Enter a valid 10-digit Indian mobile number.",
   INVALID_PHONE_INTL: `Enter a valid phone number (${FIELD_LIMITS.PHONE_MIN_DIGITS}–${FIELD_LIMITS.PHONE_MAX_DIGITS} digits with country code).`,
@@ -108,10 +111,31 @@ export const getNameRules = (requiredMessage = VALIDATION_ERRORS.REQUIRED_NAME) 
 export const getEmailRules = ({ required = true } = {}) => ({
   ...(required ? { required: VALIDATION_ERRORS.REQUIRED_EMAIL } : {}),
   maxLength: { value: FIELD_LIMITS.EMAIL_MAX, message: VALIDATION_ERRORS.EMAIL_MAX },
-  pattern: {
-    value: /^[^\s@]+@[^\s@]+\.[^\s@]+$/,
-    message: VALIDATION_ERRORS.INVALID_EMAIL,
+  validate: (val) => {
+    const trimmed = String(val || "").trim();
+    if (!trimmed) return required ? VALIDATION_ERRORS.REQUIRED_EMAIL : true;
+    return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmed) || VALIDATION_ERRORS.INVALID_EMAIL;
   },
+});
+
+export const getIdentifierRules = () => ({
+  required: VALIDATION_ERRORS.REQUIRED_IDENTIFIER,
+  maxLength: { value: FIELD_LIMITS.EMAIL_MAX, message: VALIDATION_ERRORS.EMAIL_MAX },
+  validate: (val) => {
+    const trimmed = String(val || "").trim();
+    if (!trimmed) return VALIDATION_ERRORS.REQUIRED_IDENTIFIER;
+    if (trimmed.includes("@")) {
+      return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmed) || VALIDATION_ERRORS.INVALID_EMAIL;
+    }
+    const digits = trimmed.replace(/\D/g, "");
+    return digits.length >= 10 || VALIDATION_ERRORS.INVALID_IDENTIFIER;
+  },
+});
+
+export const getOtpRules = () => ({
+  required: VALIDATION_ERRORS.INVALID_OTP,
+  validate: (val) =>
+    /^\d{6}$/.test(String(val || "").trim()) || VALIDATION_ERRORS.INVALID_OTP,
 });
 
 export const getPasswordRules = ({ enforceLength = true } = {}) => ({

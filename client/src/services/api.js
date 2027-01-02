@@ -809,17 +809,18 @@ export const api = {
   // ==========================================
   // 10. Real Auth & Clinical File Upload APIs
   // ==========================================
-  async loginUser({ email, password }) {
+  async loginUser({ identifier, email, password }) {
     try {
+      const loginId = identifier || email || "";
       const res = await fetch(`${API_BASE_URL}/auth/login`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email, password }),
+        body: JSON.stringify({ identifier: loginId, email: loginId, password }),
         signal: AbortSignal.timeout(5000),
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
-        throw new Error(data.message || "Invalid email or password");
+        throw new Error(data.message || "Invalid email/mobile number or password");
       }
       return data;
     } catch (err) {
@@ -830,17 +831,90 @@ export const api = {
     }
   },
 
-  async registerUser({ name, email, phone, password }) {
+  async registerUser({ name, email, phone, password, firebasePhoneToken, sendEmailOtp }) {
     try {
       const res = await fetch(`${API_BASE_URL}/auth/register`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name, email, phone, password, role: "patient" }),
+        body: JSON.stringify({
+          name,
+          email: email || "",
+          phone,
+          password,
+          firebasePhoneToken,
+          sendEmailOtp,
+          role: "patient",
+        }),
         signal: AbortSignal.timeout(8000),
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
         throw new Error(data.message || "Failed to register account");
+      }
+      return data;
+    } catch (err) {
+      if (err.name === "TypeError" || err.name === "TimeoutError" || err.name === "AbortError") {
+        throw new Error("Clinic server is currently unreachable. Please try again shortly.");
+      }
+      throw err;
+    }
+  },
+
+  async firebaseLogin({ idToken, phone, name }) {
+    try {
+      const res = await fetch(`${API_BASE_URL}/auth/firebase`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ idToken, phone, name }),
+        signal: AbortSignal.timeout(8000),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        throw new Error(data.message || "Social/OTP sign-in failed");
+      }
+      return data;
+    } catch (err) {
+      if (err.name === "TypeError" || err.name === "TimeoutError" || err.name === "AbortError") {
+        throw new Error("Clinic server is currently unreachable. Please try again shortly.");
+      }
+      throw err;
+    }
+  },
+
+  async sendEmailOtp({ email }) {
+    try {
+      const headers = await getAuthHeaders({ "Content-Type": "application/json" });
+      const res = await fetch(`${API_BASE_URL}/auth/send-otp`, {
+        method: "POST",
+        headers,
+        body: JSON.stringify({ email }),
+        signal: AbortSignal.timeout(8000),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        throw new Error(data.message || "Unable to send verification OTP");
+      }
+      return data;
+    } catch (err) {
+      if (err.name === "TypeError" || err.name === "TimeoutError" || err.name === "AbortError") {
+        throw new Error("Clinic server is currently unreachable. Please try again shortly.");
+      }
+      throw err;
+    }
+  },
+
+  async verifyAccountOtp({ email, otp, firebaseIdToken }) {
+    try {
+      const headers = await getAuthHeaders({ "Content-Type": "application/json" });
+      const res = await fetch(`${API_BASE_URL}/auth/verify-otp`, {
+        method: "POST",
+        headers,
+        body: JSON.stringify({ email, otp, firebaseIdToken }),
+        signal: AbortSignal.timeout(8000),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        throw new Error(data.message || "OTP verification failed");
       }
       return data;
     } catch (err) {
